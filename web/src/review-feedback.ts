@@ -1025,7 +1025,8 @@ function renderReviewers() {
     th.append(label);
     const few = r.cls < peers.min_bin_cls;
     // Under a directory filter a reviewer's changes are shares there; shown whole.
-    tr.append(th, el('td', fmtInt(Math.round(r.cls)), 'num'), el('td', fmtInt(r.addressed), 'num'),
+    tr.append(th, el('td', fmtInt(Math.round(r.cls)), 'num'), el('td', fmtInt(Math.round(r.lines)), 'num'),
+      el('td', fmtInt(r.addressed), 'num'),
       el('td', few ? '–' : fmtFr(fr(r.addressed, r.lines)), 'num'),
       el('td', fmtFi(r.factor), 'num'),
       few ? el('td', '–', 'num') : fiCell(r.expected > 0 ? r.addressed / r.expected : null));
@@ -1048,7 +1049,8 @@ function renderReviewers() {
     const label = el('span', undefined, 'rf-dir-label');
     label.append(el('span', undefined, 'ar-toggle-space'), el('span', name));
     th.append(label);
-    tr.append(th, el('td', fmtInt(Math.round(s.cls)), 'num'), el('td', fmtInt(s.addressed), 'num'),
+    tr.append(th, el('td', fmtInt(Math.round(s.cls)), 'num'), el('td', fmtInt(Math.round(s.lines)), 'num'),
+      el('td', fmtInt(s.addressed), 'num'),
       el('td', few ? '–' : fmtFr(frOf(s)), 'num'), el('td', fmtFi(factorOf(p, peers, cs)), 'num'),
       few ? el('td', '–', 'num') : fiCell(fiOf(s)));
     foot.append(tr);
@@ -1115,7 +1117,7 @@ const dayText = (d: string) => fmtDay(new Date(`${d}T00:00:00Z`));
 function reviewerCommentsRow(email: string): HTMLTableRowElement {
   const tr = el('tr', undefined, 'rf-rev-comments');
   const cell = el('td');
-  cell.colSpan = 6;
+  cell.colSpan = 7;
   // The box takes the width the columns already have, so opening a reviewer doesn't resize them.
   const td = el('div', undefined, 'rf-rev-box');
   cell.append(td);

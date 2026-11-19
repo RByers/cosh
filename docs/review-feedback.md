@@ -254,7 +254,8 @@ files).
   (A checkbox that listed only those who started some themselves was
   dropped on 2026-11-16: it hid that feedback and depended on how far back
   the thread files go.) Columns: the
-  person's CLs they approved, addressed threads on them, the person's AFR
+  person's CLs they approved, their lines (insertions, added 2026-11-19),
+  addressed threads on them, the person's AFR
   there, the reviewer's factor without the person's CLs (so it can differ
   a little from what others see), everyone's CLs they approved, and the
   person's FI on those CLs. A CL with several approvers counts under each.

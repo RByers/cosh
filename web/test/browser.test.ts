@@ -3537,8 +3537,8 @@ test('feedback index: a person\'s reviewers, with their factors', async () => {
   await page.waitForFunction(() => !document.querySelector<HTMLElement>('#rf-person')!.hidden);
   // Alice approved CLs 1 and 2 (158 lines, 2 addressed: 1.2 + 1.805 expected), Bob CL 2 (118 lines, 1 over 1.805).
   assert.deepEqual(await page.$$eval('#rf-revs tbody tr', (rs) => rs.map((r) => [...r.children].map((c) => c.textContent!.replace(/[▸▾]/, '')))),
-    [['alice@google.com', '2', '2', '1.27', '1.20×', '0.67×'],
-      ['bob@igalia.com', '1', '1', '0.85', '0.60×', '0.55×']]);
+    [['alice@google.com', '2', '158', '2', '1.27', '1.20×', '0.67×'],
+      ['bob@igalia.com', '1', '118', '1', '0.85', '0.60×', '0.55×']]);
   assert.match((await page.$eval('#rf-revs-note', (e) => e.textContent!)).replace(/\s+/g, ' '),
     /2 reviewers approved your changes.* 1 of your changes had no approver; .* their factor is 0\.50×\./);
   assert.deepEqual(errors, []);
@@ -3666,7 +3666,7 @@ test('feedback index: a Yours Feedback count in the directory table filters Your
   await lookUp(page, FIXTURE_EMAIL);
   await page.waitForFunction(() => !document.querySelector<HTMLElement>('#rf-person')!.hidden);
   const revs = () => page.$$eval('#rf-revs tr.rf-rev-row', (rs) => rs.map((r) =>
-    [...r.children].slice(0, 3).map((c) => c.textContent!.replace(/[▸▾]/, ''))));
+    [...r.children].filter((_, i) => i !== 2).slice(0, 3).map((c) => c.textContent!.replace(/[▸▾]/, ''))));
   const filterShown = () => page.$eval('#rf-dir-filter', (e) => !(e as HTMLElement).hidden);
   assert.equal(await filterShown(), false);
   // chrome/: CL 1 whole and CL 2's lines there; Bob's approval drew nothing addressed there, so he isn't listed.
@@ -3742,7 +3742,7 @@ test('feedback index: selecting a dot in the over-time chart sets Your feedback\
   assert.equal(total1[0], 'All your changes');
   // One change, which both approved: it counts under each, once in the total.
   assert.equal(total1[1], '1');
-  assert.equal(total1[5], `${fi1.toFixed(2)}×`);
+  assert.equal(total1[6], `${fi1.toFixed(2)}×`);
   // Covering "all" clears it; selecting the same dot twice does too.
   await page.select('#rf-revs-range', 'all');
   assert.equal(await page.evaluate(() => window.__rf!.period), 'all');
@@ -3754,12 +3754,12 @@ test('feedback index: selecting a dot in the over-time chart sets Your feedback\
   assert.deepEqual(await revs(), []);
   assert.match(await page.$eval('#rf-revs-note', (e) => e.textContent!.replace(/\s+/g, ' ')), /0 reviewers .* 1 of your changes had no approver/);
   // With no reviewer listed, the foot is just the total: that change.
-  assert.deepEqual((await foot()).map((r) => r.slice(0, 3)), [['All your changes', '1', '1']]);
+  assert.deepEqual((await foot()).map((r) => [r[0], r[1], r[3]]), [['All your changes', '1', '1']]);
   await clickAt(last.x, last.y);
   assert.equal(await covering(), 'all');
   assert.deepEqual(await revs(), [['alice@google.com', '2'], ['bob@igalia.com', '1']]);
   // All of them: the no-approver change is the other one.
-  assert.deepEqual((await foot()).map((r) => r.slice(0, 3)), [['Other changes', '1', '1'], ['All your changes', '3', '3']]);
+  assert.deepEqual((await foot()).map((r) => [r[0], r[1], r[3]]), [['Other changes', '1', '1'], ['All your changes', '3', '3']]);
   // A click away from the person's dots changes nothing.
   const box = (await page.$eval('#rf-trend', (c) => { const r = c.getBoundingClientRect(); return { x: r.left, y: r.top }; }));
   await clickAt(box.x + 5, box.y + 5);
@@ -3882,7 +3882,7 @@ test('feedback index: Covering picks the period Your feedback counts, and ▸ li
   const covering = (v: string) => page.select('#rf-revs-range', v);
   // Each reviewer row: address, the person's changes they approved and the addressed comments on them.
   const rows = () => page.$$eval('#rf-revs tr.rf-rev-row', (rs) => rs.map((r) =>
-    [...r.children].slice(0, 3).map((c) => c.textContent!.replace(/[▸▾]/, ''))));
+    [...r.children].filter((_, i) => i !== 2).slice(0, 3).map((c) => c.textContent!.replace(/[▸▾]/, ''))));
   // There is no filter by who started the comments.
   assert.equal(await page.$('#rf-revs-own'), null);
   // All the person's changes by default, then each year (newest first) with its half-years; a year with
