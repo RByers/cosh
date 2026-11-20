@@ -56,8 +56,8 @@ export const CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
-  // The SVG favicon is a data: URL; favicon.ico and apple-touch-icon.png are 'self'.
-  "img-src 'self' data:",
+  // The favicons (public/).
+  "img-src 'self'",
   // Per-person files and the comment download's threads, from the R2 bucket (config/r2.json).
   "connect-src 'self' https://cosh-data.rbyers.ca",
   "base-uri 'none'",
