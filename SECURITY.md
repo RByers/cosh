@@ -12,7 +12,8 @@ added.
   unprivileged user (`rbagent`) that has no sudo.
 - The credentials on that machine are limited to what cosh and the agents
   working on it need:
-  - the Claude login (`CLAUDE_CODE_OAUTH_TOKEN`);
+  - the Claude login, a `claude setup-token` token (where it lives:
+    argusRemote's `docs/agentd.md`, "Claude account");
   - the Cloudflare Radar API token (`~/.secrets/cosh/secrets.sh`, outside the repo);
   - git push access for this repo.
   
@@ -177,8 +178,10 @@ failed:
    skew. It can't put text anywhere we store, show or execute.
 3. **The process holds nothing worth stealing** (`cosh/sandbox.py`):
    - **Scrubbed environment.** `claude` sees only `PATH`, the locale, a fresh
-     `HOME`/`TMPDIR`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, and its
-     own credential. The Radar token from `~/.secrets/cosh/secrets.sh`, git and GitHub
+     `HOME`/`TMPDIR` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`. Its
+     own OAuth token comes on a pipe (`CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR`,
+     the fd passed through bwrap), not in its environment; only an
+     `ANTHROPIC_API_KEY` would be in the environment. The Radar token from `~/.secrets/cosh/secrets.sh`, git and GitHub
      tokens, and the parent Claude session's socket and token aren't passed
      on, even when `classify` runs from a shell or agent that has them.
    - **Fresh, private `HOME` and working directory for each call.** Each is
@@ -206,11 +209,12 @@ failed:
      - Inside, the process sees its own empty `HOME`, the system
        directories (`/usr`, `/etc`, read-only) and the network.
 
-   The credential is read from `$CLAUDE_CODE_OAUTH_TOKEN` or
-   `$ANTHROPIC_API_KEY`. Failing that, it comes from the `env` block of
-   `~/.claude/settings.json`, which is where `claude setup-token` tokens
-   live. `classify` refuses to run without one, rather than falling back
-   to the real `~/.claude`.
+   The credential is the account's token file (argusRemote's
+   `docs/agentd.md`, "Claude account"), else `$CLAUDE_CODE_OAUTH_TOKEN` or
+   `$ANTHROPIC_API_KEY`, else the same names in the `env` block of
+   `~/.claude/settings.json`, where tokens lived before the file.
+   `classify` refuses to run without one, rather than falling back to the
+   real `~/.claude`.
 
 `--sandbox auto` (the default) uses bwrap when it works, and otherwise runs
 with layers 1–3 minus the namespaces. `--sandbox bwrap` fails instead of
@@ -234,6 +238,10 @@ Verified on 2026-11-06 (Claude Code 2.1.318, Ubuntu 26.04):
 - With bubblewrap 0.11.1, `unshare -U` inside the jail failed ("No space
   left on device", the kernel's user-namespace limit set to 0), while
   Claude calls still worked.
+
+On 2026-11-22 (Claude Code 2.1.330, bubblewrap 0.11.1), a Haiku call
+through the bwrap jail signed in with the token only on the pipe, none in
+its environment.
 
 ### Residual risk
 

@@ -298,7 +298,7 @@ claude -p --model haiku --output-format json --tools "" \
 - **Run directory.** Run from a scratch directory: the classifier
   needs no project context. Since 2026-11-06, `cosh classify` runs each
   call through `cosh/sandbox.py`: a fresh private `HOME` and working
-  directory, a scrubbed environment carrying only the login token, and a
+  directory, a scrubbed environment (the login token comes on a pipe), and a
   bubblewrap jail. `--sandbox none` skips the jail. See `SECURITY.md`
   for the threat model.
 - **Structured output.** `--json-schema` makes the reply a validated

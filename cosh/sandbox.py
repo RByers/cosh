@@ -5,9 +5,11 @@ write, to Claude. The `claude -p` flags in classify.py already give the
 model no tools. This module adds the layers around the process, so that a
 model or CLI misbehaving on injected text still finds nothing worth taking:
 
-  - a scrubbed environment: only PATH, the locale, a fresh HOME and the one
-    credential claude needs. The caller's tokens (Radar, GitHub, the parent
-    Claude session's socket) don't reach it;
+  - a scrubbed environment: only PATH, the locale and a fresh HOME. The
+    caller's tokens (Radar, GitHub, the parent Claude session's socket) don't
+    reach it. claude's own token goes to it on a pipe
+    (CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR), not in its environment;
+    an ANTHROPIC_API_KEY still goes in the environment;
   - a fresh, private (0700) HOME and working directory per call, deleted
     afterwards, so no user or project settings, hooks, plugins,
     CLAUDE.md, AGENTS.md or session transcripts are loaded, and nothing
@@ -33,14 +35,24 @@ HIDDEN = ("/home", "/root", "/run/user", "/tmp", "/var/tmp", "/mnt", "/media", "
 # The only variables carried over from the caller's environment.
 KEEP_ENV = ("PATH", "LANG", "LC_ALL", "TZ")
 CREDENTIALS = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")
+OAUTH = "CLAUDE_CODE_OAUTH_TOKEN"
+# The account's `claude setup-token` token: argusRemote's docs/agentd.md, "Claude account".
+TOKEN_FILE = "~/.secrets/claude/oauth-token"
 # No nested user namespaces in the jail (bwrap 0.8+; needs an explicit --unshare-user).
 NO_USERNS = ("--unshare-user", "--disable-userns")
 
 
-def find_credentials(environ=None, settings_path=None):
-    """The credential env var(s) claude needs, from the environment, else from
-    the `env` block of ~/.claude/settings.json (where `claude setup-token`
-    tokens usually live). Never printed."""
+def find_credentials(environ=None, settings_path=None, token_file=None):
+    """The credential(s) claude needs: the token in ~/.secrets/claude/oauth-token,
+    else from the environment, else from the `env` block of ~/.claude/settings.json
+    (where tokens lived before that file). Never printed."""
+    try:
+        with open(os.path.expanduser(token_file or TOKEN_FILE)) as f:
+            token = f.read().strip()
+        if token:
+            return {OAUTH: token}
+    except OSError:
+        pass
     environ = os.environ if environ is None else environ
     found = {k: environ[k] for k in CREDENTIALS if environ.get(k)}
     if found:
@@ -81,8 +93,9 @@ class Sandbox:
         self.claude = os.path.realpath(exe)
         self.credentials = find_credentials() if credentials is None else credentials
         if not self.credentials:
-            raise SystemExit("cosh classify needs CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`, in the "
-                             "environment or in ~/.claude/settings.json's env block) or ANTHROPIC_API_KEY. "
+            raise SystemExit(f"cosh classify needs a `claude setup-token` token in {TOKEN_FILE} (argusRemote's "
+                             "docs/agentd.md, \"Claude account\"), or CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY "
+                             "in the environment or in ~/.claude/settings.json's env block. "
                              "It runs claude with a fresh HOME, not your ~/.claude (SECURITY.md).")
         self.bwrap = shutil.which("bwrap") if mode in ("auto", "bwrap") else None
         self.no_userns = bool(self.bwrap) and bwrap_works(self.bwrap, NO_USERNS)
@@ -106,13 +119,31 @@ class Sandbox:
                 f"{', no nested user namespaces' if self.no_userns else ''})" if self.bwrap
                 else "none (fresh HOME and scrubbed env only; install bubblewrap for more)")
 
-    def env(self, home):
+    def env(self, home, token_fd=None):
+        """claude's environment. The OAuth token isn't in it: with `token_fd`, claude
+        reads it from that pipe (bwrap keeps inherited fds open in the jail)."""
         env = {k: os.environ[k] for k in KEEP_ENV if k in os.environ}
         env.setdefault("PATH", "/usr/local/bin:/usr/bin:/bin")
         env.setdefault("LANG", "C.UTF-8")
         env.update(HOME=home, TMPDIR=home, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
-        env.update(self.credentials)
+        env.update((k, v) for k, v in self.credentials.items() if k != OAUTH)
+        if token_fd is not None:
+            env["CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR"] = str(token_fd)
         return env
+
+    def token_pipe(self):
+        """The read end of a pipe holding the OAuth token (none without one). The
+        token is far smaller than a pipe's buffer, so it's written before claude starts.
+        os.pipe's fds aren't inheritable, so only the child run() passes it to gets it."""
+        token = self.credentials.get(OAUTH)
+        if not token:
+            return None
+        r, w = os.pipe()
+        try:
+            os.write(w, token.encode())
+        finally:
+            os.close(w)
+        return r
 
     def command(self, args, home):
         cmd = [self.claude, *args]
@@ -131,10 +162,13 @@ class Sandbox:
 
     def run(self, args, input):
         home = tempfile.mkdtemp(dir=self.root)
+        fd = self.token_pipe()
         try:
             return subprocess.run(self.command(args, home), input=input, capture_output=True, text=True,
-                                  cwd=home, env=self.env(home))
+                                  cwd=home, env=self.env(home, fd), pass_fds=() if fd is None else (fd,))
         finally:
+            if fd is not None:
+                os.close(fd)
             shutil.rmtree(home, ignore_errors=True)
 
     def close(self):

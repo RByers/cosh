@@ -252,15 +252,21 @@ class SandboxTest(unittest.TestCase):
                 self.assertEqual(sandbox.find_claude(), exe)
                 self.assertIsNone(sandbox.find_claude("no-such-claude"))
 
-    def test_credentials_from_env_else_settings(self):
-        self.assertEqual(sandbox.find_credentials({"CLAUDE_CODE_OAUTH_TOKEN": "a", "X": "y"}),
-                         {"CLAUDE_CODE_OAUTH_TOKEN": "a"})
+    def test_credentials_from_token_file_else_env_else_settings(self):
         with tempfile.TemporaryDirectory() as d:
+            missing = os.path.join(d, "missing")
+            tf = os.path.join(d, "oauth-token")
+            with open(tf, "w") as f:
+                f.write("t\n")
+            self.assertEqual(sandbox.find_credentials({"CLAUDE_CODE_OAUTH_TOKEN": "a"}, missing, tf),
+                             {"CLAUDE_CODE_OAUTH_TOKEN": "t"})
+            self.assertEqual(sandbox.find_credentials({"CLAUDE_CODE_OAUTH_TOKEN": "a", "X": "y"}, missing, missing),
+                             {"CLAUDE_CODE_OAUTH_TOKEN": "a"})
             p = os.path.join(d, "settings.json")
             with open(p, "w") as f:
                 json.dump({"env": {"CLAUDE_CODE_OAUTH_TOKEN": "b", "OTHER": "z"}}, f)
-            self.assertEqual(sandbox.find_credentials({}, p), {"CLAUDE_CODE_OAUTH_TOKEN": "b"})
-            self.assertEqual(sandbox.find_credentials({}, os.path.join(d, "missing")), {})
+            self.assertEqual(sandbox.find_credentials({}, p, missing), {"CLAUDE_CODE_OAUTH_TOKEN": "b"})
+            self.assertEqual(sandbox.find_credentials({}, missing, missing), {})
 
     def test_no_credentials_refuses(self):
         with self.assertRaises(SystemExit):
@@ -279,16 +285,34 @@ class SandboxTest(unittest.TestCase):
             box.run(["-p"], "hi")
         env = seen["env"]
         self.assertEqual(env["HOME"], seen["cwd"])
-        self.assertEqual(env["CLAUDE_CODE_OAUTH_TOKEN"], "tok")
+        self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN", env)              # on a pipe instead
+        self.assertEqual(seen["pass_fds"], (int(env["CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR"]),))
         self.assertNotIn("RADAR_TOKEN", env)
         self.assertNotIn("GH_TOKEN", env)
-        self.assertLessEqual(set(env), {*sandbox.KEEP_ENV, "HOME", "TMPDIR", "CLAUDE_CODE_OAUTH_TOKEN",
+        self.assertLessEqual(set(env), {*sandbox.KEEP_ENV, "HOME", "TMPDIR", "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR",
                                         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"})
         self.assertNotEqual(seen["cwd"], os.path.expanduser("~"))
         self.assertEqual(seen["mode"], 0o700)                       # mkdtemp under a 0700 root
         self.assertFalse(os.path.exists(seen["cwd"]))               # removed after the call
         box.close()
         self.assertFalse(os.path.exists(box.root))
+
+    def test_token_reaches_claude_on_a_pipe(self):
+        # A real child reads the token from the fd it's told about; the fd is closed afterwards.
+        box = sandbox.Sandbox("none", claude="python3", credentials={"CLAUDE_CODE_OAUTH_TOKEN": "tok"})
+        fds = set(os.listdir("/proc/self/fd"))
+        p = box.run(["-c", "import os; fd = int(os.environ['CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR']); "
+                     "print(os.read(fd, 100).decode(), 'CLAUDE_CODE_OAUTH_TOKEN' in os.environ)"], "")
+        box.close()
+        self.assertEqual(p.stdout.split(), ["tok", "False"])
+        self.assertEqual(set(os.listdir("/proc/self/fd")), fds)
+
+    def test_api_key_stays_in_env(self):
+        box = sandbox.Sandbox("none", claude="python3", credentials={"ANTHROPIC_API_KEY": "k"})
+        self.assertIsNone(box.token_pipe())
+        self.assertEqual(box.env("/h")["ANTHROPIC_API_KEY"], "k")
+        self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR", box.env("/h"))
+        box.close()
 
     def test_bwrap_command_hides_home_and_data(self):
         with mock.patch("shutil.which", side_effect=lambda x: "/usr/bin/" + x), \
