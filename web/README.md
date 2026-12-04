@@ -17,7 +17,8 @@ per dashboard plus a landing page; each is an entry in
 | `404.html` | Page not found: shown for any unknown URL, by GitHub Pages on its own and by `vite preview` through the `cosh-404` plugin in `vite.config.ts`. Its stylesheet and link are relative, so at a made-up path in a subdirectory it shows unstyled | none | `src/home.css` |
 
 To add a dashboard, add its page and an `input` entry in the Vite config,
-add a card in `index.html`, and add browser tests that open it. The landing
+add a card in `index.html`, a feedback link (below; ask the user to create
+its label), a data span subtitle (below), and browser tests that open it. The landing
 page's illustration is original: don't use the Chromium or Chrome logos.
 
 Each card's `<p class="sources">` lists every data source its page uses
@@ -201,6 +202,11 @@ there alone; presentation in `src/style.css` (`src/home.css` for the landing pag
   `--share`, `--fill`, `--at`, `--depth`, `--rows`, `--t`) that `style.css`
   turns into colours, widths and heights. Chart.js drawing options are the
   exception, though the charts take their colours and font from CSS.
+- Every link off the site opens in a new tab (Gerrit, GitHub, Radar,
+  sample-comment links …): `target="_blank" rel="noopener"` on static links
+  in the HTML, `a.target = '_blank'` on links the scripts build (SVG links
+  too). Links within the site (the crumb, `#` anchors, the landing page's
+  cards) stay in the same tab. A browser test checks every page.
 - The built pages carry a Content Security Policy (`CSP` in
   `vite.config.ts`; SECURITY.md, "Script injection on the site"). So the
   HTML has no inline scripts, `<style>`, `style=` or `on…=` handlers (add
@@ -408,6 +414,12 @@ page's data and charts render, until the reader scrolls, types or clicks. A new
 part of a methodology gets an `id` and its own `section-anchor` the same way.
 
 ## Commands
+
+In a worktree, don't run `npm ci` or `npm install`: symlink the main
+checkout's dependencies with `ln -s /home/rbagent/projects/cosh/web/node_modules
+web/node_modules`, and leave the link in place (git ignores it, and `git
+worktree remove` cleans it up; removing it yourself triggers a permission
+prompt).
 
 ```
 cd web

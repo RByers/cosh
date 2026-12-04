@@ -123,8 +123,8 @@ system is kept, and the inventory says where a step departs from them.
 10. **Approvals are data.** `config/approved.json` gives each fetcher its
     approved range; `extract`, `backfill`, `patchsets` and `cosh.bugs`
     refuse anything outside it. Widening a range needs the user's approval
-    and an edit to that file, logged in `docs/plan.md`. AGENTS.md keeps the
-    reasons and the load rules.
+    and an edit to that file, logged in `docs/plan.md`. `docs/fetching.md` has
+    the commands, AGENTS.md the load rules.
 11. **A step is offline unless the inventory says it fetches.** The
     affiliations files too: only `update-affiliations` fetches them, and the
     steps that attribute orgs read the local copy.
@@ -245,6 +245,14 @@ planned step that has a `run` command, in flow order, stops at the first
 failure, and lists the steps left for a person (fetches, which need
 approval, and model calls, which cost usage) with their measured cost, then
 the files to commit.
+
+Start it from the main checkout as a user service, so it outlives the
+session. A service gets systemd's PATH, without `~/.local/bin` (`claude`):
+`cosh.sandbox` looks there too, and `--setenv` covers the rest.
+
+```
+T=$(date +%Y%m%d-%H%M); systemd-run --user --unit=cosh-update-$T --nice=5 --working-directory=$PWD --setenv=PATH=$HOME/.local/bin:$PATH -p StandardOutput=append:$PWD/data/private/logs/update-$T.log -p StandardError=append:$PWD/data/private/logs/update-$T.log python3 -m cosh update
+```
 
 It skips a step when nothing it depends on changed since it last ran here:
 its `run` command, the content of its code, the files of its `inputs`

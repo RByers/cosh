@@ -53,7 +53,7 @@ other stores on /protected".
   a rewrite of a whole store:
   - **Don't repack either git repo whole.** That adds a full copy (11 GB
     or 18 GB) to the archive. Rolling up only the small new packs costs about
-    their own size. The patch-set repo's yearly repack (AGENTS.md) and
+    their own size. The patch-set repo's yearly repack (`docs/fetching.md`) and
     `scripts/notedb_chunked_repack.sh` should group only the packs added
     since the last one.
   - No `VACUUM`, no schema change that copies a table, and no restoring a

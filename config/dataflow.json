@@ -1610,7 +1610,7 @@
       "cost_source": "docs/extraction-v1.md; docs/plan.md",
       "refresh": "routine",
       "approval": "Only weeks in config/approved.json (2017-W27 .. 2026-W44); the command refuses others. A newer week needs the user's approval, then an edit to that file.",
-      "notes": "backfill --weeks N runs many weeks, newest first; long runs go in a systemd user service (AGENTS.md). backfill also derives each week it finishes (cosh.derive for that week), so reviews.sqlite stays current between full derives. Never run alongside another extractor."
+      "notes": "backfill --weeks N runs many weeks, newest first; long runs go in a systemd user service (docs/fetching.md). backfill also derives each week it finishes (cosh.derive for that week), so reviews.sqlite stays current between full derives. Never run alongside another extractor."
     },
     {
       "id": "update-affiliations",
