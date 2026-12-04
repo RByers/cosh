@@ -170,34 +170,36 @@ rebuilds a whole store each week unless it is fast and small.
   feedback link (ask the user to create the label), and a data-span
   subtitle stamped by its publishing step (`cosh.data_span`; never type
   those dates).
-- **Serving**: the user's browser gets `npm run serve` on user port 5182,
-  never the dev server; the main checkout's server is the user service
-  `cosh-serve` (restart it, don't start another). To show the user a
+- **Serving**: the user's server (`npm run serve`, user port 5182) is the
+  main checkout's user service `cosh-serve` (restart it, don't start another). To show the user a
   worktree: `DEV_PORT=user npm run serve`. In a worktree, symlink the main
   checkout's `web/node_modules` instead of `npm ci`/`npm install`
   (`web/README.md`, "Commands").
 
-## Finishing work
+## Git workflow: staged
 
-When a piece of work is complete (tests pass, changes committed on the
-worktree branch), land it on `main` without asking:
+Work lands on local `main` in batches; the operator tests the dev server and decides when to push.
+No pull requests, and linear history (never a merge commit).
 
-1. `git rebase main` in the worktree; resolve conflicts and rerun the
-   relevant tests if the rebase changed anything.
-2. `git -C /home/rbagent/projects/cosh merge --ff-only <branch>` (use `git
-   -C`, not `cd`). If you called `EnterWorktree` in this conversation,
-   first call `ExitWorktree` with `action: "keep"` (never `"remove"`) and
-   run it from the main checkout; don't edit anything after leaving (more
-   work needs a new `EnterWorktree`). Otherwise run it from the worktree.
-   If it's refused anyway, don't work around it: give the operator `! git
-   -C ~/projects/cosh merge --ff-only <branch>`.
-3. Only fast-forward, never a merge commit. If `main` moved, rebase and
-   retry. If uncommitted changes in the main checkout block it, stop and
-   report.
+- Branch from an up-to-date local `main` in a worktree under `.claude/worktrees/`
+  (`EnterWorktree`).
+- When work is complete (tests pass, committed), land it without asking: `git rebase main` in the
+  worktree, then:
+  1. If you called `EnterWorktree` in this conversation, `ExitWorktree` with `action: "keep"`
+     (never `"remove"`) and edit nothing afterwards. Otherwise (argusRemote, Claude Desktop) stay
+     where you are.
+  2. Run `git -C ~/projects/cosh merge --ff-only <branch>` (`git -C`, not `cd`).
+  3. If Claude Code refuses it (a session started with `claude -w`), say so and give the operator
+     `! git -C ~/projects/cosh merge --ff-only <branch>`.
+- Leave the worktree and branch; a nightly timer prunes merged ones. If uncommitted changes in the
+  main checkout block the merge, leave them and report; if the fast-forward fails, rebase again.
+  `main` only moves forward (other agents land here concurrently): never `reset`, `branch -f` or
+  `checkout -B` it.
+- **Push only when the operator explicitly asks**: `git fetch`, rebase only unpushed commits onto
+  `origin/main` if it moved, then `git push origin main`. Never force-push.
+- Don't open pull requests or create branches on origin.
 
-Never delete worktrees or branches that belong to other sessions.
-
-**Deploying** (only when the user says push or deploy): first `python3 -m
-cosh.r2 publish` from the main checkout and wait for it to finish, then
+**Deploying** is how cosh pushes (only when the user says push or deploy):
+first `python3 -m cosh.r2 publish` from the main checkout and wait for it to finish, then
 `git push` `main` (GitHub Pages). The site must never go live before the
 R2 files it reads (`docs/r2.md`, "Deploying"); nothing else uploads to R2.
