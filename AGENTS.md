@@ -159,7 +159,9 @@ rebuilds a whole store each week unless it is fast and small.
   with the outputs when they change.
 - Tests: `python3 -m unittest tests.test_derive tests.test_extract tests.test_radar tests.test_classify tests.test_sentiment tests.test_patchsets tests.test_balance tests.test_bugs tests.test_review_feedback tests.test_balance_signals tests.test_balance_publish tests.test_notedb_repack tests.test_dataflow tests.test_approved tests.test_review_timeline tests.test_review_load tests.test_review_threads tests.test_update tests.test_memcap tests.test_data_span tests.test_codefp tests.test_commits tests.test_work_hours tests.test_review_timezones`
   (no network: `test_extract` uses a fake Gerrit). Web: `cd web && npm
-  test`.
+  test` (about a minute): run it for behaviour, layout or logic changes,
+  not for wording-only edits to a page's HTML; if such an edit also
+  touches a script, `npx tsc --noEmit -p web` is enough.
 - **Web UI** (`web/`, Vite + TypeScript; read `web/README.md` before
   changing it): wording in the page's HTML (captions as `<template
   data-msg>`), presentation in CSS, scripts set custom properties, not

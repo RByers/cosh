@@ -492,6 +492,7 @@ value_ratio(O, t) = O's share of Chromium addressed review comments
    (about an hour of local `--numstat`), and whether authorship also belongs
    on the balance page.
 9. Later:
+   - **Remove the legacy data symlinks (overdue since 2026-11-15):** `derived.sqlite`, `labels.sqlite`, `raw.sqlite`, `balance-timeline.sqlite` and `sentiment` in the main checkout's `data/private/`, following `docs/legacy-symlinks.md`, then delete that doc. Blocked until branches with open work stop naming the old paths: as of 2026-12-05, `sentiment` and four `worktree-*` branches still do (`git grep` in step 1 of that doc).
    - **Yearly patch-set repack (November 2027):** merge the weekly packs of `chromium-patchsets.git` by hand in groups (`scripts/patchsets_chunked_repack.sh`, then `scripts/patchsets_pack_coverage.sh`, under the extract lock; AGENTS.md). Sooner if `patchsets --go` notes 60+ packs.
    - **Deletion-rate dashboard (idea, 2026-11-14):** a separate page on how
      much code Chromium deletes over time: deleted lines as a share of
