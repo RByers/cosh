@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-11-16T14:09:03Z",
+ "generated_at": "2026-12-08T19:09:53Z",
  "prompt": "v3",
  "weeks": [
-  "2025-W47",
-  "2026-W46"
+  "2025-W50",
+  "2026-W49"
  ],
  "authors": "noncommitters",
  "praise_min": 0.5,
@@ -28,36 +28,12 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7772413/comment/610c9c4d_fdc5cf74/"
     },
     {
-     "text": "Thanks a lot for your advice — it was really helpful.\nI wrote some test cases based on your suggestions and pushed them.\nWhen you have a moment, could you take a quick look and let me know if there's anything I should add or improve?",
-     "score": 0.5,
-     "date": "2025-12-01",
-     "writer": "윤형배",
-     "recipient": "Koji Ishii",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7133359/comment/92843a8e_13799b8f/"
-    },
-    {
-     "text": "Thanks for the feedback! Sounds good to me. Marking this as resolved.\n\n(Also, thanks for the historical explanation. That's helpful.)",
-     "score": 0.5,
-     "date": "2025-11-28",
-     "writer": "Niklas Wenzel",
-     "recipient": "Vasiliy Telezhnikov",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7115438/comment/5e0b3984_3bc393e2/"
-    },
-    {
      "text": "@dale, thanks for your work! I’ve verified that these changes, combined \nwith the webrtc update (https://webrtc-review.googlesource.com/c/src/+/466180), successfully resolve the current resolution ignorance issues.",
      "score": 0.5,
      "date": "2026-04-29",
      "writer": "Sun Shin US",
      "recipient": "Dale Curtis",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7782619/comment/b3c9b1f8_fc22aa02/"
-    },
-    {
-     "text": "Thanks for the hint why using layers is better than a single texture. So I'll try to use 2d array for cube layer, too, based on the other CL. Merging this for now.",
-     "score": 0.5,
-     "date": "2025-11-19",
-     "writer": "Yong Li (xWF)",
-     "recipient": "Brandon Jones",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7083295/comment/dab570e0_6b105e48/"
     },
     {
      "text": "ah, good catch! it was leaving the origins empty, which meant a wider capture\nrather than failing. updated",
@@ -90,6 +66,30 @@
      "writer": "Karan Shukla",
      "recipient": "Dominic Battré",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7729746/comment/ef004eca_edacd290/"
+    },
+    {
+     "text": "@wangxianzhu@chromium.org updated the cl with suggested changes.\nAlso thanks for the fast replies even though you are on a vacation.",
+     "score": 0.5,
+     "date": "2026-05-04",
+     "writer": "Yogesh Rathod",
+     "recipient": "Xianzhu Wang",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7812534/comment/cf382a8e_659007db/"
+    },
+    {
+     "text": "Thanks so much! I really appreciate your thorough feedback and patience through all the redesigns. I learned a lot from this one",
+     "score": 0.5,
+     "date": "2026-08-07",
+     "writer": "Oskar Świerczek",
+     "recipient": "Mark Mentovai",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8138062/comment/c9d43f44_65cc4a58/"
+    },
+    {
+     "text": "Thank you so much for your patience and for taking the time to help and provide clear feedback, I really appreciate it.",
+     "score": 0.5,
+     "date": "2026-01-10",
+     "writer": "Hasnaa Mohamed",
+     "recipient": "Mike Wasserman",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7167167/comment/8af8f688_fbf430e8/"
     }
    ],
    "grumpy": [
@@ -148,54 +148,6 @@
   "2025": {
    "praise": [
     {
-     "text": "Thanks a lot for your advice — it was really helpful.\nI wrote some test cases based on your suggestions and pushed them.\nWhen you have a moment, could you take a quick look and let me know if there's anything I should add or improve?",
-     "score": 0.5,
-     "date": "2025-12-01",
-     "writer": "윤형배",
-     "recipient": "Koji Ishii",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7133359/comment/92843a8e_13799b8f/"
-    },
-    {
-     "text": "Thanks for the feedback! Sounds good to me. Marking this as resolved.\n\n(Also, thanks for the historical explanation. That's helpful.)",
-     "score": 0.5,
-     "date": "2025-11-28",
-     "writer": "Niklas Wenzel",
-     "recipient": "Vasiliy Telezhnikov",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7115438/comment/5e0b3984_3bc393e2/"
-    },
-    {
-     "text": "Thanks for the hint why using layers is better than a single texture. So I'll try to use 2d array for cube layer, too, based on the other CL. Merging this for now.",
-     "score": 0.5,
-     "date": "2025-11-19",
-     "writer": "Yong Li (xWF)",
-     "recipient": "Brandon Jones",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7083295/comment/dab570e0_6b105e48/"
-    },
-    {
-     "text": "Nice! This is a great structure - I didn't know you could store state in callbacks so seems like a clean solution.\n\nI've uploaded a version which uses this. I'll do some further testing on it tomorrow, but for the checks I did so far seems good.\n\nThanks for the tip :)",
-     "score": 0.5,
-     "date": "2025-12-03",
-     "writer": "Sky Debreuil",
-     "recipient": "Jonathan Ross",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7198999/comment/7aa4ddf4_16dfd6fa/"
-    },
-    {
-     "text": "Thanks a lot for the example and the guidance — it was very helpful.\nI tried the sample code and confirmed it works. I’ve incorporated it into the CL to address the issue. Thanks again!",
-     "score": 0.5,
-     "date": "2025-11-17",
-     "writer": "Bo Wang",
-     "recipient": "Benjamin Beaudry",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7145539/comment/6b977d07_c058ceac/"
-    },
-    {
-     "text": "Ah, that's a great explanation, thank you Vinny!",
-     "score": 0.5,
-     "date": "2025-11-20",
-     "writer": "Kevin Chen",
-     "recipient": "Vinny Persky",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7169727/comment/c94bc9e7_bc3eb8f2/"
-    },
-    {
      "text": "These are some great suggestions. I really liked the third approach for a more stream-like, sequential processing of a buffer.",
      "score": 0.5,
      "date": "2025-12-15",
@@ -204,81 +156,12 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7228652/comment/0ea593ab_a5225f1c/"
     },
     {
-     "text": "Thanks Tom to implement creation order in `BrowserCollection`, now we can keep the original ordering",
-     "score": 0.5,
-     "date": "2025-12-03",
-     "writer": "Qikai Zhong",
-     "recipient": "Thomas Lukaszewicz",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7089811/comment/1a89e461_752d3db0/"
-    },
-    {
      "text": "👍 Seems okay to me Mingming, with minor feedback, plus other's comments. It's nice that you were able to create a workaround to enable graph execution to finish (but I'll also be happy to see this workaround go away in the future 😉).",
      "score": 0.5,
      "date": "2025-12-16",
      "writer": "Dwayne Robinson",
      "recipient": "Xu, Mingming1",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7245170/comment/9f711749_89f6fa8d/"
-    },
-    {
-     "text": "I've just implemented the requested changes to include the use of `RuntimeEnabledFeature`, see the last patchset I pushed.\n\nAdditionally, I've created a PR to update the Layout Instability spec, [here](https://github.com/WICG/layout-instability/pull/126)",
-     "score": 0.5,
-     "date": "2025-12-02",
-     "writer": "Ane Diaz De Tuesta",
-     "recipient": "Scott Haseley",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7196706/comment/b228c8f5_7dbc681f/"
-    }
-   ],
-   "grumpy": []
-  },
-  "2025-11": {
-   "praise": [
-    {
-     "text": "Thanks for the feedback! Sounds good to me. Marking this as resolved.\n\n(Also, thanks for the historical explanation. That's helpful.)",
-     "score": 0.5,
-     "date": "2025-11-28",
-     "writer": "Niklas Wenzel",
-     "recipient": "Vasiliy Telezhnikov",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7115438/comment/5e0b3984_3bc393e2/"
-    },
-    {
-     "text": "Thanks for the hint why using layers is better than a single texture. So I'll try to use 2d array for cube layer, too, based on the other CL. Merging this for now.",
-     "score": 0.5,
-     "date": "2025-11-19",
-     "writer": "Yong Li (xWF)",
-     "recipient": "Brandon Jones",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7083295/comment/dab570e0_6b105e48/"
-    },
-    {
-     "text": "Thanks a lot for the example and the guidance — it was very helpful.\nI tried the sample code and confirmed it works. I’ve incorporated it into the CL to address the issue. Thanks again!",
-     "score": 0.5,
-     "date": "2025-11-17",
-     "writer": "Bo Wang",
-     "recipient": "Benjamin Beaudry",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7145539/comment/6b977d07_c058ceac/"
-    },
-    {
-     "text": "Ah, that's a great explanation, thank you Vinny!",
-     "score": 0.5,
-     "date": "2025-11-20",
-     "writer": "Kevin Chen",
-     "recipient": "Vinny Persky",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7169727/comment/c94bc9e7_bc3eb8f2/"
-    },
-    {
-     "text": "Thanks for the thorough review. I fixed the gn check issues as suggested. I also learned a lot about deps vs. public_deps thanks to your feedback.",
-     "score": 0.5,
-     "date": "2025-11-17",
-     "writer": "Jaewon Jung",
-     "recipient": "Hidehiko Abe",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7138132/comment/cb6839a7_f4876ddf/"
-    },
-    {
-     "text": "Done. To make the review easier, I split this out into crrev.com/c/7210913.\n\nSuch a great idea. Thank you!",
-     "score": 0.5,
-     "date": "2025-11-28",
-     "writer": "Niklas Wenzel",
-     "recipient": "Vasiliy Telezhnikov",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7115438/comment/4b9d50e0_b18a9184/"
     }
    ],
    "grumpy": []
@@ -286,22 +169,6 @@
   "2025-12": {
    "praise": [
     {
-     "text": "Thanks a lot for your advice — it was really helpful.\nI wrote some test cases based on your suggestions and pushed them.\nWhen you have a moment, could you take a quick look and let me know if there's anything I should add or improve?",
-     "score": 0.5,
-     "date": "2025-12-01",
-     "writer": "윤형배",
-     "recipient": "Koji Ishii",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7133359/comment/92843a8e_13799b8f/"
-    },
-    {
-     "text": "Nice! This is a great structure - I didn't know you could store state in callbacks so seems like a clean solution.\n\nI've uploaded a version which uses this. I'll do some further testing on it tomorrow, but for the checks I did so far seems good.\n\nThanks for the tip :)",
-     "score": 0.5,
-     "date": "2025-12-03",
-     "writer": "Sky Debreuil",
-     "recipient": "Jonathan Ross",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7198999/comment/7aa4ddf4_16dfd6fa/"
-    },
-    {
      "text": "These are some great suggestions. I really liked the third approach for a more stream-like, sequential processing of a buffer.",
      "score": 0.5,
      "date": "2025-12-15",
@@ -310,36 +177,12 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7228652/comment/0ea593ab_a5225f1c/"
     },
     {
-     "text": "Thanks Tom to implement creation order in `BrowserCollection`, now we can keep the original ordering",
-     "score": 0.5,
-     "date": "2025-12-03",
-     "writer": "Qikai Zhong",
-     "recipient": "Thomas Lukaszewicz",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7089811/comment/1a89e461_752d3db0/"
-    },
-    {
      "text": "👍 Seems okay to me Mingming, with minor feedback, plus other's comments. It's nice that you were able to create a workaround to enable graph execution to finish (but I'll also be happy to see this workaround go away in the future 😉).",
      "score": 0.5,
      "date": "2025-12-16",
      "writer": "Dwayne Robinson",
      "recipient": "Xu, Mingming1",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7245170/comment/9f711749_89f6fa8d/"
-    },
-    {
-     "text": "I've just implemented the requested changes to include the use of `RuntimeEnabledFeature`, see the last patchset I pushed.\n\nAdditionally, I've created a PR to update the Layout Instability spec, [here](https://github.com/WICG/layout-instability/pull/126)",
-     "score": 0.5,
-     "date": "2025-12-02",
-     "writer": "Ane Diaz De Tuesta",
-     "recipient": "Scott Haseley",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7196706/comment/b228c8f5_7dbc681f/"
-    },
-    {
-     "text": "Thanks, Scott — of course, I’ll follow the recommended approach.\n\nI wasn’t trying to push back, just to understand the guidance better. I really appreciate the time you spend explaining things; I’m here to learn.\n\nI’ll add the `RuntimeEnabledFeature` flag and update the Layout Instability spec as you suggested.\n\nThanks again for your help!\nAne :-)",
-     "score": 0.5,
-     "date": "2025-12-02",
-     "writer": "Ane Diaz De Tuesta",
-     "recipient": "Scott Haseley",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7196706/comment/31d0af25_613913e4/"
     }
    ],
    "grumpy": []
@@ -946,6 +789,14 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8043420/comment/4dabd9f6_af5e37be/"
     },
     {
+     "text": "that's simply amazing.",
+     "score": 0.5,
+     "date": "2026-07-24",
+     "writer": "Danilo Tedeschi",
+     "recipient": "Greg Thompson",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8135517/comment/10989b7c_e4c03eb1/"
+    },
+    {
      "text": "YES!! Thanks for spotting this",
      "score": 0.5,
      "date": "2026-06-30",
@@ -1212,6 +1063,14 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8778186/comment/ecc38834_adb2affa/"
     },
     {
+     "text": "Yes, much cleaner option, thanks! Moved the !resolver_->GetExecutionContext() check (with a comment explaining the NotifyContextDestroyed() observer ordering with HeapMojoRemote) into ResolverWithAbortSignal::aborted(), and simplified DecisionModel::decide() back to if (resolver->aborted()).",
+     "score": 0.5,
+     "date": "2026-11-23",
+     "writer": "Mustapha Jaber",
+     "recipient": "Jingyun Liu",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8850420/comment/f2cf5f46_3e658178/"
+    },
+    {
      "text": "LGTM\n\nThat's exactly what I meant, thank you very much for pursuing this refactor. \nThanks to this chain of CLs, we have service logic much cleaner and business focused. \nMoreover, removal of the RedirecMetricsRecorder will be a plain sailing, as it'll simply require removal of lines where its methods are called.",
      "score": 0.5,
      "date": "2026-11-02",
@@ -1226,6 +1085,27 @@
      "writer": "Mostafa Aboalkasim",
      "recipient": "David Baron",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8759032/comment/b06370c6_3aa7d5e6/"
+    },
+    {
+     "text": "Hi. I request your approval to change my physical location. You have been so very kind to see me through this process. I hope to continue learning from you.\nThank you",
+     "score": 0.5,
+     "date": "2026-11-26",
+     "writer": "Teresa Ries",
+     "recipient": "Rebekah Potter",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8862620/comment/f0714f62_88691e45/"
+    }
+   ],
+   "grumpy": []
+  },
+  "2026-12": {
+   "praise": [
+    {
+     "text": "Thanks for investigating! I had just finished re-running a previous Xcode version and realized that the hash had changed there too. I downgraded CIPD on my pipeline, and I have just published the `09eaHTlB9wQfl8j2wHh5Lmnj15oCKM_x5mLjLa7OyDoC` package. Thanks for your assistance!",
+     "score": 0.5,
+     "date": "2026-12-01",
+     "writer": "Kyle Farnung",
+     "recipient": "Yue She",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8869858/comment/8021e127_4dd6b8a4/"
     }
    ],
    "grumpy": []

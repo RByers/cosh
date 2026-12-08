@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-11-16T14:09:00Z",
+ "generated_at": "2026-12-08T19:09:51Z",
  "prompt": "v3",
  "weeks": [
-  "2025-W47",
-  "2026-W46"
+  "2025-W50",
+  "2026-W49"
  ],
  "authors": "committers",
  "praise_min": 0.5,
@@ -68,14 +68,6 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7568427/comment/1048df3f_272d44da/"
     },
     {
-     "text": "This is perfect! Truly the solution could not have been complete without that suggestion!",
-     "score": 0.8,
-     "date": "2025-11-21",
-     "writer": "Emily Andrews",
-     "recipient": "Andrea Orru",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7164260/comment/ad85604d_253b8f3f/"
-    },
-    {
      "text": "Excellent, I love how cleanly this all fell out with everything in the right place! And thanks for verifying with the actual screen reader. LGTM!",
      "score": 0.8,
      "date": "2026-07-11",
@@ -90,6 +82,14 @@
      "writer": "Moe Ahmadi",
      "recipient": "Paul Adedeji",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7257097/comment/641bc1ba_cc366185/"
+    },
+    {
+     "text": "wow impressed you managed to switch from mojom to proto so quickly. the code all looks good. very very close. Happy to pre-emptive LGTM to unblock you as I see no security issues right now. well done.",
+     "score": 0.8,
+     "date": "2026-03-06",
+     "writer": "Will Harris",
+     "recipient": "Krishna Kurapati",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7549264/comment/3cf3f33b_cb10bf83/"
     }
    ],
    "grumpy": [
@@ -97,11 +97,6 @@
      "text": "Sorry, but this submission isn't anywhere near the quality we'd expect from a contributor :(.",
      "score": -0.8,
      "month": "2026-08"
-    },
-    {
-     "text": "Remove \"All\", and move up to after the class. I've pointed this out at least 3 times now, please pay attention.",
-     "score": -0.7,
-     "month": "2025-11"
     },
     {
      "text": "Honestly this feels like a waste of my time!",
@@ -134,6 +129,11 @@
      "month": "2026-07"
     },
     {
+     "text": "this is getting out of control. how are we sure we are not going to need a second level here, something like re-retranslate?",
+     "score": -0.6,
+     "month": "2026-12"
+    },
+    {
      "text": "We should not erase tab from closed list on new navigation. I tried to explain this a few times in previous comments. Please let me know if this is causing some problem I'm not seeing",
      "score": -0.6,
      "month": "2025-12"
@@ -148,28 +148,12 @@
   "2025": {
    "praise": [
     {
-     "text": "This is perfect! Truly the solution could not have been complete without that suggestion!",
-     "score": 0.8,
-     "date": "2025-11-21",
-     "writer": "Emily Andrews",
-     "recipient": "Andrea Orru",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7164260/comment/ad85604d_253b8f3f/"
-    },
-    {
      "text": "wow have no idea how you figured this out. well done!",
      "score": 0.8,
      "date": "2025-12-18",
      "writer": "Moe Ahmadi",
      "recipient": "Paul Adedeji",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7257097/comment/641bc1ba_cc366185/"
-    },
-    {
-     "text": "Thank you so much for this catch -- I would not have noticed it.  I've updated the code to resolve this here, and I am open to other suggestions on how to best handle this.",
-     "score": 0.7,
-     "date": "2025-12-01",
-     "writer": "Gary Klassen",
-     "recipient": "Philip Rogers",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7088469/comment/475b8dcb_64020f95/"
     },
     {
      "text": "Hi Paul,thank you so much for the suggested code fix and comment(it helps me to learn about the context a lot!) above! Really appreciate it!",
@@ -180,36 +164,12 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7237872/comment/ab12f89f_b85d35fd/"
     },
     {
-     "text": "This is a great comment that explains what \"essential\" is and why we're adding to the labelParts in these specific circumstances. Thanks for adding this, the code is much more readable now! 👍",
-     "score": 0.6,
-     "date": "2025-12-02",
-     "writer": "Tommy Martino",
-     "recipient": "yiwen qian",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7204891/comment/86b7ffad_0d51dc14/"
-    },
-    {
-     "text": "Thanks for going above and beyond and looking into our import process so that you could send us a clean fix! Much appreciated.",
-     "score": 0.6,
-     "date": "2025-11-25",
-     "writer": "Etienne Dechamps",
-     "recipient": "George Burgess",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7186506/comment/a8b34817_6924378e/"
-    },
-    {
      "text": "FYI, that was an excellent writeup of the issue for the discussion list; thank you!",
      "score": 0.6,
      "date": "2025-12-19",
      "writer": "Avi Drissman",
      "recipient": "Antonio Sartori",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7269607/comment/aa12342f_a8174384/"
-    },
-    {
-     "text": "I recently had to fix quite a few flakes in WebApp tests that don't wait for all the different async steps, but AFAICT this test is doing everything right.  (I didn't know about the EnableLinkCapturingByUser helper function - it would have saved me a lot of time.) Nice job!",
-     "score": 0.6,
-     "date": "2025-11-19",
-     "writer": "Joe Mason",
-     "recipient": "Vovo Yang",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7129640/comment/66057259_4a6005c6/"
     },
     {
      "text": "THANK YOU for the screencasts!  They make the importance of this CL super obvious to see, and easy to tell what's changing!",
@@ -220,20 +180,55 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7245759/comment/4dd6b83b_3e95f6b9/"
     },
     {
-     "text": "This is a very subtle bug, great find!",
-     "score": 0.6,
-     "date": "2025-11-28",
-     "writer": "Alex Ilin",
-     "recipient": "Michael Thiessen",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7208680/comment/73ed2685_8c255a0f/"
+     "text": "LGTM, thank you for stepping up and taking co-ownership of this code!",
+     "score": 0.5,
+     "date": "2025-12-18",
+     "writer": "Balazs Engedy",
+     "recipient": "Antonio Sartori",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7264764/comment/2b3793a2_c75fc3b0/"
+    },
+    {
+     "text": "Nice! I actually discovered [a bug](https://chromium-review.googlesource.com/c/chromium/src/+/7080018/comment/7367a8f0_f47bf5b1/) thanks to this change. Thank you :)",
+     "score": 0.5,
+     "date": "2025-12-17",
+     "writer": "Florian Leimgruber",
+     "recipient": "Andrew Vuong",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7265197/comment/a8925675_3fa43ec6/"
+    },
+    {
+     "text": "Thanks a lot for cleaning up the conditions and nesting with this change!\nLGTM 😊",
+     "score": 0.5,
+     "date": "2025-12-15",
+     "writer": "Friedrich Hauser",
+     "recipient": "Jinsuk Kim",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7256995/comment/4e1bd3d1_99f01903/"
+    },
+    {
+     "text": "Super happy with this change, and what it enables to come next!\n\nThanks!\n\n(I didn't review testing changes yet, just sending notes on the refactorings as well as unrelated thoughts as I get to read some code I don't review often-- sorry for the stray thoughts)",
+     "score": 0.5,
+     "date": "2025-12-18",
+     "writer": "Michal Mocny",
+     "recipient": "Johannes Henkel",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7270616/comment/c2013be8_41862e98/"
+    },
+    {
+     "text": "Thanks so much for the path! It was super helpful in the impl phase.",
+     "score": 0.5,
+     "date": "2025-12-10",
+     "writer": "Fiaz Muhammad",
+     "recipient": "Henrique Nakashima",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7247788/comment/e8378cb8_310f09c5/"
+    },
+    {
+     "text": "This is looking good! The patch to unrar is less invasive than I expected at the outset!",
+     "score": 0.5,
+     "date": "2025-12-12",
+     "writer": "Daniel Rubery",
+     "recipient": "Aliaksei Bahdzevich",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7231992/comment/3164598b_d82a3827/"
     }
    ],
    "grumpy": [
-    {
-     "text": "Remove \"All\", and move up to after the class. I've pointed this out at least 3 times now, please pay attention.",
-     "score": -0.7,
-     "month": "2025-11"
-    },
     {
      "text": "We should not erase tab from closed list on new navigation. I tried to explain this a few times in previous comments. Please let me know if this is causing some problem I'm not seeing",
      "score": -0.6,
@@ -245,130 +240,9 @@
      "month": "2025-12"
     },
     {
-     "text": "No, because we signal it on line 301, which is run (for the first time) as soon as the command is started.\n\nIt's confusing, I just spent 20 minutes trying to untangle this to figure out if there was a UAF somewhere.",
-     "score": -0.6,
-     "month": "2025-11"
-    },
-    {
-     "text": "So, let me repeat my original question: What happens on ChromeOS?\n\nBased on the other test, the `AvatarToolbarButton` exists and shows the error..? Why can't the user click on it, then?",
-     "score": -0.6,
-     "month": "2025-12"
-    },
-    {
-     "text": "Next time, could you please put some details into answers to review comments? I asked a question, \"done\" isn't an answer.",
-     "score": -0.6,
-     "month": "2025-12"
-    },
-    {
      "text": "Ack, I took a look again but you did not address the question I asked above after I wrote this comment...",
      "score": -0.6,
      "month": "2025-12"
-    },
-    {
-     "text": "what was 'Done'. This was a question.",
-     "score": -0.6,
-     "month": "2025-11"
-    }
-   ]
-  },
-  "2025-11": {
-   "praise": [
-    {
-     "text": "This is perfect! Truly the solution could not have been complete without that suggestion!",
-     "score": 0.8,
-     "date": "2025-11-21",
-     "writer": "Emily Andrews",
-     "recipient": "Andrea Orru",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7164260/comment/ad85604d_253b8f3f/"
-    },
-    {
-     "text": "Thanks for going above and beyond and looking into our import process so that you could send us a clean fix! Much appreciated.",
-     "score": 0.6,
-     "date": "2025-11-25",
-     "writer": "Etienne Dechamps",
-     "recipient": "George Burgess",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7186506/comment/a8b34817_6924378e/"
-    },
-    {
-     "text": "I recently had to fix quite a few flakes in WebApp tests that don't wait for all the different async steps, but AFAICT this test is doing everything right.  (I didn't know about the EnableLinkCapturingByUser helper function - it would have saved me a lot of time.) Nice job!",
-     "score": 0.6,
-     "date": "2025-11-19",
-     "writer": "Joe Mason",
-     "recipient": "Vovo Yang",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7129640/comment/66057259_4a6005c6/"
-    },
-    {
-     "text": "This is a very subtle bug, great find!",
-     "score": 0.6,
-     "date": "2025-11-28",
-     "writer": "Alex Ilin",
-     "recipient": "Michael Thiessen",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7208680/comment/73ed2685_8c255a0f/"
-    },
-    {
-     "text": "Thanks for your review and catching the missing logic in DiscardEligibilityPolicy::CanDiscard().",
-     "score": 0.5,
-     "date": "2025-11-26",
-     "writer": "Vovo Yang",
-     "recipient": "Joe Mason",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7129640/comment/fef98959_78190178/"
-    },
-    {
-     "text": "Yeah if we can't combine it into a single SpanWriter then this makes sense to me. Thanks! And this alone should make sure that this whole CL is actually a performance win (2 less vectors and memory allocations).",
-     "score": 0.5,
-     "date": "2025-11-18",
-     "writer": "Stephen Nusko",
-     "recipient": "Danilo Tedeschi",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7152542/comment/cb7736a5_90b7b343/"
-    },
-    {
-     "text": "Yay 😊",
-     "score": 0.5,
-     "date": "2025-11-26",
-     "writer": "Gabriel Charette",
-     "recipient": "Zack Han",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7138558/comment/3bdf3dce_b17c5b81/"
-    },
-    {
-     "text": "Ah, that makes perfect sense. Thank you for the detailed explanation. I changed it to `const raw_ptr<ScrollUpdateEventMetrics>` as suggested.",
-     "score": 0.5,
-     "date": "2025-11-28",
-     "writer": "Petr Cermak",
-     "recipient": "Kartar Singh",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7203978/comment/7dc10fff_77ac24e2/"
-    },
-    {
-     "text": "excellent chain of refactoring and simplification CLs! left a couple of drive-by nits.",
-     "score": 0.5,
-     "date": "2025-11-26",
-     "writer": "Moe Ahmadi",
-     "recipient": "manuk hovanesian",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7203934/comment/d42d2779_657cc043/"
-    },
-    {
-     "text": "thanks for your suggestion! that is much cleaner and easier solution than my original approach and according to [log](https://paste.googleplex.com/6582577139941376), it works as expected.",
-     "score": 0.5,
-     "date": "2025-11-21",
-     "writer": "ben chin",
-     "recipient": "Bo Liu",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7135348/comment/1d53b0cd_557493df/"
-    }
-   ],
-   "grumpy": [
-    {
-     "text": "Remove \"All\", and move up to after the class. I've pointed this out at least 3 times now, please pay attention.",
-     "score": -0.7,
-     "month": "2025-11"
-    },
-    {
-     "text": "No, because we signal it on line 301, which is run (for the first time) as soon as the command is started.\n\nIt's confusing, I just spent 20 minutes trying to untangle this to figure out if there was a UAF somewhere.",
-     "score": -0.6,
-     "month": "2025-11"
-    },
-    {
-     "text": "what was 'Done'. This was a question.",
-     "score": -0.6,
-     "month": "2025-11"
     }
    ]
   },
@@ -383,28 +257,12 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7257097/comment/641bc1ba_cc366185/"
     },
     {
-     "text": "Thank you so much for this catch -- I would not have noticed it.  I've updated the code to resolve this here, and I am open to other suggestions on how to best handle this.",
-     "score": 0.7,
-     "date": "2025-12-01",
-     "writer": "Gary Klassen",
-     "recipient": "Philip Rogers",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7088469/comment/475b8dcb_64020f95/"
-    },
-    {
      "text": "Hi Paul,thank you so much for the suggested code fix and comment(it helps me to learn about the context a lot!) above! Really appreciate it!",
      "score": 0.6,
      "date": "2025-12-10",
      "writer": "Wenhu Cheng",
      "recipient": "Paul Adedeji",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7237872/comment/ab12f89f_b85d35fd/"
-    },
-    {
-     "text": "This is a great comment that explains what \"essential\" is and why we're adding to the labelParts in these specific circumstances. Thanks for adding this, the code is much more readable now! 👍",
-     "score": 0.6,
-     "date": "2025-12-02",
-     "writer": "Tommy Martino",
-     "recipient": "yiwen qian",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7204891/comment/86b7ffad_0d51dc14/"
     },
     {
      "text": "FYI, that was an excellent writeup of the issue for the discussion list; thank you!",
@@ -423,36 +281,52 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7245759/comment/4dd6b83b_3e95f6b9/"
     },
     {
-     "text": "Cool. Thank you for making the examples more functional at different window sizes.",
-     "score": 0.5,
-     "date": "2025-12-02",
-     "writer": "Dana Fried",
-     "recipient": "Yisi Yu",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7210832/comment/d7432cf0_5a0a6bde/"
-    },
-    {
-     "text": "Thanks, the link was very helpful!",
-     "score": 0.5,
-     "date": "2025-12-02",
-     "writer": "Tommy Martino",
-     "recipient": "yiwen qian",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7204891/comment/3b7b74b2_25b527c5/"
-    },
-    {
-     "text": "Nice!! i think this is the correct approach for passing the query controller, and good catch on creating a new session handle in case the old session handle is still needed on the previous web contents.",
-     "score": 0.5,
-     "date": "2025-12-03",
-     "writer": "Jason Hu",
-     "recipient": "Nihar Majmudar",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7225574/comment/6dd8f49a_4332dd1d/"
-    },
-    {
      "text": "LGTM, thank you for stepping up and taking co-ownership of this code!",
      "score": 0.5,
      "date": "2025-12-18",
      "writer": "Balazs Engedy",
      "recipient": "Antonio Sartori",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7264764/comment/2b3793a2_c75fc3b0/"
+    },
+    {
+     "text": "Nice! I actually discovered [a bug](https://chromium-review.googlesource.com/c/chromium/src/+/7080018/comment/7367a8f0_f47bf5b1/) thanks to this change. Thank you :)",
+     "score": 0.5,
+     "date": "2025-12-17",
+     "writer": "Florian Leimgruber",
+     "recipient": "Andrew Vuong",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7265197/comment/a8925675_3fa43ec6/"
+    },
+    {
+     "text": "Thanks a lot for cleaning up the conditions and nesting with this change!\nLGTM 😊",
+     "score": 0.5,
+     "date": "2025-12-15",
+     "writer": "Friedrich Hauser",
+     "recipient": "Jinsuk Kim",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7256995/comment/4e1bd3d1_99f01903/"
+    },
+    {
+     "text": "Super happy with this change, and what it enables to come next!\n\nThanks!\n\n(I didn't review testing changes yet, just sending notes on the refactorings as well as unrelated thoughts as I get to read some code I don't review often-- sorry for the stray thoughts)",
+     "score": 0.5,
+     "date": "2025-12-18",
+     "writer": "Michal Mocny",
+     "recipient": "Johannes Henkel",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7270616/comment/c2013be8_41862e98/"
+    },
+    {
+     "text": "Thanks so much for the path! It was super helpful in the impl phase.",
+     "score": 0.5,
+     "date": "2025-12-10",
+     "writer": "Fiaz Muhammad",
+     "recipient": "Henrique Nakashima",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7247788/comment/e8378cb8_310f09c5/"
+    },
+    {
+     "text": "This is looking good! The patch to unrar is less invasive than I expected at the outset!",
+     "score": 0.5,
+     "date": "2025-12-12",
+     "writer": "Daniel Rubery",
+     "recipient": "Aliaksei Bahdzevich",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7231992/comment/3164598b_d82a3827/"
     }
    ],
    "grumpy": [
@@ -463,16 +337,6 @@
     },
     {
      "text": "You know, I don't think it's my responsibility to do this now. This patch isn't helping",
-     "score": -0.6,
-     "month": "2025-12"
-    },
-    {
-     "text": "So, let me repeat my original question: What happens on ChromeOS?\n\nBased on the other test, the `AvatarToolbarButton` exists and shows the error..? Why can't the user click on it, then?",
-     "score": -0.6,
-     "month": "2025-12"
-    },
-    {
-     "text": "Next time, could you please put some details into answers to review comments? I asked a question, \"done\" isn't an answer.",
      "score": -0.6,
      "month": "2025-12"
     },
@@ -603,6 +467,11 @@
      "month": "2026-07"
     },
     {
+     "text": "this is getting out of control. how are we sure we are not going to need a second level here, something like re-retranslate?",
+     "score": -0.6,
+     "month": "2026-12"
+    },
+    {
      "text": "same comment as previous CLs.  (And please make sure to apply it to any future CLs)",
      "score": -0.6,
      "month": "2026-10"
@@ -611,11 +480,6 @@
      "text": "How can it be that neither the author nor any reviewer saw that a change in indentation has created havoc in this file?",
      "score": -0.6,
      "month": "2026-04"
-    },
-    {
-     "text": "This CL isn't urgent, is it? Please normally don't resolve comments and land CLs if there are open questions.\n\nThe use of Object.equals() does not address that this is a footgun and, AFAICT, not idiomatic (Chromium-style) Java.",
-     "score": -0.6,
-     "month": "2026-08"
     }
    ]
   },
@@ -1842,12 +1706,36 @@
   "2026-11": {
    "praise": [
     {
+     "text": "Your comment about the timeout reaching the elevated service was extremely valuable. I think we're in good shape for the rest of this CL.",
+     "score": 0.7,
+     "date": "2026-11-25",
+     "writer": "Philippe Leblanc",
+     "recipient": "Will Harris",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8680162/comment/a2cdf23f_8df0b21f/"
+    },
+    {
      "text": "Thanks a lot for the context! You already provided tons of great insight on the initial CL, and it was also kind of you to try to balance the feedback on it 😊 (That being said, please don't hesitate to mention things like this or nitpick next time though—I really appreciate learning from your feedback! 😃 🙏)",
      "score": 0.6,
      "date": "2026-11-04",
      "writer": "Menghan Yang",
      "recipient": "Ryan Sultanem",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8714618/comment/c91bfdf4_657e073c/"
+    },
+    {
+     "text": "Excellent! No errors related errors on the mega-CQ.\n\nCongrats Arturo!\n*(Finger crossed)*\n\n\nThanks for all of the work that leads to this!",
+     "score": 0.6,
+     "date": "2026-11-19",
+     "writer": "Arthur Sonzogni",
+     "recipient": "Jose Arturo Barrera",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8542970/comment/bd653356_b288ec09/"
+    },
+    {
+     "text": "Huge thank you for looking into this and following up with #2!\nI'll resolve this thread and fix other nits to merge this today, thanks again!",
+     "score": 0.6,
+     "date": "2026-11-26",
+     "writer": "Ryan Qin",
+     "recipient": "Łukasz Anforowicz",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8777930/comment/d319c849_ed206e91/"
     },
     {
      "text": "This is awesome. How do you find these? Are you like deflaking one specific test, and see a mistake, and then sweep for the mistake elsewhere? or is the process something else?",
@@ -1882,51 +1770,153 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8737281/comment/83a192ee_724815a4/"
     },
     {
-     "text": "Nice! Thanks for finding all these edge case coverage!",
+     "text": "LGTM! Thanks for all the back and forth discussing the various design tradeoffs, I think your points do make sense.",
      "score": 0.5,
-     "date": "2026-11-13",
-     "writer": "Luke Deng",
-     "recipient": "Dibyajyoti Pal",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8804780/comment/5ae2448b_dff14ec5/"
+     "date": "2026-11-18",
+     "writer": "Alex Turner",
+     "recipient": "Mike Wittman",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8761100/comment/001c1403_f9708d50/"
     },
     {
-     "text": "Thanks for the detailed updates and the trace numbers! I think those concerns are resolved. Left comments for other concerns.",
+     "text": "With `ukm_pending_ids_`, the skip no longer depends on when the client calls `disable`, so no contract is needed. Thanks for the fix here!",
      "score": 0.5,
-     "date": "2026-11-13",
-     "writer": "Rakina Zata Amni",
-     "recipient": "Jiacheng Guo",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8666780/comment/6b8bfef7_d1e24e00/"
-    },
-    {
-     "text": "yea generlaly agree - thanks for tracking it down more!",
-     "score": 0.5,
-     "date": "2026-11-04",
-     "writer": "Sophie Chang",
-     "recipient": "Alex Turner",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8701441/comment/50fcf1b5_5d9f7963/"
-    },
-    {
-     "text": "The screen recording looks awesome, thanks!",
-     "score": 0.5,
-     "date": "2026-11-09",
-     "writer": "Bofeng Chen",
-     "recipient": "Dhruv Kathpalia",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8747945/comment/24882d48_e7155709/"
-    },
-    {
-     "text": "Amazing! Thanks for the work you're doing here 😊\nnit: do you have an android impl design doc you could add here?",
-     "score": 0.5,
-     "date": "2026-11-05",
-     "writer": "Alexander Kyereboah",
-     "recipient": "Rob Pitkin",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8526477/comment/69cd4af9_b19fc88a/"
+     "date": "2026-11-16",
+     "writer": "Dibyajyoti Pal",
+     "recipient": "Alexander Dunaev",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8815926/comment/ff733346_4ea8372d/"
     }
    ],
    "grumpy": [
     {
+     "text": "Ack.\n\nbut please could you add an `IfChange` `ThenChange` somewhere here to point to the relevant places and also the enums.xml - this seems fragile.\n\nit's convention to return for mojo review if mojo file is changed, this is the trust I place in you when I lgtm and yet leave a comment.",
+     "score": -0.6,
+     "month": "2026-11"
+    },
+    {
+     "text": "If the commit message is this bad, I'm not at all confident about the rest of the PR. Please do a round of self-review first.",
+     "score": -0.6,
+     "month": "2026-11"
+    },
+    {
+     "text": "This screenshot is blank. Did you check the screenshots before sending them?",
+     "score": -0.6,
+     "month": "2026-11"
+    },
+    {
+     "text": "When you are adding multiple reviewers, please specify which files you are asking each reviewer to review. If adding multiple reviewers is not necessary, please select only one reviewer. Adding overlapping reviewers without any instructions is confusing and seems unnecessary.",
+     "score": -0.6,
+     "month": "2026-11"
+    },
+    {
+     "text": "Uninteresting. test-only bloat just to make the sentence two lines longer ... this is not a scientific paper!",
+     "score": -0.6,
+     "month": "2026-11"
+    },
+    {
+     "text": "split this into the ~30 tests that are currently merged in one. This is not what I meant when I said we can share the setup xD",
+     "score": -0.6,
+     "month": "2026-11"
+    },
+    {
      "text": "Seriously...? The whole point of wrapping the the ByteBuffer in a span and an IOBuffer was that the stream_->Read call could write directly into it, so why in the world would we want this code to exist o_O?\n\nAnyway, we're probably not going with this approach in any case.",
      "score": -0.6,
      "month": "2026-11"
+    }
+   ]
+  },
+  "2026-12": {
+   "praise": [
+    {
+     "text": "Thank you so much for fixing this crash Calder! I've seen reports of this crash a while ago, but wasn't able to reproduce it. My attempted fix didn't work either. Thank you for taking the time to fix this!",
+     "score": 0.7,
+     "date": "2026-11-30",
+     "writer": "Martin Kong",
+     "recipient": "Calder Kitagawa",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8871783/comment/3d5aab4c_6f67a351/"
+    },
+    {
+     "text": "This is beautiful, I wish I had done it the whole time.\n\nIt seems like base::FunctionRef has low overhead and is a bit more modern? I also think the errors when it goes wrong will be a bit kinder than templating ones. I do want to add base::OnceCallback support at some point though, will add a TODO\n\nI'd prefer to add T&& down the line if it's needed.",
+     "score": 0.7,
+     "date": "2026-12-03",
+     "writer": "Ari Chivukula",
+     "recipient": "Andrew Paseltiner",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8830240/comment/073857d5_619cfd6b/"
+    },
+    {
+     "text": "Done, good catch on the Android retry race.",
+     "score": 0.5,
+     "date": "2026-11-30",
+     "writer": "Sergio Vasquez",
+     "recipient": "Bryant Chandler",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8857378/comment/ef107fb2_96e7a626/"
+    },
+    {
+     "text": "Ooooh, very smart!",
+     "score": 0.5,
+     "date": "2026-12-02",
+     "writer": "Dibyajyoti Pal",
+     "recipient": "Daniel Murphy",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8893934/comment/e97db9ef_680250d8/"
+    },
+    {
+     "text": "Thanks for the suggestion! Def prefer your idea which simplifies this quite a bit. Updated!",
+     "score": 0.5,
+     "date": "2026-12-02",
+     "writer": "Juliet Knighton",
+     "recipient": "Kaan Alsan",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8840573/comment/c265eda9_13732d86/"
+    },
+    {
+     "text": "lgtm! Thanks for adding the hide time and focus behavior coverage.",
+     "score": 0.5,
+     "date": "2026-12-04",
+     "writer": "Paul Adedeji",
+     "recipient": "Achuith Bhandarkar",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8842358/comment/dc36995b_40c3beb4/"
+    },
+    {
+     "text": "Yes, thanks a lot for catching this bug.\nAdded new code to reset `mRestoringPlayer` when restore fails (refer to `restore` function), and added a test.\n\nThanks for the great finding!",
+     "score": 0.5,
+     "date": "2026-12-01",
+     "writer": "Christian Jaime",
+     "recipient": "Eric Chao",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8869925/comment/a720c7ae_7a8dfd6c/"
+    },
+    {
+     "text": "lgtm % a nit. Thanks for unifying the workaround across the file!",
+     "score": 0.5,
+     "date": "2026-12-01",
+     "writer": "Paul Adedeji",
+     "recipient": "Mayuri Shinde",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8850489/comment/52ce8057_af01b26e/"
+    },
+    {
+     "text": "thanks for catching that! updated in ps2 to keep kRequireUserActivationOrRejectUnavailable in blink and enforce the download-blocker check in TranslationManagerImpl::CreateTranslator() for masked installed pairs instead, so CreateTranslatorError and FreeDiskSpaceAtInstall (< 5 GiB) both stay recorded. also called this out in the cl description.",
+     "score": 0.5,
+     "date": "2026-12-04",
+     "writer": "Jaewon Lee",
+     "recipient": "Jingyun Liu",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8902305/comment/e0062ec5_dee302df/"
+    },
+    {
+     "text": "Thanks for adding this, this is nicely self-contained and easy to parse and understand 😄.",
+     "score": 0.5,
+     "date": "2026-12-02",
+     "writer": "Dibyajyoti Pal",
+     "recipient": "Daniel Murphy",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8885613/comment/a022ca04_d92f32d4/"
+    }
+   ],
+   "grumpy": [
+    {
+     "text": "this is getting out of control. how are we sure we are not going to need a second level here, something like re-retranslate?",
+     "score": -0.6,
+     "month": "2026-12"
+    },
+    {
+     "text": "Do we really need this many and complicated tests?\n\nIt's too much to review. If we have concise to-the-point tests, a reviewer can read and understand in a reasonable amount of time.\n\nHaving this amount of tests means I won't review them. Just take a glance at them.",
+     "score": -0.6,
+     "month": "2026-12"
     }
    ]
   }

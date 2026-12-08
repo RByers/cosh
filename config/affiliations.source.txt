@@ -1,3 +1,3 @@
 config/affiliations.json5 and config/org-list.txt are verbatim copies of the files
 of the same names in https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/tools/commit_stats/
-fetched 2026-11-14T03:48:49Z by python3 -m cosh update-affiliations (cosh/orgs.py).
+fetched 2026-12-08T18:32:09Z by python3 -m cosh update-affiliations (cosh/orgs.py).

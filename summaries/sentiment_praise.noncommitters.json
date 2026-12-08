@@ -1,28 +1,16 @@
 {
- "generated_at": "2026-11-16T14:08:54Z",
+ "generated_at": "2026-12-08T19:09:48Z",
  "prompt": "v3",
  "model": "haiku",
  "weeks": [
-  "2025-W47",
-  "2026-W46"
+  "2025-W50",
+  "2026-W49"
  ],
  "authors": "noncommitters",
  "threshold": 0.4,
  "angry": -0.3,
  "net_scale": 5.0,
  "coverage": [
-  {
-   "week": "2025-W47",
-   "unscored": 0
-  },
-  {
-   "week": "2025-W48",
-   "unscored": 0
-  },
-  {
-   "week": "2025-W49",
-   "unscored": 0
-  },
   {
    "week": "2025-W50",
    "unscored": 0
@@ -218,6 +206,18 @@
   {
    "week": "2026-W46",
    "unscored": 0
+  },
+  {
+   "week": "2026-W47",
+   "unscored": 0
+  },
+  {
+   "week": "2026-W48",
+   "unscored": 0
+  },
+  {
+   "week": "2026-W49",
+   "unscored": 0
   }
  ],
  "people": {
@@ -233,9 +233,7 @@
   "almaher@microsoft.com": "Alison Maher",
   "alwabel@google.com": "Abdulla Alwabel",
   "andreaorru@chromium.org": "Andrea Orru",
-  "andrikopoulos@google.com": "Konstantin Andrikopoulos",
   "andruud@chromium.org": "Anders Hartvoll Ruud",
-  "anediaz@gmail.com": "Ane Diaz De Tuesta",
   "antoniosartori@chromium.org": "Antonio Sartori",
   "anujbh@google.com": "Anuj Kumar",
   "aostrovskii@google.com": "Anton Ostrovskii",
@@ -243,7 +241,7 @@
   "arthursonzogni@chromium.org": "Arthur Sonzogni",
   "asvitkine@chromium.org": "Alexei Svitkine",
   "avi@chromium.org": "Avi Drissman",
-  "bajones@chromium.org": "Brandon Jones",
+  "aytac.doyran99@gmail.com": "Aytaç Doyran",
   "bashi@chromium.org": "Kenichi Ishibashi",
   "battre@chromium.org": "Dominic Battré",
   "behery@google.com": "Hamzah Behery",
@@ -252,21 +250,24 @@
   "blundell@chromium.org": "Colin Blundell",
   "bokan@chromium.org": "David Bokan",
   "boliu@chromium.org": "Bo Liu",
-  "bookyoon173@gmail.com": "윤형배",
   "brianwang1984@bytedance.com": "Brian Wang",
   "brijeshvgiri@gmail.com": "Brijesh Giri",
   "bsheedy@chromium.org": "Brian Sheedy",
   "bungeman@google.com": "Ben Wagner",
+  "cassa26525@gmail.com": "Teresa Ries",
   "cauaeyerrodrigues@gmail.com": "Cauã Eyer",
   "cavalcantii@gmail.com": "Adenilson Cavalcanti",
   "cfredric@chromium.org": "Chris Fredrickson",
   "chromium@jordin.dev": "Jordin McEachern",
   "chrstne@google.com": "Christine Ying",
+  "clecigne@google.com": "Clement Lecigne",
   "clhager@google.com": "Charles Hager",
   "clifton@brave.com": "Brian Clifton",
+  "codingkoala@gmail.com": "Wizy_1337",
   "creis@chromium.org": "Charlie Reis",
   "cwallez@chromium.org": "Corentin Wallez",
   "dalecurtis@chromium.org": "Dale Curtis",
+  "danft@google.com": "Danilo Tedeschi",
   "daniec@microsoft.com": "Dan Clark",
   "davidben@chromium.org": "David Benjamin",
   "davidbienvenu@chromium.org": "David Bienvenu",
@@ -286,7 +287,7 @@
   "dwayner@microsoft.com": "Dwayne Robinson",
   "dwing3@gmail.com": "Lury O Williams",
   "e.m.terhoeven@student.tudelft.nl": "Ewout ter Hoeven",
-  "eladalon@chromium.org": "Elad Alon",
+  "elkurin@chromium.org": "Eriko Kurimoto",
   "emretekdersin@gmail.com": "Emre TEKE",
   "ender@google.com": "Tomasz Wiszkowski",
   "epulatov.dev@gmail.com": "Eldar Pulatov",
@@ -330,23 +331,24 @@
   "janewman@microsoft.com": "Jacques Newman",
   "japhet@chromium.org": "Nate Chapin",
   "jarhar@chromium.org": "Joey Arhar",
-  "jaysonchen@microsoft.com": "Jayson Chen",
   "jdiggs@igalia.com": "Joanmarie Diggs",
   "jdoerrie@chromium.org": "Jan Wilken Dörrie",
+  "jesswitz@google.com": "Jessica Nelson",
   "jiahe.zhang@intel.com": "Zhang, Jiahe",
+  "jiameil@google.com": "Jiamei Liu",
   "jiawei.chen@dolby.com": "Jiawei Chen",
+  "jingyun@google.com": "Jingyun Liu",
   "jkudzia@google.com": "Jakub Kudzia",
   "joedow@chromium.org": "Joe Downing",
   "joenotcharles@google.com": "Joe Mason",
   "joepeplowski@google.com": "Joe Peplowski",
   "johnme@chromium.org": "John Mellor",
   "jonross@chromium.org": "Jonathan Ross",
+  "jophba@chromium.org": "Jordan Bayles",
   "junov@google.com": "Justin Novosad",
   "junwei.fu@intel.com": "Fu, Junwei",
   "justincohen@google.com": "Justin Cohen",
-  "jw.jung@navercorp.com": "Jaewon Jung",
   "kalinino@google.com": "Oleksii Kalinin",
-  "kanishkranjan17@gmail.com": "Kanishk Ranjan",
   "karanshukla@google.com": "Karan Shukla",
   "karintou8710@gmail.com": "karintou",
   "kbabbitt@microsoft.com": "Kevin Babbitt",
@@ -355,11 +357,9 @@
   "kfarnung@microsoft.com": "Kyle Farnung",
   "kimjae@chromium.org": "Jae Hoon Kim",
   "klauxsa@gmail.com": "Klaus Vampirelights",
-  "kojii@chromium.org": "Koji Ishii",
   "kpannala@microsoft.com": "krishna dheeraj Pannala",
   "kristof@lanth.me": "Kristof Imeri",
   "krkurapati@google.com": "Krishna Kurapati",
-  "kschen@google.com": "Kevin Chen",
   "kschmi@microsoft.com": "Kurt Catti-Schmidt",
   "ktjen@google.com": "Kevin Tjen",
   "kunal842002@gmail.com": "Kunal Dubey",
@@ -375,6 +375,7 @@
   "lizprucka@google.com": "Liz Prucka",
   "luflore@microsoft.com": "Luis Flores",
   "lukasza@chromium.org": "Łukasz Anforowicz",
+  "manaa.marouane.pro@gmail.com": "Marouane Manaa",
   "manukh@chromium.org": "manuk hovanesian",
   "mark@chromium.org": "Mark Mentovai",
   "markbrand@google.com": "Mark Brand",
@@ -387,6 +388,7 @@
   "mendler88@gmail.com": "Alex K",
   "mfarazma@ibm.com": "Milad Farazmand",
   "mhassna727@gmail.com": "Hasnaa Mohamed",
+  "mhkawano@google.com": "Michael Kawano",
   "michael.reeves077@gmail.com": "Michael Reeves",
   "michaeldo@chromium.org": "Mike Dougherty",
   "michelleabreo@google.com": "Michelle Abreo",
@@ -404,13 +406,13 @@
   "mtatarski@google.com": "Michael Tatarski",
   "mthiesse@chromium.org": "Michael Thiessen",
   "murphys@microsoft.com": "Sarah Murphy",
+  "mustjab@microsoft.com": "Mustapha Jaber",
   "n.shingne@samsung.com": "Nikhil Shingne",
   "neilkr@meta.com": "Neil Kronlage",
   "nerima@google.com": "Neri Marschik",
   "nharper@google.com": "Nick Harper",
   "ningxin.hu@intel.com": "Hu, Ningxin",
   "ninjia@google.com": "Ning Jiang",
-  "nir.chachamovitz@island.io": "Nir Chachamovitz",
   "npm@chromium.org": "Nicolás Peña",
   "nrosenthal@google.com": "Noam Rosenthal",
   "ntfschr@chromium.org": "Nate Fischer",
@@ -430,11 +432,13 @@
   "pranay.c1@samsung.com": "Pranay Chauhan",
   "prochinwang@google.com": "Prochin Wang",
   "pskevin@google.com": "Kevin Puthusseri",
-  "qikaizhong@microsoft.com": "Qikai Zhong",
+  "qinmin@chromium.org": "Min Qin",
+  "r4.patel@samsung.com": "Ratnesh Patel",
   "rafael.cintron@microsoft.com": "Rafael Cintron",
   "raghurai@google.com": "Raghu Rai",
   "ragsharma@microsoft.com": "Ragvesh Sharma",
   "rahsin@microsoft.com": "Rahul Singh",
+  "rbpotter@chromium.org": "Rebekah Potter",
   "rbyers@chromium.org": "Rick Byers",
   "rdevlin.cronin@chromium.org": "Devlin Cronin",
   "reikred@gmail.com": "Reik Reid",
@@ -453,7 +457,6 @@
   "scottyoder@google.com": "Scott Yoder",
   "sesse@chromium.org": "Steinar H Gunderson",
   "shangzifeng@gmail.com": "Zifeng Shang",
-  "shaseley@chromium.org": "Scott Haseley",
   "shivanisha@chromium.org": "Shivani Sharma",
   "sideyilmaz@google.com": "Side Yilmaz",
   "simon.roehrl01@gmail.com": "Simon Röhrl",
@@ -467,7 +470,6 @@
   "sushin@nvidia.com": "Sun Shin US",
   "t-oheneosei@microsoft.com": "Ohene Osei",
   "tarcisio.fischer@arm.com": "Tarcísio Fischer",
-  "tasak@google.com": "Takashi Sakamoto",
   "tchudakov@google.com": "Timofey Chudakov",
   "terryparks@google.com": "Terry Parks",
   "tguilbert@chromium.org": "Thomas Guilbert",
@@ -477,7 +479,6 @@
   "thryzx@gmail.com": "Thryze Knox",
   "tkent@chromium.org": "Kent Tamura",
   "tkfydtls464@gmail.com": "injun choi",
-  "tluk@chromium.org": "Thomas Lukaszewicz",
   "tmathmeyer@chromium.org": "Ted (Chromium) Meyer",
   "toyoshim@chromium.org": "Takashi Toyoshima",
   "treib@chromium.org": "Marc Treib",
@@ -489,18 +490,16 @@
   "utzcoz@gmail.com": "utzcoz",
   "uwyiming@google.com": "Yiming Zhou",
   "valadkevich@google.com": "Alex Valadkevich",
-  "valen.bj@gmail.com": "Valen Xu",
-  "vasilyt@chromium.org": "Vasiliy Telezhnikov",
   "velikapati@google.com": "Velikapati Dinesh (xWF)",
   "vercaemer@google.com": "Kenny Vercaemer",
   "victorshu@google.com": "Victor Shu",
   "vikas.mundra@samsung.com": "vikas mundra",
   "vincb@google.com": "Vincent Boisselle",
-  "vinnypersky@google.com": "Vinny Persky",
   "visiedo@google.com": "Javier Garcia Visiedo",
   "vmpstr@chromium.org": "Vladimir Levin",
-  "wangbo.0@bytedance.com": "Bo Wang",
+  "vollick@chromium.org": "Ian Vollick",
   "wangxianzhu@chromium.org": "Xianzhu Wang",
+  "wfh@chromium.org": "Will Harris",
   "wittman@chromium.org": "Mike Wittman",
   "wnwen@chromium.org": "Peter Wen",
   "wojciech.bielawski@gmail.com": "Wojciech Bielawski",
@@ -511,9 +510,9 @@
   "yogesh952003@gmail.com": "Yogesh Rathod",
   "yrian@google.com": "Yrian Derreumaux",
   "yrw@chromium.org": "Yiren Wang",
+  "yueshe@google.com": "Yue She",
   "yuhaibo@microsoft.com": "Haibo Yu",
   "yuqigong@google.com": "Yuqi Gong",
-  "yyonglii@google.com": "Yong Li (xWF)",
   "zhangkun@microsoft.com": "Kun Zhang",
   "zhuangxu@microsoft.com": "Zhuang Xu",
   "zhuoyusmile@163.com": "Zhuoyu Qian",
@@ -523,186 +522,6 @@
   "zmo@chromium.org": "Zhenyao Mo"
  },
  "weekly": [
-  {
-   "week": "2025-W47",
-   "email": "andrikopoulos@google.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W47",
-   "email": "bajones@chromium.org",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W47",
-   "email": "benjamin.beaudry@microsoft.com",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W47",
-   "email": "hidehiko@chromium.org",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W47",
-   "email": "jw.jung@navercorp.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W47",
-   "email": "kschen@google.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W47",
-   "email": "mkwst@chromium.org",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W47",
-   "email": "vinnypersky@google.com",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W47",
-   "email": "wangbo.0@bytedance.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W47",
-   "email": "yyonglii@google.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W48",
-   "email": "dev@nikwen.de",
-   "given": 2,
-   "received": 0
-  },
-  {
-   "week": "2025-W48",
-   "email": "markbrand@google.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W48",
-   "email": "tasak@google.com",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W48",
-   "email": "vasilyt@chromium.org",
-   "given": 0,
-   "received": 2
-  },
-  {
-   "week": "2025-W49",
-   "email": "anediaz@gmail.com",
-   "given": 2,
-   "received": 0
-  },
-  {
-   "week": "2025-W49",
-   "email": "bookyoon173@gmail.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W49",
-   "email": "dpapad@chromium.org",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W49",
-   "email": "eladalon@chromium.org",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W49",
-   "email": "jaysonchen@microsoft.com",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W49",
-   "email": "jonross@chromium.org",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W49",
-   "email": "kanishkranjan17@gmail.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W49",
-   "email": "kojii@chromium.org",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W49",
-   "email": "mark@chromium.org",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W49",
-   "email": "nir.chachamovitz@island.io",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W49",
-   "email": "qikaizhong@microsoft.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W49",
-   "email": "shaseley@chromium.org",
-   "given": 0,
-   "received": 2
-  },
-  {
-   "week": "2025-W49",
-   "email": "skydebreuil@google.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W49",
-   "email": "soosungp33@gmail.com",
-   "given": 1,
-   "received": 0
-  },
-  {
-   "week": "2025-W49",
-   "email": "tluk@chromium.org",
-   "given": 0,
-   "received": 1
-  },
-  {
-   "week": "2025-W49",
-   "email": "valen.bj@gmail.com",
-   "given": 1,
-   "received": 0
-  },
   {
    "week": "2025-W50",
    "email": "fdoray@chromium.org",
@@ -2175,6 +1994,18 @@
   },
   {
    "week": "2026-W30",
+   "email": "danft@google.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W30",
+   "email": "grt@chromium.org",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W30",
    "email": "jdiggs@igalia.com",
    "given": 0,
    "received": 1
@@ -2493,6 +2324,12 @@
   },
   {
    "week": "2026-W37",
+   "email": "danft@google.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W37",
    "email": "dmurph@chromium.org",
    "given": 0,
    "received": 1
@@ -2520,6 +2357,12 @@
    "email": "sashmitha.atigala@codimite.com",
    "given": 2,
    "received": 0
+  },
+  {
+   "week": "2026-W37",
+   "email": "schwering@google.com",
+   "given": 0,
+   "received": 1
   },
   {
    "week": "2026-W37",
@@ -3084,6 +2927,132 @@
    "email": "tzachbonfil@gmail.com",
    "given": 1,
    "received": 0
+  },
+  {
+   "week": "2026-W47",
+   "email": "aytac.doyran99@gmail.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W47",
+   "email": "clecigne@google.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W47",
+   "email": "codingkoala@gmail.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W47",
+   "email": "jophba@chromium.org",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W47",
+   "email": "manaa.marouane.pro@gmail.com",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W47",
+   "email": "thestig@chromium.org",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W48",
+   "email": "cassa26525@gmail.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W48",
+   "email": "jingyun@google.com",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W48",
+   "email": "mustjab@microsoft.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W48",
+   "email": "rbpotter@chromium.org",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W49",
+   "email": "elkurin@chromium.org",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W49",
+   "email": "grt@chromium.org",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W49",
+   "email": "jesswitz@google.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W49",
+   "email": "jiameil@google.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W49",
+   "email": "kfarnung@microsoft.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W49",
+   "email": "mhkawano@google.com",
+   "given": 1,
+   "received": 0
+  },
+  {
+   "week": "2026-W49",
+   "email": "qinmin@chromium.org",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W49",
+   "email": "r4.patel@samsung.com",
+   "given": 2,
+   "received": 0
+  },
+  {
+   "week": "2026-W49",
+   "email": "vollick@chromium.org",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W49",
+   "email": "wfh@chromium.org",
+   "given": 0,
+   "received": 1
+  },
+  {
+   "week": "2026-W49",
+   "email": "yueshe@google.com",
+   "given": 0,
+   "received": 1
   }
  ],
  "net": {
@@ -3102,26 +3071,20 @@
      "praise": 6
     },
     {
-     "email": "dwayner@microsoft.com",
-     "name": "Dwayne Robinson",
-     "score": 2.4,
-     "praise": 5
-    },
-    {
      "email": "benjamin.beaudry@microsoft.com",
      "name": "Benjamin Beaudry",
      "score": 2.3,
      "praise": 14
     },
     {
-     "email": "aditipage@google.com",
-     "name": "Aditi Page",
-     "score": 1.7,
-     "praise": 4
+     "email": "dwayner@microsoft.com",
+     "name": "Dwayne Robinson",
+     "score": 2.1,
+     "praise": 5
     },
     {
-     "email": "dev@nikwen.de",
-     "name": "Niklas Wenzel",
+     "email": "aditipage@google.com",
+     "name": "Aditi Page",
      "score": 1.7,
      "praise": 4
     },
@@ -3156,12 +3119,6 @@
      "praise": 3
     },
     {
-     "email": "soosungp33@gmail.com",
-     "name": "YeongHan Kim",
-     "score": 1.3,
-     "praise": 3
-    },
-    {
      "email": "yrian@google.com",
      "name": "Yrian Derreumaux",
      "score": 1.3,
@@ -3186,14 +3143,20 @@
      "praise": 3
     },
     {
-     "email": "anediaz@gmail.com",
-     "name": "Ane Diaz De Tuesta",
+     "email": "jkudzia@google.com",
+     "name": "Jakub Kudzia",
      "score": 1.0,
      "praise": 2
     },
     {
-     "email": "jkudzia@google.com",
-     "name": "Jakub Kudzia",
+     "email": "kfarnung@microsoft.com",
+     "name": "Kyle Farnung",
+     "score": 1.0,
+     "praise": 2
+    },
+    {
+     "email": "dev@nikwen.de",
+     "name": "Niklas Wenzel",
      "score": 1.0,
      "praise": 2
     },
@@ -3294,12 +3257,6 @@
      "praise": 2
     },
     {
-     "email": "skydebreuil@google.com",
-     "name": "Sky Debreuil",
-     "score": 0.9,
-     "praise": 2
-    },
-    {
      "email": "sushin@nvidia.com",
      "name": "Sun Shin US",
      "score": 0.9,
@@ -3318,14 +3275,14 @@
      "praise": 2
     },
     {
-     "email": "markbrand@google.com",
-     "name": "Mark Brand",
+     "email": "neilkr@meta.com",
+     "name": "Neil Kronlage",
      "score": 0.8,
      "praise": 2
     },
     {
-     "email": "neilkr@meta.com",
-     "name": "Neil Kronlage",
+     "email": "r4.patel@samsung.com",
+     "name": "Ratnesh Patel",
      "score": 0.8,
      "praise": 2
     },
@@ -3334,6 +3291,18 @@
      "name": "Velikapati Dinesh (xWF)",
      "score": 0.8,
      "praise": 2
+    },
+    {
+     "email": "soosungp33@gmail.com",
+     "name": "YeongHan Kim",
+     "score": 0.8,
+     "praise": 2
+    },
+    {
+     "email": "jesswitz@google.com",
+     "name": "Jessica Nelson",
+     "score": 0.6,
+     "praise": 1
     },
     {
      "email": "kunal842002@gmail.com",
@@ -3362,18 +3331,6 @@
     {
      "email": "bershanskyi@gmail.com",
      "name": "Anton Bershanskyi",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "anujbh@google.com",
-     "name": "Anuj Kumar",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "wangbo.0@bytedance.com",
-     "name": "Bo Wang",
      "score": 0.5,
      "praise": 1
     },
@@ -3438,12 +3395,6 @@
      "praise": 1
     },
     {
-     "email": "jw.jung@navercorp.com",
-     "name": "Jaewon Jung",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
      "email": "visiedo@google.com",
      "name": "Javier Garcia Visiedo",
      "score": 0.5,
@@ -3462,12 +3413,6 @@
      "praise": 1
     },
     {
-     "email": "kschen@google.com",
-     "name": "Kevin Chen",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
      "email": "ktjen@google.com",
      "name": "Kevin Tjen",
      "score": 0.5,
@@ -3476,12 +3421,6 @@
     {
      "email": "zhangkun@microsoft.com",
      "name": "Kun Zhang",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "kfarnung@microsoft.com",
-     "name": "Kyle Farnung",
      "score": 0.5,
      "praise": 1
     },
@@ -3522,8 +3461,8 @@
      "praise": 1
     },
     {
-     "email": "mostafa.aboalkasim.offical@gmail.com",
-     "name": "Mostafa Aboalkasim",
+     "email": "mustjab@microsoft.com",
+     "name": "Mustapha Jaber",
      "score": 0.5,
      "praise": 1
     },
@@ -3576,6 +3515,12 @@
      "praise": 1
     },
     {
+     "email": "cassa26525@gmail.com",
+     "name": "Teresa Ries",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
      "email": "terryparks@google.com",
      "name": "Terry Parks",
      "score": 0.5,
@@ -3608,12 +3553,6 @@
     {
      "email": "yogesh952003@gmail.com",
      "name": "Yogesh Rathod",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "yyonglii@google.com",
-     "name": "Yong Li (xWF)",
      "score": 0.5,
      "praise": 1
     },
@@ -3660,12 +3599,6 @@
      "praise": 1
     },
     {
-     "email": "bookyoon173@gmail.com",
-     "name": "윤형배",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
      "email": "alwabel@google.com",
      "name": "Abdulla Alwabel",
      "score": 0.4,
@@ -3696,8 +3629,20 @@
      "praise": 1
     },
     {
+     "email": "aytac.doyran99@gmail.com",
+     "name": "Aytaç Doyran",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "clifton@brave.com",
      "name": "Brian Clifton",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "clecigne@google.com",
+     "name": "Clement Lecigne",
      "score": 0.4,
      "praise": 1
     },
@@ -3762,26 +3707,20 @@
      "praise": 1
     },
     {
+     "email": "jiameil@google.com",
+     "name": "Jiamei Liu",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "chromium@jordin.dev",
      "name": "Jordin McEachern",
      "score": 0.4,
      "praise": 1
     },
     {
-     "email": "kanishkranjan17@gmail.com",
-     "name": "Kanishk Ranjan",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
      "email": "klauxsa@gmail.com",
      "name": "Klaus Vampirelights",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "andrikopoulos@google.com",
-     "name": "Konstantin Andrikopoulos",
      "score": 0.4,
      "praise": 1
     },
@@ -3806,6 +3745,18 @@
     {
      "email": "dwing3@gmail.com",
      "name": "Lury O Williams",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "markbrand@google.com",
+     "name": "Mark Brand",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "mhkawano@google.com",
+     "name": "Michael Kawano",
      "score": 0.4,
      "praise": 1
     },
@@ -3836,12 +3787,6 @@
     {
      "email": "n.shingne@samsung.com",
      "name": "Nikhil Shingne",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "nir.chachamovitz@island.io",
-     "name": "Nir Chachamovitz",
      "score": 0.4,
      "praise": 1
     },
@@ -3894,6 +3839,12 @@
      "praise": 1
     },
     {
+     "email": "skydebreuil@google.com",
+     "name": "Sky Debreuil",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "thryzx@gmail.com",
      "name": "Thryze Knox",
      "score": 0.4,
@@ -3906,8 +3857,8 @@
      "praise": 1
     },
     {
-     "email": "valen.bj@gmail.com",
-     "name": "Valen Xu",
+     "email": "codingkoala@gmail.com",
+     "name": "Wizy_1337",
      "score": 0.4,
      "praise": 1
     },
@@ -3927,6 +3878,12 @@
      "email": "hamdi.gaied.si@gmail.com",
      "name": "hamdi gaied",
      "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "anujbh@google.com",
+     "name": "Anuj Kumar",
+     "score": 0.2,
      "praise": 1
     },
     {
@@ -3974,6 +3931,18 @@
      "praise": 5
     },
     {
+     "email": "schwering@google.com",
+     "name": "Christoph Schwering",
+     "score": 1.9,
+     "praise": 5
+    },
+    {
+     "email": "grt@chromium.org",
+     "name": "Greg Thompson",
+     "score": 1.8,
+     "praise": 6
+    },
+    {
      "email": "jdiggs@igalia.com",
      "name": "Joanmarie Diggs",
      "score": 1.8,
@@ -3992,24 +3961,6 @@
      "praise": 4
     },
     {
-     "email": "mkwst@chromium.org",
-     "name": "Mike West",
-     "score": 1.7,
-     "praise": 4
-    },
-    {
-     "email": "grt@chromium.org",
-     "name": "Greg Thompson",
-     "score": 1.5,
-     "praise": 4
-    },
-    {
-     "email": "oshima@chromium.org",
-     "name": "Mitsuru Oshima",
-     "score": 1.5,
-     "praise": 3
-    },
-    {
      "email": "andreaorru@chromium.org",
      "name": "Andrea Orru",
      "score": 1.4,
@@ -4022,15 +3973,15 @@
      "praise": 3
     },
     {
-     "email": "schwering@google.com",
-     "name": "Christoph Schwering",
-     "score": 1.4,
-     "praise": 4
-    },
-    {
      "email": "dmurph@chromium.org",
      "name": "Daniel Murphy",
      "score": 1.4,
+     "praise": 3
+    },
+    {
+     "email": "mkwst@chromium.org",
+     "name": "Mike West",
+     "score": 1.3,
      "praise": 3
     },
     {
@@ -4040,20 +3991,14 @@
      "praise": 3
     },
     {
+     "email": "oshima@chromium.org",
+     "name": "Mitsuru Oshima",
+     "score": 1.2,
+     "praise": 3
+    },
+    {
      "email": "creis@chromium.org",
      "name": "Charlie Reis",
-     "score": 1.0,
-     "praise": 2
-    },
-    {
-     "email": "feng.dai@intel.com",
-     "name": "Dai, Feng",
-     "score": 1.0,
-     "praise": 2
-    },
-    {
-     "email": "tkent@chromium.org",
-     "name": "Kent Tamura",
      "score": 1.0,
      "praise": 2
     },
@@ -4076,12 +4021,6 @@
      "praise": 2
     },
     {
-     "email": "shaseley@chromium.org",
-     "name": "Scott Haseley",
-     "score": 1.0,
-     "praise": 2
-    },
-    {
      "email": "holte@chromium.org",
      "name": "Steven Holte",
      "score": 1.0,
@@ -4094,38 +4033,14 @@
      "praise": 3
     },
     {
-     "email": "vasilyt@chromium.org",
-     "name": "Vasiliy Telezhnikov",
-     "score": 1.0,
-     "praise": 2
-    },
-    {
-     "email": "dpapad@chromium.org",
-     "name": "Demetrios Papadopoulos",
-     "score": 0.9,
-     "praise": 3
-    },
-    {
      "email": "fdoray@chromium.org",
      "name": "Francois Pierre Doray",
      "score": 0.9,
      "praise": 2
     },
     {
-     "email": "jonross@chromium.org",
-     "name": "Jonathan Ross",
-     "score": 0.9,
-     "praise": 2
-    },
-    {
      "email": "kelvinjiang@chromium.org",
      "name": "Kelvin Jiang",
-     "score": 0.9,
-     "praise": 2
-    },
-    {
-     "email": "mark@chromium.org",
-     "name": "Mark Mentovai",
      "score": 0.9,
      "praise": 2
     },
@@ -4190,6 +4105,18 @@
      "praise": 2
     },
     {
+     "email": "feng.dai@intel.com",
+     "name": "Dai, Feng",
+     "score": 0.7,
+     "praise": 2
+    },
+    {
+     "email": "tkent@chromium.org",
+     "name": "Kent Tamura",
+     "score": 0.7,
+     "praise": 2
+    },
+    {
      "email": "masonf@chromium.org",
      "name": "Mason Freed",
      "score": 0.7,
@@ -4198,6 +4125,12 @@
     {
      "email": "joenotcharles@google.com",
      "name": "Joe Mason",
+     "score": 0.6,
+     "praise": 1
+    },
+    {
+     "email": "qinmin@chromium.org",
+     "name": "Min Qin",
      "score": 0.6,
      "praise": 1
     },
@@ -4244,20 +4177,8 @@
      "praise": 1
     },
     {
-     "email": "benjamin.beaudry@microsoft.com",
-     "name": "Benjamin Beaudry",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
      "email": "boliu@chromium.org",
      "name": "Bo Liu",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "bajones@chromium.org",
-     "name": "Brandon Jones",
      "score": 0.5,
      "praise": 1
     },
@@ -4290,6 +4211,12 @@
      "name": "David Bienvenu",
      "score": 0.5,
      "praise": 1
+    },
+    {
+     "email": "dpapad@chromium.org",
+     "name": "Demetrios Papadopoulos",
+     "score": 0.5,
+     "praise": 2
     },
     {
      "email": "etiennep@chromium.org",
@@ -4328,8 +4255,8 @@
      "praise": 1
     },
     {
-     "email": "jaysonchen@microsoft.com",
-     "name": "Jayson Chen",
+     "email": "jingyun@google.com",
+     "name": "Jingyun Liu",
      "score": 0.5,
      "praise": 1
     },
@@ -4370,12 +4297,6 @@
      "praise": 1
     },
     {
-     "email": "kojii@chromium.org",
-     "name": "Koji Ishii",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
      "email": "fangzhoug@chromium.org",
      "name": "Kramer Ge",
      "score": 0.5,
@@ -4396,6 +4317,12 @@
     {
      "email": "treib@chromium.org",
      "name": "Marc Treib",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
+     "email": "mark@chromium.org",
+     "name": "Mark Mentovai",
      "score": 0.5,
      "praise": 1
     },
@@ -4436,6 +4363,12 @@
      "praise": 1
     },
     {
+     "email": "rbpotter@chromium.org",
+     "name": "Rebekah Potter",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
      "email": "rushans@google.com",
      "name": "Rushan Suleymanov",
      "score": 0.5,
@@ -4466,20 +4399,8 @@
      "praise": 1
     },
     {
-     "email": "tluk@chromium.org",
-     "name": "Thomas Lukaszewicz",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
      "email": "tchudakov@google.com",
      "name": "Timofey Chudakov",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "vinnypersky@google.com",
-     "name": "Vinny Persky",
      "score": 0.5,
      "praise": 1
     },
@@ -4504,6 +4425,12 @@
     {
      "email": "yrw@chromium.org",
      "name": "Yiren Wang",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
+     "email": "yueshe@google.com",
+     "name": "Yue She",
      "score": 0.5,
      "praise": 1
     },
@@ -4580,8 +4507,8 @@
      "praise": 1
     },
     {
-     "email": "eladalon@chromium.org",
-     "name": "Elad Alon",
+     "email": "elkurin@chromium.org",
+     "name": "Eriko Kurimoto",
      "score": 0.4,
      "praise": 1
     },
@@ -4604,6 +4531,12 @@
      "praise": 1
     },
     {
+     "email": "vollick@chromium.org",
+     "name": "Ian Vollick",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "jaeone@google.com",
      "name": "Jaewon Lee",
      "score": 0.4,
@@ -4622,8 +4555,20 @@
      "praise": 1
     },
     {
+     "email": "jonross@chromium.org",
+     "name": "Jonathan Ross",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "kschmi@microsoft.com",
      "name": "Kurt Catti-Schmidt",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "manaa.marouane.pro@gmail.com",
+     "name": "Marouane Manaa",
      "score": 0.4,
      "praise": 1
     },
@@ -4688,8 +4633,8 @@
      "praise": 1
     },
     {
-     "email": "tasak@google.com",
-     "name": "Takashi Sakamoto",
+     "email": "sesse@chromium.org",
+     "name": "Steinar H Gunderson",
      "score": 0.4,
      "praise": 1
     },
@@ -4708,6 +4653,12 @@
     {
      "email": "victorshu@google.com",
      "name": "Victor Shu",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "wfh@chromium.org",
+     "name": "Will Harris",
      "score": 0.4,
      "praise": 1
     },
@@ -4734,6 +4685,12 @@
      "name": "manuk hovanesian",
      "score": 0.4,
      "praise": 1
+    },
+    {
+     "email": "thestig@chromium.org",
+     "name": "Lei Zhang",
+     "score": 0.3,
+     "praise": 2
     },
     {
      "email": "ireneuszszulc@google.com",
@@ -4784,8 +4741,8 @@
      "praise": 1
     },
     {
-     "email": "sesse@chromium.org",
-     "name": "Steinar H Gunderson",
+     "email": "lukasza@chromium.org",
+     "name": "Łukasz Anforowicz",
      "score": 0.1,
      "praise": 1
     }
@@ -4800,62 +4757,8 @@
      "praise": 3
     },
     {
-     "email": "anediaz@gmail.com",
-     "name": "Ane Diaz De Tuesta",
-     "score": 1.0,
-     "praise": 2
-    },
-    {
-     "email": "soosungp33@gmail.com",
-     "name": "YeongHan Kim",
-     "score": 0.9,
-     "praise": 2
-    },
-    {
-     "email": "dev@nikwen.de",
-     "name": "Niklas Wenzel",
-     "score": 0.7,
-     "praise": 2
-    },
-    {
-     "email": "wangbo.0@bytedance.com",
-     "name": "Bo Wang",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
      "email": "dwayner@microsoft.com",
      "name": "Dwayne Robinson",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "jw.jung@navercorp.com",
-     "name": "Jaewon Jung",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "kschen@google.com",
-     "name": "Kevin Chen",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "qikaizhong@microsoft.com",
-     "name": "Qikai Zhong",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "skydebreuil@google.com",
-     "name": "Sky Debreuil",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "yyonglii@google.com",
-     "name": "Yong Li (xWF)",
      "score": 0.5,
      "praise": 1
     },
@@ -4866,26 +4769,8 @@
      "praise": 1
     },
     {
-     "email": "bookyoon173@gmail.com",
-     "name": "윤형배",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "kanishkranjan17@gmail.com",
-     "name": "Kanishk Ranjan",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
      "email": "klauxsa@gmail.com",
      "name": "Klaus Vampirelights",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "andrikopoulos@google.com",
-     "name": "Konstantin Andrikopoulos",
      "score": 0.4,
      "praise": 1
     },
@@ -4896,37 +4781,13 @@
      "praise": 1
     },
     {
-     "email": "markbrand@google.com",
-     "name": "Mark Brand",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "nir.chachamovitz@island.io",
-     "name": "Nir Chachamovitz",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "valen.bj@gmail.com",
-     "name": "Valen Xu",
+     "email": "soosungp33@gmail.com",
+     "name": "YeongHan Kim",
      "score": 0.4,
      "praise": 1
     }
    ],
    "received": [
-    {
-     "email": "shaseley@chromium.org",
-     "name": "Scott Haseley",
-     "score": 1.0,
-     "praise": 2
-    },
-    {
-     "email": "vasilyt@chromium.org",
-     "name": "Vasiliy Telezhnikov",
-     "score": 1.0,
-     "praise": 2
-    },
     {
      "email": "arthursonzogni@chromium.org",
      "name": "Arthur Sonzogni",
@@ -4934,56 +4795,8 @@
      "praise": 1
     },
     {
-     "email": "benjamin.beaudry@microsoft.com",
-     "name": "Benjamin Beaudry",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "bajones@chromium.org",
-     "name": "Brandon Jones",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "hidehiko@chromium.org",
-     "name": "Hidehiko Abe",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "jaysonchen@microsoft.com",
-     "name": "Jayson Chen",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "jonross@chromium.org",
-     "name": "Jonathan Ross",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "kojii@chromium.org",
-     "name": "Koji Ishii",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
      "email": "rbyers@chromium.org",
      "name": "Rick Byers",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "tluk@chromium.org",
-     "name": "Thomas Lukaszewicz",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "vinnypersky@google.com",
-     "name": "Vinny Persky",
      "score": 0.5,
      "praise": 1
     },
@@ -5000,20 +4813,8 @@
      "praise": 1
     },
     {
-     "email": "dpapad@chromium.org",
-     "name": "Demetrios Papadopoulos",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
      "email": "dibyapal@chromium.org",
      "name": "Dibyajyoti Pal",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "eladalon@chromium.org",
-     "name": "Elad Alon",
      "score": 0.4,
      "praise": 1
     },
@@ -5024,122 +4825,14 @@
      "praise": 1
     },
     {
-     "email": "mark@chromium.org",
-     "name": "Mark Mentovai",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
      "email": "masonf@chromium.org",
      "name": "Mason Freed",
      "score": 0.4,
      "praise": 1
     },
     {
-     "email": "mkwst@chromium.org",
-     "name": "Mike West",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "tasak@google.com",
-     "name": "Takashi Sakamoto",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
      "email": "tsepez@chromium.org",
      "name": "Tom Sepez",
-     "score": 0.4,
-     "praise": 1
-    }
-   ]
-  },
-  "2025-11": {
-   "given": [
-    {
-     "email": "dev@nikwen.de",
-     "name": "Niklas Wenzel",
-     "score": 0.7,
-     "praise": 2
-    },
-    {
-     "email": "wangbo.0@bytedance.com",
-     "name": "Bo Wang",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "jw.jung@navercorp.com",
-     "name": "Jaewon Jung",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "kschen@google.com",
-     "name": "Kevin Chen",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "yyonglii@google.com",
-     "name": "Yong Li (xWF)",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "andrikopoulos@google.com",
-     "name": "Konstantin Andrikopoulos",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "markbrand@google.com",
-     "name": "Mark Brand",
-     "score": 0.4,
-     "praise": 1
-    }
-   ],
-   "received": [
-    {
-     "email": "vasilyt@chromium.org",
-     "name": "Vasiliy Telezhnikov",
-     "score": 1.0,
-     "praise": 2
-    },
-    {
-     "email": "benjamin.beaudry@microsoft.com",
-     "name": "Benjamin Beaudry",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "bajones@chromium.org",
-     "name": "Brandon Jones",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "hidehiko@chromium.org",
-     "name": "Hidehiko Abe",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "vinnypersky@google.com",
-     "name": "Vinny Persky",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "mkwst@chromium.org",
-     "name": "Mike West",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "tasak@google.com",
-     "name": "Takashi Sakamoto",
      "score": 0.4,
      "praise": 1
     }
@@ -5154,32 +4847,8 @@
      "praise": 3
     },
     {
-     "email": "anediaz@gmail.com",
-     "name": "Ane Diaz De Tuesta",
-     "score": 1.0,
-     "praise": 2
-    },
-    {
-     "email": "soosungp33@gmail.com",
-     "name": "YeongHan Kim",
-     "score": 0.9,
-     "praise": 2
-    },
-    {
      "email": "dwayner@microsoft.com",
      "name": "Dwayne Robinson",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "qikaizhong@microsoft.com",
-     "name": "Qikai Zhong",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "skydebreuil@google.com",
-     "name": "Sky Debreuil",
      "score": 0.5,
      "praise": 1
     },
@@ -5187,18 +4856,6 @@
      "email": "ziwlin@microsoft.com",
      "name": "Ziwen Lin",
      "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "bookyoon173@gmail.com",
-     "name": "윤형배",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "kanishkranjan17@gmail.com",
-     "name": "Kanishk Ranjan",
-     "score": 0.4,
      "praise": 1
     },
     {
@@ -5214,25 +4871,13 @@
      "praise": 1
     },
     {
-     "email": "nir.chachamovitz@island.io",
-     "name": "Nir Chachamovitz",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "valen.bj@gmail.com",
-     "name": "Valen Xu",
+     "email": "soosungp33@gmail.com",
+     "name": "YeongHan Kim",
      "score": 0.4,
      "praise": 1
     }
    ],
    "received": [
-    {
-     "email": "shaseley@chromium.org",
-     "name": "Scott Haseley",
-     "score": 1.0,
-     "praise": 2
-    },
     {
      "email": "arthursonzogni@chromium.org",
      "name": "Arthur Sonzogni",
@@ -5240,32 +4885,8 @@
      "praise": 1
     },
     {
-     "email": "jaysonchen@microsoft.com",
-     "name": "Jayson Chen",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "jonross@chromium.org",
-     "name": "Jonathan Ross",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "kojii@chromium.org",
-     "name": "Koji Ishii",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
      "email": "rbyers@chromium.org",
      "name": "Rick Byers",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "tluk@chromium.org",
-     "name": "Thomas Lukaszewicz",
      "score": 0.5,
      "praise": 1
     },
@@ -5282,32 +4903,14 @@
      "praise": 1
     },
     {
-     "email": "dpapad@chromium.org",
-     "name": "Demetrios Papadopoulos",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
      "email": "dibyapal@chromium.org",
      "name": "Dibyajyoti Pal",
      "score": 0.4,
      "praise": 1
     },
     {
-     "email": "eladalon@chromium.org",
-     "name": "Elad Alon",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
      "email": "fdoray@chromium.org",
      "name": "Francois Pierre Doray",
-     "score": 0.4,
-     "praise": 1
-    },
-    {
-     "email": "mark@chromium.org",
-     "name": "Mark Mentovai",
      "score": 0.4,
      "praise": 1
     },
@@ -5348,7 +4951,7 @@
     {
      "email": "dwayner@microsoft.com",
      "name": "Dwayne Robinson",
-     "score": 1.9,
+     "score": 1.6,
      "praise": 4
     },
     {
@@ -5408,6 +5011,12 @@
     {
      "email": "jkudzia@google.com",
      "name": "Jakub Kudzia",
+     "score": 1.0,
+     "praise": 2
+    },
+    {
+     "email": "kfarnung@microsoft.com",
+     "name": "Kyle Farnung",
      "score": 1.0,
      "praise": 2
     },
@@ -5532,10 +5141,22 @@
      "praise": 2
     },
     {
+     "email": "r4.patel@samsung.com",
+     "name": "Ratnesh Patel",
+     "score": 0.8,
+     "praise": 2
+    },
+    {
      "email": "velikapati@google.com",
      "name": "Velikapati Dinesh (xWF)",
      "score": 0.8,
      "praise": 2
+    },
+    {
+     "email": "jesswitz@google.com",
+     "name": "Jessica Nelson",
+     "score": 0.6,
+     "praise": 1
     },
     {
      "email": "kunal842002@gmail.com",
@@ -5564,12 +5185,6 @@
     {
      "email": "bershanskyi@gmail.com",
      "name": "Anton Bershanskyi",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
-     "email": "anujbh@google.com",
-     "name": "Anuj Kumar",
      "score": 0.5,
      "praise": 1
     },
@@ -5664,12 +5279,6 @@
      "praise": 1
     },
     {
-     "email": "kfarnung@microsoft.com",
-     "name": "Kyle Farnung",
-     "score": 0.5,
-     "praise": 1
-    },
-    {
      "email": "kyouhei.horizumi@gmail.com",
      "name": "Kyouhei Horizumi",
      "score": 0.5,
@@ -5706,8 +5315,8 @@
      "praise": 1
     },
     {
-     "email": "mostafa.aboalkasim.offical@gmail.com",
-     "name": "Mostafa Aboalkasim",
+     "email": "mustjab@microsoft.com",
+     "name": "Mustapha Jaber",
      "score": 0.5,
      "praise": 1
     },
@@ -5756,6 +5365,12 @@
     {
      "email": "murphys@microsoft.com",
      "name": "Sarah Murphy",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
+     "email": "cassa26525@gmail.com",
+     "name": "Teresa Ries",
      "score": 0.5,
      "praise": 1
     },
@@ -5880,8 +5495,20 @@
      "praise": 1
     },
     {
+     "email": "aytac.doyran99@gmail.com",
+     "name": "Aytaç Doyran",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "clifton@brave.com",
      "name": "Brian Clifton",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "clecigne@google.com",
+     "name": "Clement Lecigne",
      "score": 0.4,
      "praise": 1
     },
@@ -5946,6 +5573,12 @@
      "praise": 1
     },
     {
+     "email": "jiameil@google.com",
+     "name": "Jiamei Liu",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "chromium@jordin.dev",
      "name": "Jordin McEachern",
      "score": 0.4,
@@ -5972,6 +5605,12 @@
     {
      "email": "markbrand@google.com",
      "name": "Mark Brand",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "mhkawano@google.com",
+     "name": "Michael Kawano",
      "score": 0.4,
      "praise": 1
     },
@@ -6072,6 +5711,12 @@
      "praise": 1
     },
     {
+     "email": "codingkoala@gmail.com",
+     "name": "Wizy_1337",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "wojciech.bielawski@gmail.com",
      "name": "Wojciech Bielawski",
      "score": 0.4,
@@ -6093,6 +5738,12 @@
      "email": "hamdi.gaied.si@gmail.com",
      "name": "hamdi gaied",
      "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "anujbh@google.com",
+     "name": "Anuj Kumar",
+     "score": 0.2,
      "praise": 1
     },
     {
@@ -6140,6 +5791,18 @@
      "praise": 5
     },
     {
+     "email": "schwering@google.com",
+     "name": "Christoph Schwering",
+     "score": 1.9,
+     "praise": 5
+    },
+    {
+     "email": "grt@chromium.org",
+     "name": "Greg Thompson",
+     "score": 1.8,
+     "praise": 6
+    },
+    {
      "email": "jdiggs@igalia.com",
      "name": "Joanmarie Diggs",
      "score": 1.8,
@@ -6158,18 +5821,6 @@
      "praise": 4
     },
     {
-     "email": "grt@chromium.org",
-     "name": "Greg Thompson",
-     "score": 1.5,
-     "praise": 4
-    },
-    {
-     "email": "oshima@chromium.org",
-     "name": "Mitsuru Oshima",
-     "score": 1.5,
-     "praise": 3
-    },
-    {
      "email": "andreaorru@chromium.org",
      "name": "Andrea Orru",
      "score": 1.4,
@@ -6180,12 +5831,6 @@
      "name": "Christine Ying",
      "score": 1.4,
      "praise": 3
-    },
-    {
-     "email": "schwering@google.com",
-     "name": "Christoph Schwering",
-     "score": 1.4,
-     "praise": 4
     },
     {
      "email": "dmurph@chromium.org",
@@ -6206,20 +5851,14 @@
      "praise": 3
     },
     {
+     "email": "oshima@chromium.org",
+     "name": "Mitsuru Oshima",
+     "score": 1.2,
+     "praise": 3
+    },
+    {
      "email": "creis@chromium.org",
      "name": "Charlie Reis",
-     "score": 1.0,
-     "praise": 2
-    },
-    {
-     "email": "feng.dai@intel.com",
-     "name": "Dai, Feng",
-     "score": 1.0,
-     "praise": 2
-    },
-    {
-     "email": "tkent@chromium.org",
-     "name": "Kent Tamura",
      "score": 1.0,
      "praise": 2
     },
@@ -6314,8 +5953,26 @@
      "praise": 2
     },
     {
+     "email": "feng.dai@intel.com",
+     "name": "Dai, Feng",
+     "score": 0.7,
+     "praise": 2
+    },
+    {
+     "email": "tkent@chromium.org",
+     "name": "Kent Tamura",
+     "score": 0.7,
+     "praise": 2
+    },
+    {
      "email": "joenotcharles@google.com",
      "name": "Joe Mason",
+     "score": 0.6,
+     "praise": 1
+    },
+    {
+     "email": "qinmin@chromium.org",
+     "name": "Min Qin",
      "score": 0.6,
      "praise": 1
     },
@@ -6446,6 +6103,12 @@
      "praise": 1
     },
     {
+     "email": "jingyun@google.com",
+     "name": "Jingyun Liu",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
      "email": "joedow@chromium.org",
      "name": "Joe Downing",
      "score": 0.5,
@@ -6548,6 +6211,12 @@
      "praise": 1
     },
     {
+     "email": "rbpotter@chromium.org",
+     "name": "Rebekah Potter",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
      "email": "rushans@google.com",
      "name": "Rushan Suleymanov",
      "score": 0.5,
@@ -6598,6 +6267,12 @@
     {
      "email": "yrw@chromium.org",
      "name": "Yiren Wang",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
+     "email": "yueshe@google.com",
+     "name": "Yue She",
      "score": 0.5,
      "praise": 1
     },
@@ -6674,6 +6349,12 @@
      "praise": 1
     },
     {
+     "email": "elkurin@chromium.org",
+     "name": "Eriko Kurimoto",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "freedebreuil@google.com",
      "name": "Free Debreuil",
      "score": 0.4,
@@ -6688,6 +6369,12 @@
     {
      "email": "gaurangtandonchromium@gmail.com",
      "name": "Gaurang Tandon",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "vollick@chromium.org",
+     "name": "Ian Vollick",
      "score": 0.4,
      "praise": 1
     },
@@ -6718,6 +6405,12 @@
     {
      "email": "kschmi@microsoft.com",
      "name": "Kurt Catti-Schmidt",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "manaa.marouane.pro@gmail.com",
+     "name": "Marouane Manaa",
      "score": 0.4,
      "praise": 1
     },
@@ -6800,6 +6493,12 @@
      "praise": 1
     },
     {
+     "email": "wfh@chromium.org",
+     "name": "Will Harris",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "xinghuilu@chromium.org",
      "name": "Xinghui Lu",
      "score": 0.4,
@@ -6822,6 +6521,12 @@
      "name": "manuk hovanesian",
      "score": 0.4,
      "praise": 1
+    },
+    {
+     "email": "thestig@chromium.org",
+     "name": "Lei Zhang",
+     "score": 0.3,
+     "praise": 2
     },
     {
      "email": "masonf@chromium.org",
@@ -8150,6 +7855,12 @@
      "praise": 1
     },
     {
+     "email": "grt@chromium.org",
+     "name": "Greg Thompson",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
      "email": "joedow@chromium.org",
      "name": "Joe Downing",
      "score": 0.5,
@@ -8312,12 +8023,6 @@
      "praise": 2
     },
     {
-     "email": "grt@chromium.org",
-     "name": "Greg Thompson",
-     "score": 0.8,
-     "praise": 2
-    },
-    {
      "email": "ntfschr@chromium.org",
      "name": "Nate Fischer",
      "score": 0.7,
@@ -8346,6 +8051,12 @@
      "name": "Fumitoshi Ukai",
      "score": 0.5,
      "praise": 1
+    },
+    {
+     "email": "grt@chromium.org",
+     "name": "Greg Thompson",
+     "score": 0.5,
+     "praise": 2
     },
     {
      "email": "joepeplowski@google.com",
@@ -8502,6 +8213,12 @@
      "name": "Mingyu Lei",
      "score": 0.8,
      "praise": 2
+    },
+    {
+     "email": "schwering@google.com",
+     "name": "Christoph Schwering",
+     "score": 0.5,
+     "praise": 1
     },
     {
      "email": "feng.dai@intel.com",
@@ -8898,8 +8615,14 @@
      "praise": 1
     },
     {
-     "email": "mostafa.aboalkasim.offical@gmail.com",
-     "name": "Mostafa Aboalkasim",
+     "email": "mustjab@microsoft.com",
+     "name": "Mustapha Jaber",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
+     "email": "cassa26525@gmail.com",
+     "name": "Teresa Ries",
      "score": 0.5,
      "praise": 1
     },
@@ -8907,6 +8630,18 @@
      "email": "tzachbonfil@gmail.com",
      "name": "Tzach Bonfil",
      "score": 0.5,
+     "praise": 1
+    },
+    {
+     "email": "aytac.doyran99@gmail.com",
+     "name": "Aytaç Doyran",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "clecigne@google.com",
+     "name": "Clement Lecigne",
+     "score": 0.4,
      "praise": 1
     },
     {
@@ -8926,6 +8661,18 @@
      "name": "Issack John",
      "score": 0.4,
      "praise": 1
+    },
+    {
+     "email": "codingkoala@gmail.com",
+     "name": "Wizy_1337",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "mostafa.aboalkasim.offical@gmail.com",
+     "name": "Mostafa Aboalkasim",
+     "score": 0.2,
+     "praise": 1
     }
    ],
    "received": [
@@ -8936,8 +8683,20 @@
      "praise": 1
     },
     {
+     "email": "jingyun@google.com",
+     "name": "Jingyun Liu",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
      "email": "bashi@chromium.org",
      "name": "Kenichi Ishibashi",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
+     "email": "rbpotter@chromium.org",
+     "name": "Rebekah Potter",
      "score": 0.5,
      "praise": 1
     },
@@ -8966,6 +8725,18 @@
      "praise": 1
     },
     {
+     "email": "thestig@chromium.org",
+     "name": "Lei Zhang",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "manaa.marouane.pro@gmail.com",
+     "name": "Marouane Manaa",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
      "email": "tmathmeyer@chromium.org",
      "name": "Ted (Chromium) Meyer",
      "score": 0.4,
@@ -8974,6 +8745,84 @@
     {
      "email": "mmenke@chromium.org",
      "name": "mmenke",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "jophba@chromium.org",
+     "name": "Jordan Bayles",
+     "score": 0.1,
+     "praise": 1
+    }
+   ]
+  },
+  "2026-12": {
+   "given": [
+    {
+     "email": "r4.patel@samsung.com",
+     "name": "Ratnesh Patel",
+     "score": 0.8,
+     "praise": 2
+    },
+    {
+     "email": "jesswitz@google.com",
+     "name": "Jessica Nelson",
+     "score": 0.6,
+     "praise": 1
+    },
+    {
+     "email": "kfarnung@microsoft.com",
+     "name": "Kyle Farnung",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
+     "email": "jiameil@google.com",
+     "name": "Jiamei Liu",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "mhkawano@google.com",
+     "name": "Michael Kawano",
+     "score": 0.4,
+     "praise": 1
+    }
+   ],
+   "received": [
+    {
+     "email": "qinmin@chromium.org",
+     "name": "Min Qin",
+     "score": 0.6,
+     "praise": 1
+    },
+    {
+     "email": "yueshe@google.com",
+     "name": "Yue She",
+     "score": 0.5,
+     "praise": 1
+    },
+    {
+     "email": "elkurin@chromium.org",
+     "name": "Eriko Kurimoto",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "grt@chromium.org",
+     "name": "Greg Thompson",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "vollick@chromium.org",
+     "name": "Ian Vollick",
+     "score": 0.4,
+     "praise": 1
+    },
+    {
+     "email": "wfh@chromium.org",
+     "name": "Will Harris",
      "score": 0.4,
      "praise": 1
     }
