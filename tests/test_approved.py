@@ -1,7 +1,16 @@
 """config/approved.json bounds what the fetchers may request."""
+import datetime
 import unittest
 
 from cosh import approved
+
+
+def next_week(week):
+    """The ISO week after `week` ("2026-W49" -> "2026-W50")."""
+    y, w = week.split("-W")
+    d = datetime.date.fromisocalendar(int(y), int(w), 1) + datetime.timedelta(7)
+    y, w, _ = d.isocalendar()
+    return f"{y}-W{w:02d}"
 
 
 class ApprovedTest(unittest.TestCase):
@@ -9,7 +18,7 @@ class ApprovedTest(unittest.TestCase):
         r = approved.load()["gerrit_weeks"]
         approved.check_weeks([r["from"], r["to"], "2024-W01"])
         with self.assertRaises(approved.NotApproved):
-            approved.check_weeks(["2026-W47"])
+            approved.check_weeks([next_week(r["to"])])
         with self.assertRaises(approved.NotApproved):
             approved.check_weeks(["2017-W26"])
 
