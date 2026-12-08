@@ -182,8 +182,8 @@ that spans paths or files), a step's short name, `page-…` for a page.
   `tier` (table above); `name` (a short label for a family or a store
   that spans paths; a database's box always shows its file name, so a
   database's `name` must contain it, and a file name that doesn't say
-  what the database holds is a reason to rename the file (the
-  2026-11-14 renames: `docs/legacy-symlinks.md`); `tracked_in_git` and `git_paths` (globs; the path when
+  what the database holds is a reason to rename the file (as on
+  2026-11-14; `docs/plan.md`); `tracked_in_git` and `git_paths` (globs; the path when
   absent) say what to commit; `tables` lists a database's tables or a
   family's members; `never_delete` marks what can't be remade.
 - **`steps[]`**: a command. `inputs` and `outputs` are source and store ids,
