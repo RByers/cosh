@@ -67,12 +67,12 @@ extract lock); run it before `cosh commits` when a new week is processed.
 
 Approved 2026-11-07, with blobs: every patch set of CLs in `reviews.sqlite`
 with a comment from a human other than the owner (about 282k CLs and 2.0M
-patch sets), through 2026-W46 (`config/approved.json`; the command refuses
-an earlier `--since`). Patch sets of CLs without human review, and beyond
+patch sets), up to the end of the range in `config/approved.json` (the
+command refuses an earlier `--since`). Patch sets of CLs without human review, and beyond
 the approved range, need approval.
 
-- `python3 -m cosh patchsets --go --repack-gb 1000 --jobs 7`
-  (`cosh/patchsets.py`) fetches them into
+- `python3 -m cosh patchsets --go --jobs 7`
+  (`cosh/patchsets.py`) fetches them for
   `data/private/git/chromium-patchsets.git` (alternates on the shared
   clone, reftable refs), newest first, 1,000 CLs or 5,000 patch sets per
   fetch, under the extract lock. Resumable; a CL is fetched again when
@@ -82,11 +82,20 @@ the approved range, need approval.
 - `--jobs 7` was approved on 2026-11-07: at most 7 git fetches in flight
   (8 drew HTTP 429s). On a 429 all workers pause together and one fewer
   runs; after 10 min without one, one more runs again, up to 7.
-- Each weekly pack is kept as fetched; no repack at the end (2026-11-15).
-  Only during a big fetch, after `--repack-gb` of new packs or when under
-  25 GB is free, does it run `repack --geometric=2 -d -l` (lossless: the
-  objects it drops are in the shared clone), rolling up only the smallest
-  packs, up to `--repack-max-gb` (default 2), under `cosh.memcap`.
+- **One pack per run** (2026-12-10). Fetches go into a staging repo on the
+  main disk, `data/private/git/chromium-patchsets-staging.git`, whose
+  alternates are the shared clone and the patch-set repo. At the end of
+  the run (and every `--stage-gb`, default 2, in a big fetch) `publish`
+  merges the staged packs into one with `pack-objects --stdin-packs
+  --local`, dropping every object either repo already holds, copies that
+  pack into the patch-set repo, checks the new refs' objects are all
+  there, moves the refs and the fetched-CL record, and deletes the staging
+  repo. So `/protected` gets one pack a week without the copies of `main`
+  (about two thirds of what the server sends), and nothing is lost:
+  those objects are in the shared clone. A run that stops publishes what
+  it staged; the next run publishes anything left before fetching. Each
+  fetch's pack size no longer matters, so `--jobs` doesn't change the
+  pack count.
 - **Repack by hand once a year** (next: November 2027, or sooner when a run
   prints that there are 60+ packs), only the packs added since the last
   repack, in groups: `scripts/patchsets_chunked_repack.sh`, then

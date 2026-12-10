@@ -13,13 +13,16 @@ under the extract lock, backing off together on HTTP 429, at least
 by id, GIT_NO_LAZY_FETCH=1.
 
 The server excludes only what is in each patch set's parent tree, so it also
-re-sends blobs and trees that landed on `main` later. `repack --geometric -l`
-drops those copies (they stay in the shared clone, so nothing is lost) and
-runs every few GB during a big fetch so the disk doesn't fill (never at the
-end of a run: routine weekly packs are kept as fetched and merged by hand
-once a year). It rolls up only packs that
-together stay under REPACK_MAX_BYTES, so its memory stays bounded; the big
-packs are merged by hand in groups (scripts/patchsets_chunked_repack.sh).
+re-sends blobs and trees that landed on `main` later. So fetches go first
+into a staging repo on the main disk (STAGING, not /protected, where nothing
+written is ever freed), whose alternates are the shared clone and the
+patch-set repo. `publish` then packs the staged packs into one with
+`pack-objects --stdin-packs --local`, which drops every object either repo
+already holds (nothing is lost: they are there), copies that one pack into
+the patch-set repo, verifies it, moves the refs and deletes the staging repo.
+A run publishes once at the end, or every `stage_bytes` of staged packs in
+a big fetch, so the repo gains one pack per weekly run. The packs are merged
+by hand once a year, in groups (scripts/patchsets_chunked_repack.sh).
 """
 
 import os
@@ -36,6 +39,7 @@ from .contact import git_config, git_env
 GIT_URL = "https://chromium.googlesource.com/chromium/src.git"
 SHARED_OBJECTS = os.path.expanduser("~/cache/chromium/objects")
 DONE_FILE = "cosh-fetched.txt"  # CLs fetched, including any that had no refs
+MERGED_FILE = "cosh-merged.txt"  # in staging: the pack merge_staged made
 
 REPO_CONFIG = {
     "gc.auto": "0",
@@ -59,6 +63,25 @@ def default_repo():
     return os.path.join(store.DATA_DIR, "git", "chromium-patchsets.git")
 
 
+def default_staging():
+    """On the main disk: data/private/ is, the patch-set repo is a link into
+    /protected (DATA.md)."""
+    return os.path.join(store.DATA_DIR, "git", "chromium-patchsets-staging.git")
+
+
+STAGING_CONFIG = {
+    # Alternates' refs are the haves a fetch sends and the stopping points of
+    # its connectivity check. List only branch heads: the shared clone's
+    # main, as the patch-set repo sends now, never the patch-set repo's
+    # millions of refs/patchsets/ (it has no heads).
+    "core.alternateRefsPrefixes": "refs/heads/",
+    # Keep every fetch as a pack, never loose objects, so `publish` can merge
+    # them by pack name without walking history.
+    "fetch.unpackLimit": "1",
+    "transfer.unpackLimit": "1",
+}
+
+
 def git(git_dir, *args, input=None, check=True, network=False):
     extra = git_config() if network else []
     env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", **(git_env() if network else {})}
@@ -66,17 +89,30 @@ def git(git_dir, *args, input=None, check=True, network=False):
                           capture_output=True, check=check, env=env)
 
 
-def init_repo(git_dir):
+def init_repo(git_dir, shared=SHARED_OBJECTS):
     if not os.path.isdir(git_dir):
         os.makedirs(os.path.dirname(git_dir), exist_ok=True)
         subprocess.run(["git", "init", "-q", "--bare", "--ref-format=reftable", git_dir], check=True)
     alt = os.path.join(git_dir, "objects", "info", "alternates")
     if not os.path.exists(alt):
         with open(alt, "w") as f:
-            f.write(SHARED_OBJECTS + "\n")
+            f.write(shared + "\n")
     for k, v in REPO_CONFIG.items():
         git(git_dir, "config", k, v)
     return git_dir
+
+
+def init_staging(staging, git_dir, shared=SHARED_OBJECTS):
+    """The staging repo: like the patch-set repo, borrowing from both the
+    shared clone and the patch-set repo."""
+    if not os.path.isdir(staging):
+        os.makedirs(os.path.dirname(staging), exist_ok=True)
+        subprocess.run(["git", "init", "-q", "--bare", "--ref-format=reftable", staging], check=True)
+    with open(os.path.join(staging, "objects", "info", "alternates"), "w") as f:
+        f.write(shared + "\n" + os.path.join(os.path.abspath(git_dir), "objects") + "\n")
+    for k, v in {**REPO_CONFIG, **STAGING_CONFIG}.items():
+        git(staging, "config", k, v)
+    return staging
 
 
 def refspecs(n):
@@ -131,11 +167,12 @@ def fetched(git_dir):
     done = {}
     path = os.path.join(git_dir, DONE_FILE)
     if os.path.exists(path):
-        for line in open(path):
-            f = line.split()
-            if f:
-                n = int(f[0])
-                done[n] = max(done.get(n, 0), int(f[1]) if len(f) > 1 else 0)
+        with open(path) as lines:
+            for line in lines:
+                f = line.split()
+                if f:
+                    n = int(f[0])
+                    done[n] = max(done.get(n, 0), int(f[1]) if len(f) > 1 else 0)
     bare = {n for n, p in done.items() if p == 0}
     refs = git(git_dir, "for-each-ref", "--format=%(refname)", "refs/patchsets/").stdout
     for r in refs.split():
@@ -146,6 +183,15 @@ def fetched(git_dir):
             done[n] = max(done.get(n, 0), int(ps))
     for n in bare:
         done[n] = float("inf")
+    return done
+
+
+def fetched_all(git_dir, staging):
+    """fetched() of the patch-set repo, plus what sits in staging unpublished."""
+    done = fetched(git_dir) if os.path.isdir(git_dir) else {}
+    if os.path.isdir(staging):
+        for n, p in fetched(staging).items():
+            done[n] = max(done.get(n, 0), p)
     return done
 
 
@@ -290,14 +336,11 @@ def fetch_batch(git_dir, cls, retries=4, throttle=None, max_rate_limited=20):
         attempt += 1
 
 
-# The end-of-run repack rolls up only packs that together stay under this
-# size. Its memory grows with the objects it reads: on 2026-11-15 a
-# geometric repack of the whole repo (18 GB of packs) grew to 7 GB and was
-# OOM-killed. Bigger packs are passed as --keep-pack and left alone; merge
-# them by hand in groups (scripts/patchsets_chunked_repack.sh).
-REPACK_MAX_BYTES = 2e9
-# Routine runs don't repack at all (one new pack a week); past this many
-# packs the run reminds you of the yearly repack by hand.
+# A big fetch publishes whenever the staged packs pass this size, so the
+# merge's memory stays bounded: a geometric repack of 18 GB of packs grew
+# to 7 GB and was OOM-killed (2026-11-15); 2 GB took about 1 GB.
+STAGE_BYTES = 2e9
+# Past this many packs the run reminds you of the yearly repack by hand.
 YEARLY_REPACK_PACKS = 60
 
 
@@ -314,67 +357,133 @@ def _packs(git_dir):
     return sorted(out)
 
 
-def _loose_objects(git_dir):
-    for line in git(git_dir, "count-objects", "-v").stdout.splitlines():
-        if line.startswith("count:"):
-            return int(line.split()[1])
-    return 0
+def _loose_ids(git_dir):
+    d = os.path.join(git_dir, "objects")
+    return [x + f for x in os.listdir(d) if len(x) == 2 and os.path.isdir(os.path.join(d, x))
+            for f in os.listdir(os.path.join(d, x))]
 
 
-def repack_plan(packs, max_bytes=REPACK_MAX_BYTES):
-    """Split (size, name) packs into those to roll up (the smallest, while
-    their total stays within max_bytes) and those to keep."""
-    roll, keep, total = [], [], 0
-    for size, name in sorted(packs):
-        if not keep and total + size <= max_bytes:
-            roll.append(name)
-            total += size
-        else:
-            keep.append(name)
-    return roll, keep
-
-
-def repack(git_dir, max_bytes=REPACK_MAX_BYTES):
-    """Lossless: roll up the small packs geometrically and drop objects the
-    shared clone already holds (-l). Packs past max_bytes are kept as they
-    are, so memory stays bounded. Never prunes. Returns seconds taken, or
-    None when there was nothing worth doing (under 2 small packs, no loose
-    objects)."""
-    roll, keep = repack_plan(_packs(git_dir), max_bytes)
-    if len(roll) < 2 and not _loose_objects(git_dir):
-        return None
-    t0 = time.time()
-    # One thread: with 4, pack-objects reached 8 GB and aborted (exit 134)
-    # on 65 GB of packs, 2026-11-07. Run in the shared memory cap
-    # (cosh.memcap), so if it still grows too big only it is killed.
+def _capped_git(git_dir, *args, input=None):
+    """git in the shared memory cap (cosh.memcap) at nice 5, one thread
+    (with 4, pack-objects reached 8 GB on 65 GB of packs, 2026-11-07)."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     env = {**os.environ, "GIT_NO_LAZY_FETCH": "1",
            "PYTHONPATH": os.pathsep.join(filter(None, [root, os.environ.get("PYTHONPATH")]))}
     p = subprocess.run(
         [sys.executable, "-m", "cosh.memcap", "nice", "-n", "5",
          "git", "-C", git_dir, "-c", "pack.threads=1", "-c", "pack.windowMemory=512m",
-         "-c", "pack.deltaCacheSize=128m", "repack", "--geometric=2", "-d", "-l", "-q",
-         *[f"--keep-pack={k}" for k in keep]],
-        text=True, capture_output=True, env=env)
+         "-c", "pack.deltaCacheSize=128m", *args],
+        input=input, text=True, capture_output=True, env=env)
     if p.returncode != 0:
-        raise SystemExit(f"repack failed (exit {p.returncode}); old packs are untouched:\n"
-                         f"{p.stderr.strip()[-2000:]}")
-    return time.time() - t0
+        raise SystemExit(f"git {args[0]} failed (exit {p.returncode}) in {git_dir}; the "
+                         f"patch-set repo is untouched:\n{p.stderr.strip()[-2000:]}")
+    return p.stdout
 
 
-def run(go=False, derived_path=None, git_dir=None, interval=2.0, max_cls=1000, max_ps=5000,
-        repack_bytes=8e9, repack_max_bytes=REPACK_MAX_BYTES, min_free=25e9, max_batches=None, jobs=1, since=APPROVED_SINCE, until="9999"):
-    """Fetch the plan with up to `jobs` workers sharing the repo (each waits
-    `interval` between its own fetches; a shared Throttle lowers how many
-    run at once when the server rate-limits us). When new packs pass `repack_bytes`
-    or free space drops under `min_free`, workers finish their fetch and
-    stop, the repo is repacked, and fetching continues. There is no repack
-    at the end."""
+def merge_staged(staging):
+    """Pack everything staged into one pack, leaving out objects the
+    alternates (the shared clone, the patch-set repo) hold. Returns the new
+    pack's file name, or None when nothing new was staged. Idempotent: a
+    rerun after a stop finds the one pack and keeps it."""
+    loose = _loose_ids(staging)
+    if loose:
+        _capped_git(staging, "pack-objects", "-q", "--local", "--delta-base-offset",
+                    "objects/pack/pack", input="\n".join(loose) + "\n")
+        git(staging, "prune-packed")
+    packs = [name for _, name in _packs(staging)]
+    marker = os.path.join(staging, MERGED_FILE)
+    merged = None
+    if os.path.exists(marker):
+        with open(marker) as f:
+            merged = f.read().strip()
+    if not packs or packs == [merged]:
+        return merged if packs else None
+    h = _capped_git(staging, "pack-objects", "-q", "--stdin-packs", "--local",
+                    "--delta-base-offset", "objects/pack/pack",
+                    input="\n".join(packs) + "\n").strip()
+    new = f"pack-{h}.pack"
+    d = os.path.join(staging, "objects", "pack")
+    if not os.path.exists(os.path.join(d, new)):  # everything was in the alternates
+        new = None
+    with open(marker, "w") as f:
+        f.write(f"{new or ''}\n")
+    # The old staged packs are now redundant; .idx first so git stops using
+    # a pack before its data goes.
+    for name in packs:
+        if name == new:
+            continue
+        stem = name[:-len(".pack")]
+        for ext in (".idx", ".rev", ".bitmap", ".pack"):
+            try:
+                os.remove(os.path.join(d, stem + ext))
+            except FileNotFoundError:
+                pass
+    return new
+
+
+def _copy_pack(staging, git_dir, name):
+    """Copy one pack into the patch-set repo: each file under a temporary
+    name, then renamed into place, .idx last, since git finds packs by
+    their index."""
+    src = os.path.join(staging, "objects", "pack")
+    dst = os.path.join(git_dir, "objects", "pack")
+    stem = name[:-len(".pack")]
+    for ext in (".pack", ".rev", ".idx"):
+        f = os.path.join(src, stem + ext)
+        if not os.path.exists(f):
+            continue
+        tmp = os.path.join(dst, f"tmp_cosh_{stem}{ext}")
+        shutil.copyfile(f, tmp)
+        with open(tmp, "rb") as fh:
+            os.fsync(fh.fileno())
+        os.replace(tmp, os.path.join(dst, stem + ext))
+
+
+def publish(staging, git_dir):
+    """Move what is staged into the patch-set repo: one merged pack, checked
+    complete there, then the refs, then the fetched-CL record; then delete
+    the staging repo. Safe to rerun after a stop at any point. Returns
+    (refs moved, bytes of the new pack)."""
+    if not os.path.isdir(staging):
+        return 0, 0
+    name = merge_staged(staging)
+    size = os.path.getsize(os.path.join(staging, "objects", "pack", name)) if name else 0
+    if name:
+        _copy_pack(staging, git_dir, name)
+    refs = git(staging, "for-each-ref", "--format=%(objectname) %(refname)", "refs/").stdout.split("\n")
+    refs = [r.split(" ", 1) for r in refs if r]
+    if refs:
+        tips = "".join(f"{oid}\n" for oid, _ in refs)
+        # Every object the new refs reach must now be in the patch-set repo
+        # (or the shared clone), before any ref points at it.
+        p = git(git_dir, "rev-list", "--objects", "--quiet", "--stdin", "--not", "--alternate-refs",
+                input=tips, check=False)
+        if p.returncode != 0:
+            raise SystemExit(f"publish: the patch-set repo lacks objects the staged refs need; "
+                             f"refs not moved, staging kept at {staging}:\n{p.stderr.strip()[-2000:]}")
+        git(git_dir, "update-ref", "--stdin", input="".join(f"update {r} {oid}\n" for oid, r in refs))
+    done = os.path.join(staging, DONE_FILE)
+    if os.path.exists(done):
+        with open(done) as f, open(os.path.join(git_dir, DONE_FILE), "a") as out:
+            out.write(f.read())
+    shutil.rmtree(staging)
+    return len(refs), size
+
+
+def run(go=False, derived_path=None, git_dir=None, staging=None, interval=2.0, max_cls=1000,
+        max_ps=5000, stage_bytes=STAGE_BYTES, min_free=25e9, max_batches=None, jobs=1,
+        since=APPROVED_SINCE, until="9999", shared=SHARED_OBJECTS):
+    """Fetch the plan into the staging repo with up to `jobs` workers (each
+    waits `interval` between its own fetches; a shared Throttle lowers how
+    many run at once when the server rate-limits us), then publish it as one
+    pack. When the staged packs pass `stage_bytes` or free space drops under
+    `min_free`, workers finish their fetch and stop, the staging repo is
+    published, and fetching continues into a new one."""
     derived_path = derived_path or os.path.join(store.DATA_DIR, "reviews.sqlite")
     git_dir = git_dir or default_repo()
+    staging = staging or default_staging()
     cls = reviewed_cls(derived_path, since=since, until=until)
-    done = fetched(git_dir) if os.path.isdir(git_dir) else {}
-    todo = todo_cls(cls, done)
+    todo = todo_cls(cls, fetched_all(git_dir, staging))
     plan = batches(todo, max_cls, max_ps)
     print(f"reviewed CLs {len(cls):,} ({sum(p for _, p in cls):,} patch sets); "
           f"already fetched {len(cls) - len(todo):,}; to fetch {len(todo):,} CLs "
@@ -382,11 +491,21 @@ def run(go=False, derived_path=None, git_dir=None, interval=2.0, max_cls=1000, m
           f"{f', {jobs} at a time' if jobs > 1 else ''}", flush=True)
     if not go:
         return
-    init_repo(git_dir)
+    init_repo(git_dir, shared)
+
+    def do_publish():
+        if not os.path.isdir(staging):
+            return
+        t0 = time.time()
+        n, size = publish(staging, git_dir)
+        print(f"  published {n:,} refs in one pack of {size / 1e9:.2f} GB in {time.time() - t0:.0f}s",
+              flush=True)
+
+    do_publish()  # what a stopped run left staged
     work = plan[:max_batches] if max_batches else plan
     ps_total = sum(p for b in work for _, p in b)
     lock = threading.Lock()
-    st = dict(next=0, ps=0, stop=None, error=None, base=_pack_bytes(git_dir))
+    st = dict(next=0, ps=0, stop=None, error=None)
     throttle = Throttle(jobs)
     t_start = time.time()
 
@@ -403,7 +522,7 @@ def run(go=False, derived_path=None, git_dir=None, interval=2.0, max_cls=1000, m
             first = False
             b = work[i]
             try:
-                secs = fetch_batch(git_dir, b, throttle=throttle)
+                secs = fetch_batch(staging, b, throttle=throttle)
             except Exception as e:  # leave the batch unfetched; a rerun retries it
                 with lock:
                     st["error"] = st["error"] or f"fetch {i + 1} failed: {e}"
@@ -412,37 +531,33 @@ def run(go=False, derived_path=None, git_dir=None, interval=2.0, max_cls=1000, m
             with lock:
                 st["ps"] += sum(p for _, p in b)
                 rate = st["ps"] / (time.time() - t_start)
-                grown = _pack_bytes(git_dir) - st["base"]
-                free = shutil.disk_usage(git_dir).free
+                staged = _pack_bytes(staging)
+                free = min(shutil.disk_usage(staging).free, shutil.disk_usage(git_dir).free)
                 print(f"{time.strftime('%H:%M:%S')} fetch {i + 1}/{len(work)}: {len(b)} CLs, "
                       f"{sum(p for _, p in b)} patch sets, {secs:.0f}s (CLs {b[0][0]}..{b[-1][0]}); "
-                      f"{grown / 1e9:.1f} GB new, {free / 1e9:.0f} GB free; "
+                      f"{staged / 1e9:.1f} GB staged, {free / 1e9:.0f} GB free; "
                       f"~{(ps_total - st['ps']) / rate / 3600:.1f} h left", flush=True)
-                if (grown >= repack_bytes or free < min_free) and not st["stop"]:
-                    st["stop"] = "repack"
+                if (staged >= stage_bytes or free < min_free) and not st["stop"]:
+                    st["stop"] = "publish"
 
     while st["next"] < len(work):
+        init_staging(staging, git_dir, shared)
         threads = [threading.Thread(target=worker) for _ in range(max(1, jobs))]
         for t in threads:
             t.start()
         for t in threads:
             t.join()
         if st["error"]:
+            # Publish what did arrive, so a rerun starts from it.
+            do_publish()
             raise SystemExit(st["error"])
-        if st["stop"] == "repack":
-            print("  repacking ...", flush=True)
-            s = repack(git_dir, repack_max_bytes)
-            free = shutil.disk_usage(git_dir).free
-            print(f"  repacked in {s or 0:.0f}s; packs {_pack_bytes(git_dir) / 1e9:.2f} GB, "
-                  f"{free / 1e9:.0f} GB free", flush=True)
-            if free < min_free:
-                raise SystemExit(f"stopping: only {free / 1e9:.0f} GB free")
-            st["stop"], st["base"] = None, _pack_bytes(git_dir)
-    # No repack at the end: each weekly pack is kept as fetched (about 50 a
-    # year, a few GB of copies of main's objects). The packs are merged by
-    # hand once a year, in groups (scripts/patchsets_chunked_repack.sh).
+        do_publish()
+        free = min(shutil.disk_usage(os.path.dirname(staging)).free, shutil.disk_usage(git_dir).free)
+        if st["stop"] == "publish" and free < min_free:
+            raise SystemExit(f"stopping: only {free / 1e9:.0f} GB free")
+        st["stop"] = None
     n = len(_packs(git_dir))
     print(f"done; {n} packs, {_pack_bytes(git_dir) / 1e9:.2f} GB", flush=True)
     if n >= YEARLY_REPACK_PACKS:
         print(f"note: {n} packs; time for the yearly repack in groups "
-              "(scripts/patchsets_chunked_repack.sh, AGENTS.md)", flush=True)
+              "(scripts/patchsets_chunked_repack.sh, docs/fetching.md)", flush=True)

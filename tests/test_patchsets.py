@@ -73,95 +73,134 @@ class PatchsetsTest(unittest.TestCase):
             # A CL that gained patch sets since its fetch is fetched again.
             self.assertEqual(patchsets.todo_cls([(7, 5), (9, 3), (42, 2), (50, 1)], done), [(42, 2), (50, 1)])
 
-    def _run_fake(self, jobs, fail_on=None, keep_repack=False):
+    def _run_fake(self, jobs, fail_on=None, max_ps=5000):
         with tempfile.TemporaryDirectory() as d:
             db = os.path.join(d, "reviews.sqlite")
             make_derived(db)
             g = patchsets.init_repo(os.path.join(d, "ps.git"))
-            seen = []
-            orig = patchsets.fetch_batch, patchsets.repack
+            staging = os.path.join(d, "staging.git")
+            seen, published = [], []
+            orig = patchsets.fetch_batch, patchsets.publish
 
             def fake_fetch(git_dir, cls, retries=4, throttle=None):
+                self.assertEqual(git_dir, staging)
                 if fail_on in [n for n, _ in cls]:
                     raise RuntimeError("boom")
                 seen.append([n for n, _ in cls])
                 return 0.0
 
-            patchsets.fetch_batch = fake_fetch
-            if not keep_repack:
-                patchsets.repack = lambda g, m=None: 0.0
+            def fake_publish(st, git_dir):
+                published.append(sorted(c for b in seen for c in b))
+                patchsets.shutil.rmtree(st)
+                return 0, 0
+
+            patchsets.fetch_batch, patchsets.publish = fake_fetch, fake_publish
             try:
-                patchsets.run(go=True, derived_path=db, git_dir=g, interval=0, max_cls=1, min_free=0,
-                              jobs=jobs)
+                patchsets.run(go=True, derived_path=db, git_dir=g, staging=staging, interval=0,
+                              max_cls=1, max_ps=max_ps, min_free=0, jobs=jobs)
             finally:
-                patchsets.fetch_batch, patchsets.repack = orig
-            return sorted(seen)
+                patchsets.fetch_batch, patchsets.publish = orig
+            self.assertFalse(os.path.exists(staging))
+            return sorted(seen), published
 
     def test_parallel_fetches_each_batch_once(self):
-        self.assertEqual(self._run_fake(jobs=3), [[100], [101], [105]])
-        self.assertEqual(self._run_fake(jobs=1), [[100], [101], [105]])
+        self.assertEqual(self._run_fake(jobs=3)[0], [[100], [101], [105]])
+        self.assertEqual(self._run_fake(jobs=1)[0], [[100], [101], [105]])
 
-    def test_run_does_not_repack_at_the_end(self):
-        calls = []
-        orig = patchsets.repack
-        patchsets.repack = lambda g, m=None: calls.append(g) or 0.0
-        try:
-            self._run_fake(jobs=1, keep_repack=True)
-        finally:
-            patchsets.repack = orig
-        self.assertEqual(calls, [])
+    def test_run_publishes_once_at_the_end(self):
+        self.assertEqual(self._run_fake(jobs=2)[1], [[100, 101, 105]])
 
-    def test_failure_stops_run(self):
+    def test_failure_publishes_what_arrived_and_stops(self):
         with self.assertRaises(SystemExit):
-            self._run_fake(jobs=2, fail_on=100)
+            self._run_fake(jobs=1, fail_on=100)
 
-    def test_repack_plan_rolls_up_only_small_packs(self):
-        packs = [(7.1e9, "a.pack"), (0.12e9, "new.pack"), (2.9e9, "b.pack"), (0.5e9, "c.pack")]
-        self.assertEqual(patchsets.repack_plan(packs, 2e9), (["new.pack", "c.pack"], ["b.pack", "a.pack"]))
-        # Smallest first, stopping at the first that doesn't fit: never a
-        # big pack after a skipped one.
-        self.assertEqual(patchsets.repack_plan([(1.5e9, "x"), (0.6e9, "y"), (0.1e9, "z")], 2e9),
-                         (["z", "y"], ["x"]))
-        self.assertEqual(patchsets.repack_plan([(3e9, "x")], 2e9), ([], ["x"]))
+    def test_staging_publishes_one_pack_without_objects_held_elsewhere(self):
+        """A shared clone with main, a patch-set repo holding CL 1's first
+        patch set, and two fetches staged: publish adds one pack holding only
+        the new objects, the refs and the fetched record, and drops staging."""
+        env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com",
+               "COSH_MEMCAP": "off"}
 
-    def test_repack_keeps_big_packs_and_loses_nothing(self):
-        env = {**os.environ, "COSH_MEMCAP": "off"}
-        with tempfile.TemporaryDirectory() as d:
-            g = os.path.join(d, "r.git")
-            subprocess.run(["git", "init", "-q", "--bare", g], check=True)
-            oids = []
-            for i, n in enumerate([400, 100, 100, 100]):  # one big pack, three small
-                data = "".join(f"blob {i}-{j} {'x' * (j % 7)}\n" for j in range(n))
-                ids = []
-                for line in data.splitlines():
-                    ids.append(subprocess.run(["git", "-C", g, "hash-object", "-w", "--stdin"], input=line,
-                                              text=True, capture_output=True, check=True).stdout.strip())
-                subprocess.run(["git", "-C", g, "pack-objects", "-q", "objects/pack/pack"],
-                               input="\n".join(ids) + "\n", text=True, capture_output=True, check=True)
-                subprocess.run(["git", "-C", g, "prune-packed"], check=True)
-                oids += ids
-            packs = patchsets._packs(g)
-            big = packs[-1]
-            small_total = sum(s for s, _ in packs[:-1])
-            orig = os.environ.get("COSH_MEMCAP")
-            os.environ["COSH_MEMCAP"] = "off"
-            try:
-                self.assertIsNotNone(patchsets.repack(g, max_bytes=small_total))
+        def run(*args, cwd=None, input=None):
+            return subprocess.run(["git", *args], cwd=cwd, input=input, text=True, env=env,
+                                  capture_output=True, check=True).stdout.strip()
+
+        def commit(work, files, parent, ref):
+            for name, text in files.items():
+                with open(os.path.join(work, name), "w") as f:
+                    f.write(text)
+            run("read-tree", parent, cwd=work)
+            run("add", *files, cwd=work)
+            tree = run("write-tree", cwd=work)
+            c = run("commit-tree", tree, "-p", parent, "-m", ref, cwd=work)
+            run("update-ref", ref, c, cwd=work)
+            for name in files:
+                os.remove(os.path.join(work, name))
+            return c
+
+        def blob(text):
+            return run("hash-object", "--stdin", input=text)
+
+        orig_env = os.environ.get("COSH_MEMCAP")
+        os.environ["COSH_MEMCAP"] = "off"
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                remote = os.path.join(d, "remote")
+                run("init", "-q", "-b", "main", remote)
+                with open(os.path.join(remote, "a"), "w") as f:
+                    f.write("on main\n")
+                run("add", "a", cwd=remote)
+                run("commit", "-q", "-m", "main", cwd=remote)
+                main = run("rev-parse", "HEAD", cwd=remote)
+                shared = os.path.join(d, "shared.git")
+                run("clone", "-q", "--bare", remote, shared)
+                commit(remote, {"b": "ps 1\n"}, main, "refs/changes/01/1/1")
+                commit(remote, {"b": "ps 1\n", "c": "ps 2\n"}, main, "refs/changes/01/1/2")
+                commit(remote, {"x": "cl 2\n"}, main, "refs/changes/02/2/1")
+                url = "file://" + remote
+
+                g = patchsets.init_repo(os.path.join(d, "ps.git"), shared=os.path.join(shared, "objects"))
+                run("-C", g, "fetch", "-q", url, "refs/changes/01/1/1:refs/patchsets/1/1")
+                with open(os.path.join(g, patchsets.DONE_FILE), "w") as f:
+                    f.write("1 1\n")
+                before = patchsets._packs(g)
+
+                st = patchsets.init_staging(os.path.join(d, "staging.git"), g,
+                                            shared=os.path.join(shared, "objects"))
+                for n in (1, 2):
+                    run("-C", st, "fetch", "-q", "--no-tags", "--stdin", url, input=patchsets.refspecs(n))
+                    with open(os.path.join(st, patchsets.DONE_FILE), "a") as f:
+                        f.write(f"{n} {3 - n}\n")
+                self.assertEqual(len(patchsets._packs(st)), 2)
+                self.assertEqual(patchsets.fetched_all(g, st), {1: 2, 2: 1})
+
+                name = patchsets.merge_staged(st)
+                self.assertEqual(patchsets.merge_staged(st), name)  # a rerun keeps it
+                self.assertEqual(patchsets.publish(st, g)[0], 3)
+                self.assertFalse(os.path.exists(st))
+
                 after = patchsets._packs(g)
-                # The big pack is untouched; the three small ones became one.
-                self.assertIn(big, after)
-                self.assertEqual(len(after), 2)
-                # Nothing to do now: one small pack, no loose objects.
-                self.assertIsNone(patchsets.repack(g, max_bytes=small_total))
-            finally:
-                if orig is None:
-                    del os.environ["COSH_MEMCAP"]
-                else:
-                    os.environ["COSH_MEMCAP"] = orig
-            missing = subprocess.run(["git", "-C", g, "cat-file", "--batch-check"], input="\n".join(oids) + "\n",
-                                     text=True, capture_output=True, check=True, env=env).stdout
-            self.assertNotIn("missing", missing)
-            self.assertEqual(len(missing.splitlines()), len(oids))
+                self.assertEqual(len(after), len(before) + 1)
+                new = [n for _, n in after if n not in [m for _, m in before]][0]
+                with open(os.path.join(g, "objects", "pack", new[:-5] + ".idx"), "rb") as f:
+                    ids = {l.split()[1] for l in subprocess.run(
+                        ["git", "show-index"], stdin=f, capture_output=True, text=True,
+                        check=True).stdout.splitlines()}
+                self.assertIn(blob("ps 2\n"), ids)
+                self.assertIn(blob("cl 2\n"), ids)
+                self.assertNotIn(blob("on main\n"), ids)  # in the shared clone
+                self.assertNotIn(blob("ps 1\n"), ids)     # already in the patch-set repo
+                refs = run("-C", g, "for-each-ref", "--format=%(refname)", "refs/patchsets/").split()
+                self.assertEqual(refs, ["refs/patchsets/1/1", "refs/patchsets/1/2", "refs/patchsets/2/1"])
+                run("-C", g, "rev-list", "--objects", "--quiet", "--all")
+                self.assertEqual(patchsets.fetched(g), {1: 2, 2: 1})
+                self.assertEqual(patchsets.publish(st, g), (0, 0))  # nothing staged
+        finally:
+            if orig_env is None:
+                del os.environ["COSH_MEMCAP"]
+            else:
+                os.environ["COSH_MEMCAP"] = orig_env
 
     def test_throttle_shrinks_on_429_and_grows_back(self):
         now = [0.0]
