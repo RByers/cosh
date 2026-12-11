@@ -31,7 +31,7 @@ to the Cloudflare R2 bucket `cosh` (`cosh.r2 sync`; `docs/r2.md`).
 | Tier | What | If lost |
 |---|---|---|
 | `raw` | fetched from outside, kept losslessly | refetch: server load, maybe approval |
-| `labels` | model output (Haiku scores and labels) | pay Claude usage again |
+| `labels` | model output (addressed labels and tone scores) | pay model usage again |
 | `derived` | computed from local data | rerun a step |
 | `published` | what a page reads, committed (or uploaded to R2) | rerun and commit (or sync) |
 | `config` | hand-kept input in git | can't be regenerated |
@@ -44,7 +44,7 @@ Chromium Gerrit ─ gerrit-fetch ─▶ gerrit.sqlite + notedb/ ─ derive ─�
 Chromium git ─── fetch-git ───▶ Chromium git clone ── commits ─▶ commits.sqlite       ├─ comments-collect ─▶ Rendered comments
 Affiliations file ─ update-affiliations ─▶ affiliations.json5                         │     └─ comments-score ─▶ sentiment.sqlite
 Cloudflare Radar ── radar ─▶ Browser shares (Radar)                                   │
-Claude (Haiku): classify, comments-score, tone-publish's screening                    │
+Antigravity / Gemini: classify, comments-score, tone-publish's screening              │
                                                                                       ▼
   summarize      ─▶ Value Exchange summaries ─┐
   (+ Radar shares, org_browsers.csv)          ├─▶ Value Exchange
@@ -176,7 +176,7 @@ one.
 refer to: a source's short name, a store's path (or a short id for a store
 that spans paths or files), a step's short name, `page-…` for a page.
 
-- **`sources[]`**: an external system we fetch from, plus the Claude model.
+- **`sources[]`**: an external system we fetch from, plus the AI model (`agy`).
   `access`, `load_rules` and `coverage` say how we may use it.
 - **`stores[]`**: a database, git repo, directory or family of files.
   `tier` (table above); `name` (a short label for a family or a store
@@ -194,7 +194,7 @@ that spans paths or files), a step's short name, `page-…` for a page.
   | Value | Meaning |
   |---|---|
   | `routine` | free and local, or an approved small fetch; rerun whenever an input changes |
-  | `optional` | costs Claude usage or needs approval; rerun when wanted |
+  | `optional` | costs model usage or needs approval; rerun when wanted |
   | `one-off` | a setup that is finished |
   | `analysis` | exploratory; its output goes into a doc, not the site |
   | `maintenance` | lossless housekeeping of a store in place |
@@ -247,7 +247,7 @@ approval, and model calls, which cost usage) with their measured cost, then
 the files to commit.
 
 Start it from the main checkout as a user service, so it outlives the
-session. A service gets systemd's PATH, without `~/.local/bin` (`claude`):
+session. A service gets systemd's PATH, without `~/.local/bin` (`agy`):
 `cosh.sandbox` looks there too, and `--setenv` covers the rest.
 
 ```

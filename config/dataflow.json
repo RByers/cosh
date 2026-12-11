@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated": "2026-11-15",
+  "updated": "2026-12-10",
   "about": "Every external source, data store, processing step and page of cosh, and the flows between them. Read by web/dataflow.html, scripts/dataflow.py (check, plan) and `python3 -m cosh update`. Field meanings and the flow rules: docs/data-architecture.md. Keep it current: AGENTS.md, Conventions. Building and deploying the site (npm run build; the Pages workflow on push) is not a data step and isn't listed.",
   "sources": [
     {
@@ -36,13 +36,13 @@
     },
     {
       "id": "claude-model",
-      "name": "Claude",
+      "name": "Antigravity (Gemini)",
       "kind": "model",
-      "url": "local `claude -p`",
+      "url": "local `agy` (headless)",
       "purpose": "Labels and scores text that rules can't: addressed threads, comment tone, AI-written descriptions, coaching reports.",
-      "access": "The user's Claude Max login; untrusted text only through cosh.sandbox.Sandbox (no tools, scrubbed env, bwrap jail).",
-      "load_rules": "Costs Max usage: size each run (--week, --max-threads, --dry-run) first. Not Gerrit load, so calls may run in parallel.",
-      "coverage": "Haiku for bulk labels; Opus for audits and coaching reports."
+      "access": "The user's Antigravity OAuth login; untrusted text only through cosh.sandbox.Sandbox (plan mode, PreToolUse deny hook, scrubbed env, bwrap jail).",
+      "load_rules": "Costs Antigravity quota: size each run (--week, --max-threads, --dry-run) first. Not Gerrit load, so calls may run in parallel.",
+      "coverage": "Gemini 4 Hydrogen for bulk labels (reusing cached 2017 .. 2026-W49 Claude Haiku rows); Gemini 4 Carbon for audits and coaching reports."
     },
     {
       "id": "cloudflare-radar",
@@ -299,7 +299,7 @@
       "never_delete": true,
       "size": "22 MB",
       "size_as_of": "2026-11-12",
-      "purpose": "Haiku's addressed / not-addressed label for each review thread the regex doesn't settle.",
+      "purpose": "Model addressed / not-addressed label (Gemini 4 Hydrogen; cached Claude Haiku through 2026-W49) for each review thread the regex doesn't settle.",
       "tables": [
         {
           "name": "labels",
@@ -317,10 +317,10 @@
         {
           "name": "classifiers",
           "rows": 1,
-          "purpose": "Model, definition version and prompt hash; the newest matching the code is active.",
+          "purpose": "Model, definition version and prompt hash; every row matching the code's definition and prompt hash is active.",
           "columns": {
             "classifier_id": "Sequential id of this classifier setup.",
-            "model": "Claude model that classifies, e.g. claude-haiku-5-5.",
+            "model": "Model that classifies, e.g. gemini-4-hydrogen-low or claude-haiku-5-5.",
             "definition_version": "Version number of the 'addressed' definition and prompt.",
             "prompt_sha256": "SHA-256 hash of the prompt text.",
             "created_at": "When the classifier was first used, UTC time, ISO 8601."
@@ -627,7 +627,7 @@
       "never_delete": true,
       "size": "51 MB",
       "size_as_of": "2026-11-12",
-      "purpose": "Haiku's tone score (-1 .. +1) and AI-friction flag for each scored comment, and the cached identifying-detail screening verdicts.",
+      "purpose": "Model tone score (-1 .. +1) and AI-friction flag (Gemini 4 Hydrogen; cached Claude Haiku through 2026-W49) for each scored comment, and the cached identifying-detail screening verdicts.",
       "tables": [
         {
           "name": "scores",
@@ -651,7 +651,7 @@
             "prompt_id": "Sequential id of the scoring prompt.",
             "version": "Prompt version label, e.g. v3.",
             "sha256": "SHA-256 hash of the prompt text.",
-            "model": "Model that scores with this prompt, e.g. haiku.",
+            "model": "Model that scores with this prompt, e.g. gemini-4-hydrogen-low or haiku.",
             "text": "The full prompt text.",
             "created_at": "When the prompt was first used, UTC time, ISO 8601."
           }
@@ -1672,7 +1672,7 @@
         "cosh/classify.py",
         "cosh/sandbox.py"
       ],
-      "purpose": "Has sandboxed Haiku label the threads the regex doesn't settle as addressed or not.",
+      "purpose": "Has sandboxed Gemini 4 Hydrogen label the threads the regex doesn't settle as addressed or not (reusing cached rows under the same prompt hash).",
       "inputs": [
         "data/private/reviews.sqlite",
         "gerrit-raw",
@@ -1688,7 +1688,7 @@
       "token_cost": "about 0.95M Haiku tokens per week ($0.22); 25.6M per year ($6); about 290 per thread (2017 .. 2021: 408k threads, 119M tokens, 2.5 h, $26)",
       "cost_source": "docs/comment-classifier.md; docs/plan.md",
       "refresh": "optional",
-      "approval": "Costs Max usage: check --dry-run first (it underestimates by about a third). No labels for 2017 .. 2021.",
+      "approval": "Costs model usage: check --dry-run first. Runs weekly for the newest week in scheduled-agent cosh-weekly.",
       "notes": "A week shows the addressed metric only once it is 99% labelled, so the site's default metric needs this for each new week."
     },
     {
@@ -1908,7 +1908,7 @@
         "cosh/sentiment.py",
         "cosh/sandbox.py"
       ],
-      "purpose": "Has Haiku score each rendered comment's tone and AI friction, in the sandbox.",
+      "purpose": "Has sandboxed Gemini 4 Hydrogen (reusing cached Haiku rows) score each rendered comment's tone and AI friction.",
       "inputs": [
         "data/private/comments/",
         "scripts/sentiment_prompts/",
@@ -1924,7 +1924,7 @@
       "token_cost": "about $1.25 of Haiku per week; 21.9M tokens ($5.48) for the 5% sample",
       "cost_source": "docs/sentiment.md, 2026-11-06",
       "refresh": "optional",
-      "approval": "Costs Max usage: size runs with --name or --week."
+      "approval": "Costs model usage: size runs with --name or --week. Runs weekly for the newest week in scheduled-agent cosh-weekly."
     },
     {
       "id": "tone-publish",
@@ -2089,7 +2089,7 @@
         "scripts/balance_ai_predict.py",
         "cosh/sandbox.py"
       ],
-      "purpose": "Has sandboxed Haiku estimate, for each CL description, whether it was AI-written.",
+      "purpose": "Has sandboxed Gemini 4 Hydrogen estimate, for each CL description, whether it was AI-written.",
       "inputs": [
         "shared/chromium",
         "data/private/ai_marked_broad.txt",
@@ -2105,7 +2105,7 @@
       "token_cost": "$12.60 of Haiku for 171,804 CLs",
       "cost_source": "docs/balance-ai-predict.md, 2026-11-08",
       "refresh": "optional",
-      "approval": "Costs Max usage."
+      "approval": "Costs model usage."
     },
     {
       "id": "balance-clusters",

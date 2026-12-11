@@ -208,32 +208,27 @@ def sample(data_dir, n, seed, since="2025-07-01", until="2026-10-01"):
 
 # ------------------------------------------------------------------ the model
 
-def claude_call(sandbox, system, prompt, schema, model="haiku"):
-    """One headless call, built exactly like cosh.classify.claude_batch. Returns (json output, cost)."""
-    args = ["-p", "--model", model, "--output-format", "json", "--tools", "",
-            "--system-prompt", system,
-            "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands",
-            "--exclude-dynamic-system-prompt-sections", "--no-session-persistence",
-            "--json-schema", json.dumps(schema)]
+def claude_call(sandbox, system, prompt, schema, model="gemini-4-hydrogen-low"):
+    """One headless call, built like cosh.classify.agy_batch. Returns (json output, cost)."""
+    from cosh import sandbox as sb
+    args = sb.agy_args(model, schema)
     t0 = time.time()
-    p = sandbox.run(args, prompt)
+    p = sandbox.run(args, prompt, system=system)
     wall = time.time() - t0
     try:
-        d = json.loads(p.stdout)
+        d, _ = sb.parse_output(p.stdout, default_model=model)
     except ValueError:
-        raise RuntimeError(f"claude -p failed (exit {p.returncode}): {(p.stderr or p.stdout)[:500]}")
+        raise RuntimeError(f"agy failed (exit {p.returncode}): {(p.stderr or p.stdout)[:500]}")
     if d.get("is_error"):
-        raise RuntimeError(f"claude -p error: {str(d.get('result'))[:500]}")
+        raise RuntimeError(f"agy error: {str(d.get('error'))[:500]}")
     out = d.get("structured_output") or {}
-    if not out:
-        m = re.search(r"\{.*\}", d.get("result") or "", re.S)
-        out = json.loads(m.group(0)) if m else {}
     u = d.get("usage", {})
-    cost = dict(wall=round(wall, 1), models=sorted(d.get("modelUsage", {})), usd=d.get("total_cost_usd") or 0,
-                **{k: u.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
-                                                 "cache_read_input_tokens", "output_tokens")})
-    cost["tokens"] = sum(cost[k] for k in ("input_tokens", "cache_creation_input_tokens",
-                                           "cache_read_input_tokens", "output_tokens"))
+    cost = dict(wall=round(wall, 1), models=[d["model"]], usd=d["usd"],
+                input_tokens=u.get("input_tokens", 0) or 0,
+                cache_creation_input_tokens=u.get("cache_creation_input_tokens", 0) or 0,
+                cache_read_input_tokens=(u.get("cache_read_tokens", 0) or u.get("cache_read_input_tokens", 0) or 0),
+                output_tokens=u.get("output_tokens", 0) or 0,
+                tokens=d["tokens"])
     return out, cost
 
 

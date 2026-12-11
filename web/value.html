@@ -396,8 +396,8 @@
         <ul id="threads-legend" class="tb-legend"></ul>
         <template data-msg="thread-outcome">
           <span data-if="o=done_reply">Addressed: the owner replied “Done” or similar</span>
-          <span data-if="o=model_addressed">Addressed: Claude Haiku read the thread as a change</span>
-          <span data-if="o=model_not">No change: answered, explained or deferred (Claude Haiku)</span>
+          <span data-if="o=model_addressed">Addressed: AI model read the thread as a change</span>
+          <span data-if="o=model_not">No change: answered, explained or deferred (AI model)</span>
           <span data-if="o=no_reply">No change: the owner never replied</span>
           <span data-if="o=pending">Not classified yet</span>
         </template>
@@ -417,7 +417,7 @@
           <ol>
             <li>The owner started the thread or never replied: not addressed.</li>
             <li>The owner's first reply starts with “Done”, “Fixed”, “Fix applied.” or similar: addressed.</li>
-            <li>Otherwise Claude Haiku reads the whole thread and decides.</li>
+            <li>Otherwise an AI model (Gemini 4 Hydrogen; Claude Haiku through early December 2026) reads the whole thread and decides.</li>
           </ol>
           <p>
             <strong>Scoring.</strong> Every comment in an addressed thread that isn't the owner's, up to the owner's
@@ -435,7 +435,7 @@
         </div>
         <details class="prompt">
           <summary>Prompt</summary>
-          <p class="note">The exact prompt Claude Haiku is given. The system prompt:</p>
+          <p class="note">The exact prompt the classifier model is given. The system prompt:</p>
           <pre id="classifier-system"></pre>
           <p class="note">The message, followed by a batch of threads, each headed <code>### T0</code>,
             <code>### T1</code>, … and written one comment per line as <code>REVIEWER:</code>, <code>OWNER:</code>

@@ -274,28 +274,22 @@ SCHEMA = {"type": "object", "properties": {"labels": {"type": "array", "items": 
 
 
 def claude_batch(model, text, effort):
+    from cosh import sandbox as sb
     prompt = (DEFINITION + "\n\nClassify every item below. Return JSON only: "
               '{"labels": [{"id": "T000", "done": true}, ...]} with one entry per item.\n\n' + text)
-    cmd = ["claude", "-p", "--model", model, "--output-format", "json", "--tools", "",
-           "--system-prompt", "You are a precise classifier of code-review threads.",
-           "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands",
-           "--exclude-dynamic-system-prompt-sections", "--no-session-persistence",
-           "--json-schema", json.dumps(SCHEMA)]
+    args = sb.agy_args(model, SCHEMA)
     if effort:
-        cmd += ["--effort", effort]
+        args += ["--effort", effort]
     t0 = time.time()
-    p = sandbox().run(cmd[1:], prompt)
+    p = sandbox().run(args, prompt, system="You are a precise classifier of code-review threads.")
     wall = time.time() - t0
-    d = json.loads(p.stdout)
+    d, _ = sb.parse_output(p.stdout, default_model=model)
     out = d.get("structured_output") or {}
-    if not out:
-        m = re.search(r"\{.*\}", d.get("result", ""), re.S)
-        out = json.loads(m.group(0)) if m else {}
     u = d.get("usage", {})
     return out.get("labels", []), dict(
         wall=wall, input=u.get("input_tokens", 0), cache_create=u.get("cache_creation_input_tokens", 0),
-        cache_read=u.get("cache_read_input_tokens", 0), output=u.get("output_tokens", 0),
-        usd=d.get("total_cost_usd", 0))
+        cache_read=u.get("cache_read_tokens", 0) or u.get("cache_read_input_tokens", 0),
+        output=u.get("output_tokens", 0), usd=d.get("usd", 0))
 
 
 def cmd_llm(a):

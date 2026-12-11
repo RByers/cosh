@@ -2,9 +2,14 @@
 
 Status: **in production** since metric_version 7 (2026-11-04). Addressed
 review comments are cosh's primary contribution measure.
-- **The pipeline:** a regex on the owner's reply, then Claude Haiku via
-  headless `claude -p` for the threads the regex doesn't settle (`cosh
-  classify`, `addressed.sqlite`). The section "Design" has the architecture,
+- **The pipeline:** a regex on the owner's reply, then a sandboxed AI model
+  (`gemini-4-hydrogen-low` via headless `agy` from 2026-12-10; Claude Haiku via
+  `claude -p` for cached 2017–2026-W49 rows, reused under the same
+  `(definition_version, prompt_sha256)`) for the threads the regex doesn't
+  settle (`cosh classify`, `addressed.sqlite`). On a 100-thread audited hard
+  set (`2026-12-10`), `gemini-4-hydrogen-low` matched Haiku's 0.988 precision
+  with 0.941 recall on non-regex threads (~0.985 precision, ~0.978 recall
+  overall with regex). The section "Design" has the architecture,
   storage, UI behaviour and first run.
 - **How accurate it is in production:** precision 0.98, recall 0.99,
   from an audit of 800 production labels against Opus (see "Production audit"

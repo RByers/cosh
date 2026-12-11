@@ -241,25 +241,26 @@ HAIKU_SCHEMA = {"type": "object", "properties": {"scores": {"type": "array", "it
 def haiku_batch(box, model, items):
     """Score [(id, text)] in one sandboxed call: ({id: p}, usd). Retries CLI
     crashes; raises RuntimeError on any other failure (a usage limit, say)."""
-    from cosh.sentiment import claude_args, CRASH_EXITS
+    from cosh import sandbox as sb
+    from cosh.sentiment import CRASH_EXITS
     body = "\n\n".join(f"### {k}\n{t[:3000]}" for k, t in items)
     for attempt in range(3):
-        p = box.run(claude_args(model, HAIKU_SCHEMA, HAIKU_SYSTEM), HAIKU_PROMPT + "\n\n" + body)
+        p = box.run(sb.agy_args(model, HAIKU_SCHEMA), HAIKU_PROMPT + "\n\n" + body, system=HAIKU_SYSTEM)
         if p.stdout.strip() or (p.returncode not in CRASH_EXITS and p.returncode >= 0):
             break
         time.sleep(5)
     try:
-        d = json.loads(p.stdout)
+        d, _ = sb.parse_output(p.stdout, default_model=model)
     except ValueError:
-        raise RuntimeError(f"claude -p failed (exit {p.returncode}): {(p.stderr or p.stdout)[:300]}")
+        raise RuntimeError(f"agy failed (exit {p.returncode}): {(p.stderr or p.stdout)[:300]}")
     if d.get("is_error"):
-        raise RuntimeError(f"claude -p error: {str(d.get('result'))[:300]}")
+        raise RuntimeError(f"agy error: {str(d.get('error'))[:300]}")
     out = d.get("structured_output") or {}
     sent = {k for k, _ in items}
     got = {x["id"]: max(0.0, min(1.0, float(x["p"]))) for x in out.get("scores", [])
            if isinstance(x, dict) and x.get("id") in sent and isinstance(x.get("p"), (int, float))
            and not isinstance(x.get("p"), bool) and math.isfinite(x["p"])}
-    return got, d.get("total_cost_usd") or 0
+    return got, d.get("usd") or 0
 
 
 TOPIC = re.compile(r"unsafe[ _-]?buffer|\bspan(?:s|ify|ification)?\b|UNSAFE_", re.I)
@@ -620,7 +621,8 @@ def diff_text(sha):
 
 def haiku_diffs(args):
     """Haiku on diffs only: marked CLs of a period against the same authors' pre-AI CLs."""
-    from cosh.sentiment import make_sandbox, claude_args
+    from cosh import sandbox as sb
+    from cosh.sentiment import make_sandbox
     rnd = random.Random(args.seed)
     rows = load()
     for r in rows:
@@ -639,13 +641,13 @@ def haiku_diffs(args):
 
     def call(b):
         body = "\n\n".join(f"### {k}\n{t}" for k, t in b)
-        p = box.run(claude_args(args.model, HAIKU_SCHEMA, HAIKU_SYSTEM.replace("commit descriptions", "code diffs")
-                                .replace("descriptions", "diffs")), DIFF_PROMPT + "\n\n" + body)
-        d = json.loads(p.stdout)
+        sys_prompt = HAIKU_SYSTEM.replace("commit descriptions", "code diffs").replace("descriptions", "diffs")
+        p = box.run(sb.agy_args(args.model, HAIKU_SCHEMA), DIFF_PROMPT + "\n\n" + body, system=sys_prompt)
+        d, _ = sb.parse_output(p.stdout, default_model=args.model)
         sent = {k for k, _ in b}
         return ({x["id"]: float(x["p"]) for x in (d.get("structured_output") or {}).get("scores", [])
                  if isinstance(x, dict) and x.get("id") in sent and isinstance(x.get("p"), (int, float))},
-                d.get("total_cost_usd") or 0)
+                d.get("usd") or 0)
     got, usd = {}, 0.0
     try:
         with ThreadPoolExecutor(args.jobs) as ex:
@@ -804,13 +806,13 @@ def main():
     h.add_argument("--batch", type=int, default=10)
     h.add_argument("--jobs", type=int, default=4)
     h.add_argument("--seed", type=int, default=1)
-    h.add_argument("--model", default="haiku")
+    h.add_argument("--model", default="gemini-4-hydrogen-low")
     t = sub.add_parser("trend")
     t.add_argument("--n", type=int, default=150, help="unmarked CLs per quarter")
     t.add_argument("--batch", type=int, default=10)
     t.add_argument("--jobs", type=int, default=4)
     t.add_argument("--seed", type=int, default=1)
-    t.add_argument("--model", default="haiku")
+    t.add_argument("--model", default="gemini-4-hydrogen-low")
     e = sub.add_parser("estimate")
     e.add_argument("--per-q", type=int, default=3000, help="CLs per quarter for the length fits")
     e.add_argument("--boot", type=int, default=100)
@@ -822,18 +824,18 @@ def main():
     hd.add_argument("--n", type=int, default=120)
     hd.add_argument("--jobs", type=int, default=4)
     hd.add_argument("--seed", type=int, default=1)
-    hd.add_argument("--model", default="haiku")
+    hd.add_argument("--model", default="gemini-4-hydrogen-low")
     sc = sub.add_parser("score", help="score every CL in a date range, resumably")
     sc.add_argument("--since", default="2025-07-01")
     sc.add_argument("--until", help="exclusive, YYYY-MM-DD; default: everything built")
-    sc.add_argument("--model", default="haiku")
+    sc.add_argument("--model", default="gemini-4-hydrogen-low")
     sc.add_argument("--batch", type=int, default=10)
     sc.add_argument("--jobs", type=int, default=8)
     sc.add_argument("--limit", type=int, help="score at most this many (for a trial)")
     sc.add_argument("--max-fails", type=int, default=5, help="consecutive failed calls before stopping")
     sc.add_argument("--dry-run", action="store_true")
     rp = sub.add_parser("report")
-    rp.add_argument("--model", default="haiku")
+    rp.add_argument("--model", default="gemini-4-hydrogen-low")
     a = ap.parse_args()
     {"build": build, "features": features, "haiku": haiku, "trend": trend, "estimate": estimate, "diffs": diffs,
      "haiku-diffs": haiku_diffs, "score": score, "report": report}[a.cmd](a)

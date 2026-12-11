@@ -180,10 +180,11 @@ def parse_labels(text):
 
 def judge_call(model, items, box, cmd=None):
     """Labels one batch. Returns (labels, usd, [model ids]). With `cmd` (a
-    shell command, e.g. a Gemini CLI), the prompt goes to its stdin and its
+    shell command, e.g. an external CLI), the prompt goes to its stdin and its
     stdout must hold the {"labels": [...]} JSON; that command runs outside
     the sandbox, with whatever tools its own flags allow (SECURITY.md).
-    Without it, `box` (a cosh.sandbox.Sandbox) runs claude -p."""
+    Without it, `box` (a cosh.sandbox.Sandbox) runs headless `agy`."""
+    from cosh import sandbox as sb
     prompt = judge_prompt(items)
     if cmd:
         p = subprocess.run(cmd, shell=True, input=prompt, capture_output=True, text=True,
@@ -191,17 +192,13 @@ def judge_call(model, items, box, cmd=None):
         if p.returncode:
             raise RuntimeError(f"{cmd!r} failed (exit {p.returncode}): {(p.stderr or p.stdout)[:500]}")
         return parse_labels(p.stdout), 0.0, [model]
-    argv = ["claude", "-p", "--model", model, "--output-format", "json", "--tools", "",
-            "--system-prompt", "You are a careful expert reviewer of code-review threads.",
-            "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands",
-            "--exclude-dynamic-system-prompt-sections", "--no-session-persistence",
-            "--json-schema", json.dumps(JUDGE_SCHEMA)]
-    p = box.run(argv[1:], prompt)
-    d = json.loads(p.stdout)
+    p = box.run(sb.agy_args(model, JUDGE_SCHEMA), prompt,
+                system="You are a careful expert reviewer of code-review threads.")
+    d, _ = sb.parse_output(p.stdout, default_model=model)
     if d.get("is_error"):
-        raise RuntimeError(str(d.get("result"))[:500])
-    labels = (d.get("structured_output") or {}).get("labels") or parse_labels(d.get("result"))
-    return labels, d.get("total_cost_usd") or 0, sorted(d.get("modelUsage", {}))
+        raise RuntimeError(str(d.get("error"))[:500])
+    labels = (d.get("structured_output") or {}).get("labels") or []
+    return labels, d.get("usd") or 0, [d.get("model") or model]
 
 
 def sample_path(a):
@@ -428,7 +425,7 @@ def main():
     p = sp.add_parser("judge")
     p.add_argument("dir")
     p.add_argument("--sample", help=sample_help)
-    p.add_argument("--model", default="opus", help="claude model; with --cmd, the name to record")
+    p.add_argument("--model", default="gemini-4-carbon-high", help="AGY Gemini model; with --cmd, the name to record")
     p.add_argument("--cmd", help="shell command for another model: prompt on stdin, JSON labels on stdout")
     p.add_argument("--batch", type=int, default=25)
     p.add_argument("--jobs", type=int, default=4)

@@ -75,22 +75,23 @@ def main(argv=None):
     sub.add_parser("fetch-git", help="fetch chromium/src main (only) into the shared clone "
                                      "~/cache/chromium, under the extract lock")
     c = sub.add_parser("classify",
-                       help="label review threads as addressed with Claude Haiku via `claude -p` "
-                            "(uses Max usage; writes data/private/addressed.sqlite; optional step)")
+                       help="label review threads as addressed with an AGY Gemini model via `agy` "
+                            "(writes data/private/addressed.sqlite; optional step)")
     c.add_argument("--week", action="append",
                    help="only threads with a comment written in this ISO week (repeatable; default: all)")
     c.add_argument("--max-threads", type=int, help="label at most N threads this run")
-    c.add_argument("--batch", type=int, default=100, help="threads per claude -p call (default 100)")
-    c.add_argument("--model", default="haiku", help="claude -p model alias (default haiku)")
-    c.add_argument("--jobs", type=int, default=8,
-                   help="claude -p calls run at once (default 8, at most 16)")
+    c.add_argument("--batch", type=int, default=100, help="threads per agy call (default 100)")
+    c.add_argument("--model", default="gemini-4-hydrogen-low",
+                   help="AGY Gemini model id or alias (default gemini-4-hydrogen-low)")
+    c.add_argument("--jobs", type=int, default=4,
+                   help="agy calls run at once (default 4, at most 16)")
     c.add_argument("--dry-run", action="store_true", help="count pending threads, call nothing")
     c.add_argument("--sandbox", choices=["auto", "bwrap", "none"], default="auto",
-                   help="jail for claude -p (SECURITY.md): auto = bubblewrap if it works here")
+                   help="jail for headless agy (SECURITY.md): auto = bubblewrap if it works here")
     c.add_argument("--db", help="derived DB path (default: data/private/reviews.sqlite)")
     c.add_argument("--stop-at", type=float, metavar="SHARE",
                    help="stop starting calls once the plan's 5-hour or weekly usage reaches this share "
-                        "(e.g. 0.99), as reported by claude -p")
+                        "(e.g. 0.99), as reported by `agy usage`")
     c.add_argument("--wait", action="store_true",
                    help="with --stop-at: sleep until the limit resets, then go on, until nothing is pending")
     s = sub.add_parser("summarize", help="write summaries/ (path scope: config/paths.txt)")

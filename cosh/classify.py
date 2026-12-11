@@ -9,10 +9,10 @@ for its author (summarize, `addressed_comments`).
 Two classifiers decide threads:
   - a free regex, computed by `derive` for every thread: the owner's first
     reply starts with a Done-type word ("Done", "Fixed", "Fix applied." ...);
-  - Claude Haiku via headless `claude -p`, run by `cosh classify` for the
-    threads the regex doesn't settle. Its labels go to addressed.sqlite, which
-    is never deleted (they cost Max usage to make) and keyed by each
-    thread's input hash, so a thread that grows is relabelled.
+  - an Antigravity (AGY) Gemini model via headless `agy` (`gemini-4-hydrogen-low`),
+    run by `cosh classify` for the threads the regex doesn't settle. Its labels
+    go to addressed.sqlite, which is never deleted (they cost quota to make)
+    and keyed by each thread's input hash, so a thread that grows is relabelled.
 
 Threads the owner never replied to, or started by the owner, score nothing
 and need no label.
@@ -28,7 +28,7 @@ import time
 from collections import defaultdict
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
-from . import store
+from . import sandbox as _sandbox, store
 
 DEF_VERSION = 1
 LABELS_FILE = "addressed.sqlite"
@@ -70,7 +70,7 @@ def user_prompt(items):
 def prompt_doc():
     """summaries/classifier_prompt.json, for the Value page: the exact system
     prompt and message, up to where the threads start."""
-    return dict(model="haiku", system=SYSTEM_PROMPT, prompt=user_prompt([]))
+    return dict(model=_sandbox.DEFAULT_MODEL, system=SYSTEM_PROMPT, prompt=user_prompt([]))
 
 # The owner's first reply starts with one of these: the thread is addressed,
 # no model needed (precision 0.98 on the labelled set).
@@ -195,19 +195,25 @@ def open_labels(data_dir=store.DATA_DIR, path=None):
     return store.connect(path or labels_path(data_dir), LABELS_SCHEMA)
 
 
+def active_classifiers(labels_db):
+    """All (classifier_id, model) rows for the current definition and prompt,
+    oldest first, so earlier paid labels (e.g. Haiku) stay valid alongside AGY."""
+    return labels_db.execute("""SELECT classifier_id, model FROM classifiers
+                                WHERE definition_version = ? AND prompt_sha256 = ?
+                                ORDER BY classifier_id ASC""", (DEF_VERSION, PROMPT_SHA)).fetchall()
+
+
 def active_classifier(labels_db):
     """The newest classifier for the current definition and prompt, or None."""
-    row = labels_db.execute("""SELECT classifier_id, model FROM classifiers
-                               WHERE definition_version = ? AND prompt_sha256 = ?
-                               ORDER BY classifier_id DESC LIMIT 1""", (DEF_VERSION, PROMPT_SHA)).fetchone()
-    return row
+    rows = active_classifiers(labels_db)
+    return rows[-1] if rows else None
 
 
 def threads_labeled(db, cols, data_dir=store.DATA_DIR):
     """Rows of `SELECT <cols>, label FROM threads` in the reviews DB `db`
-    (opened with uri=True), label being the active classifier's addressed
-    label of the thread, or None. The labels are joined in SQLite, with
-    addressed.sqlite attached read-only for the query, so no table of them
+    (opened with uri=True), label being the newest matching classifier's
+    addressed label of the thread, or None. The labels are joined in SQLite,
+    with addressed.sqlite attached read-only for the query, so no table of them
     (about a million) is held in memory."""
     path = labels_path(data_dir)
     sel = ", ".join(f"t.{c}" for c in cols)
@@ -216,18 +222,30 @@ def threads_labeled(db, cols, data_dir=store.DATA_DIR):
         return
     db.execute("ATTACH DATABASE ? AS lab", (f"file:{path}?mode=ro",))
     try:
-        act = db.execute("""SELECT classifier_id FROM lab.classifiers
-                            WHERE definition_version = ? AND prompt_sha256 = ?
-                            ORDER BY classifier_id DESC LIMIT 1""", (DEF_VERSION, PROMPT_SHA)).fetchone()
-        yield from db.execute(
-            f"SELECT {sel}, l.addressed FROM threads t LEFT JOIN lab.labels l "
-            "ON l.change_number = t.change_number AND l.root_uuid = t.root_uuid "
-            "AND l.classifier_id = ? AND l.input_hash = t.input_hash", (act[0] if act else -1,))
+        cids = [int(r[0]) for r in db.execute(
+            """SELECT classifier_id FROM lab.classifiers
+               WHERE definition_version = ? AND prompt_sha256 = ?
+               ORDER BY classifier_id DESC""", (DEF_VERSION, PROMPT_SHA))]
+        if not cids:
+            yield from (r + (None,) for r in db.execute(f"SELECT {sel} FROM threads t"))
+            return
+        if len(cids) == 1:
+            yield from db.execute(
+                f"SELECT {sel}, l.addressed FROM threads t LEFT JOIN lab.labels l "
+                "ON l.change_number = t.change_number AND l.root_uuid = t.root_uuid "
+                "AND l.classifier_id = ? AND l.input_hash = t.input_hash", (cids[0],))
+        else:
+            in_ids = ",".join(str(c) for c in cids)
+            yield from db.execute(
+                f"SELECT {sel}, (SELECT l.addressed FROM lab.labels l "
+                f"WHERE l.change_number = t.change_number AND l.root_uuid = t.root_uuid "
+                f"AND l.classifier_id IN ({in_ids}) AND l.input_hash = t.input_hash "
+                f"ORDER BY l.classifier_id DESC LIMIT 1) FROM threads t")
     finally:
         db.execute("DETACH DATABASE lab")
 
 
-# ---------------------------------------------------------------- claude -p
+# ---------------------------------------------------------------- headless agy
 
 SCHEMA = {"type": "object", "properties": {"labels": {"type": "array", "items": {
     "type": "object", "properties": {"id": {"type": "string"}, "done": {"type": "boolean"}},
@@ -253,78 +271,37 @@ def fmt_time(epoch):
     return time.strftime("%Y-%m-%d %H:%M %Z", time.localtime(epoch)) if epoch else "?"
 
 
-def parse_output(stdout):
-    """(result, limits) from claude -p's output: `--output-format json` (one
-    object) or `stream-json` (one event per line). limits is
-    {window: {utilization (0..1), resets_at (epoch s), status}} from the
-    `rate_limit_event`s, e.g. five_hour and seven_day; {} if none came."""
-    try:
-        d = json.loads(stdout)
-        if isinstance(d, dict):
-            return d, {}
-    except ValueError:
-        pass
-    result, limits = None, {}
-    for line in stdout.splitlines():
-        try:
-            ev = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(ev, dict):
-            continue
-        if ev.get("type") == "rate_limit_event":
-            info = ev.get("rate_limit_info") or {}
-            for name, w in (info.get("unifiedWindows") or {}).items():
-                if isinstance(w, dict) and isinstance(w.get("utilization"), (int, float)):
-                    limits[name] = dict(utilization=float(w["utilization"]), resets_at=w.get("resetsAt"),
-                                        status=w.get("status"))
-            kind = info.get("rateLimitType")
-            if info.get("status") == "rejected" and kind:
-                w = limits.setdefault(kind, dict(utilization=1.0, resets_at=info.get("resetsAt")))
-                w["status"] = "rejected"
-        elif ev.get("type") == "result":
-            result = ev
-    if result is None:
-        raise ValueError("no result event")
-    return result, limits
+def parse_output(stdout, default_model=_sandbox.DEFAULT_MODEL):
+    return _sandbox.parse_output(stdout, default_model=default_model)
 
 
-def claude_batch(model, items, sandbox):
-    """Classify [(id, text)] in one headless call. Returns ({id: bool}, cost).
+def agy_batch(model, items, sandbox):
+    """Classify [(id, text)] in one headless `agy` call. Returns ({id: bool}, cost).
 
-    The thread text is untrusted (SECURITY.md): claude gets no tools, MCP
-    servers or slash commands, its reply must match SCHEMA, and `sandbox`
-    (cosh.sandbox.Sandbox) runs it with a fresh HOME and a scrubbed env."""
+    The thread text is untrusted (SECURITY.md): `agy` runs in plan mode with
+    a no-tools PreToolUse hook, no slash commands, reply bound to SCHEMA, and
+    `sandbox` (cosh.sandbox.Sandbox) runs it in a fresh HOME and bwrap jail."""
     prompt = user_prompt(items)
-    args = ["-p", "--model", model, "--output-format", "stream-json", "--verbose", "--tools", "",
-           "--system-prompt", SYSTEM_PROMPT,
-           "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands",
-           "--exclude-dynamic-system-prompt-sections", "--no-session-persistence",
-           "--json-schema", json.dumps(SCHEMA)]
+    args = _sandbox.agy_args(model, SCHEMA)
     t0 = time.time()
-    p = sandbox.run(args, prompt)
+    p = sandbox.run(args, prompt, system=SYSTEM_PROMPT)
     wall = time.time() - t0
     try:
-        d, limits = parse_output(p.stdout)
+        d, limits = parse_output(p.stdout, default_model=model)
     except ValueError:
-        raise RuntimeError(f"claude -p failed (exit {p.returncode}): {(p.stderr or p.stdout)[:500]}")
+        raise RuntimeError(f"agy failed (exit {p.returncode}): {(p.stderr or p.stdout)[:500]}")
     if d.get("is_error"):
         rejected = {k: w for k, w in limits.items() if w["status"] == "rejected"}
         if rejected:
             raise LimitReached(rejected)
-        raise RuntimeError(f"claude -p error: {str(d.get('result'))[:500]}")
+        raise RuntimeError(f"agy error: {str(d.get('error'))[:500]}")
     out = d.get("structured_output") or {}
-    if not out:
-        m = re.search(r"\{.*\}", d.get("result") or "", re.S)
-        out = json.loads(m.group(0)) if m else {}
-    u = d.get("usage", {})
-    models = sorted(d.get("modelUsage", {}))
     got = {x["id"]: bool(x["done"]) for x in out.get("labels", [])
            if isinstance(x, dict) and "id" in x and "done" in x}
-    return got, dict(wall=wall, model=models[0] if models else model, usd=d.get("total_cost_usd") or 0,
-                     limits=limits,
-                     tokens=sum(u.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
-                                                           "cache_read_input_tokens", "output_tokens")))
+    return got, dict(wall=wall, model=d["model"], usd=d["usd"], limits=limits, tokens=d["tokens"])
+
+
+claude_batch = agy_batch
 
 
 def run_batches(batches, call, jobs, save):
@@ -369,11 +346,12 @@ def pending_threads(db, labels_db, weeks):
     model label: a human-started thread on a human-owned main CL, with an
     owner reply, not settled by the regex, with a comment written in `weeks`
     (all weeks if None), and no label yet for its current input."""
-    cid = active_classifier(labels_db)
+    cids = [r[0] for r in active_classifiers(labels_db)]
     have = set()
-    if cid:
+    if cids:
         have = {(n, r, h) for n, r, h in labels_db.execute(
-            "SELECT change_number, root_uuid, input_hash FROM labels WHERE classifier_id = ?", (cid[0],))}
+            f"SELECT change_number, root_uuid, input_hash FROM labels "
+            f"WHERE classifier_id IN ({','.join('?' * len(cids))})", cids)}
     week_filter = ""
     args = []
     if weeks:
@@ -398,8 +376,8 @@ def tokens_per_thread(labels_db, default=330):
     return t / n if n else default
 
 
-def classify(data_dir=store.DATA_DIR, db_path=None, weeks=None, model="haiku", batch=100,
-             max_threads=None, dry_run=False, labels_db_path=None, jobs=8, sandbox="auto", stop_at=None):
+def classify(data_dir=store.DATA_DIR, db_path=None, weeks=None, model=_sandbox.DEFAULT_MODEL, batch=100,
+             max_threads=None, dry_run=False, labels_db_path=None, jobs=4, sandbox="auto", stop_at=None):
     """Labels pending threads. With `stop_at` (0..1), starts no more calls once
     a call reports a plan usage window (five_hour, seven_day) at or over that
     share, and raises LimitReached after saving the calls in flight."""
@@ -484,6 +462,8 @@ def classify(data_dir=store.DATA_DIR, db_path=None, weeks=None, model="haiku", b
                               (st["classifier_id"], st["done"], st["calls"], st["tokens"], st["usd"],
                                st["seconds"], store.now_iso(), run_id))
         lim = cost.get("limits") or {}
+        if stop_at is not None and not lim and (st["calls"] == 1 or st["calls"] % max(1, jobs) == 0):
+            lim = box.probe_limits()
         usage = " ".join(f"{k} {w['utilization']:.0%}" for k, w in sorted(lim.items()))
         print(f"  batch {st['calls']}/{calls}: {len(rows)}/{len(keys)} labelled, {cost['wall']:.0f}s, "
               f"{cost['tokens']} tokens ({st['done']}/{len(todo)} done){'; ' + usage if usage else ''}",
@@ -494,7 +474,12 @@ def classify(data_dir=store.DATA_DIR, db_path=None, weeks=None, model="haiku", b
                 raise LimitReached(over)
 
     try:
-        run_batches(prepare(), lambda items: claude_batch(model, items, box), jobs, save)
+        if stop_at is not None:
+            init_lim = box.probe_limits()
+            over = {k: w for k, w in init_lim.items() if w["utilization"] >= stop_at}
+            if over:
+                raise LimitReached(over)
+        run_batches(prepare(), lambda items: agy_batch(model, items, box), jobs, save)
     finally:
         box.close()
         print(f"labelled {st['done']} threads in {st['calls']} calls: {st['tokens']} tokens, "

@@ -62,7 +62,7 @@
         <h2 id="graph-title">The flow</h2>
         <p class="sub">
           Data flows down: sources at the top, then the steps (rounded) and stores (square) between them,
-          then the pages at the bottom. It shows what the pages picked above need; config files and Claude sit beside each step that reads them. Click anything to see what
+          then the pages at the bottom. It shows what the pages picked above need; config files and the AI model sit beside each step that reads them. Click anything to see what
           it is and to light up everything upstream and downstream of it.
         </p>
         <div class="df-controls">
@@ -177,7 +177,7 @@
         </div>
         <p id="plan-none" class="note" hidden>Nothing that reruns routinely is downstream of this.</p>
         <p class="note">
-          “Routine” steps are free and local, or an approved small fetch. “Optional” steps cost Claude usage or
+          “Routine” steps are free and local, or an approved small fetch. “Optional” steps cost model usage or
           need approval, so they run only when wanted; steps marked “after optional” have something new to do
           only once one of those has run. <code>python3 -m cosh update</code> runs the plan's steps that have
           a command it may run by itself, and lists the rest; <code>python3 scripts/dataflow.py plan &lt;id&gt;</code>
@@ -203,7 +203,7 @@
         <h2 id="stores-title">Intermediate stores</h2>
         <p class="sub">
           Databases, git repositories and files between the sources and the site. “Raw” was fetched and
-          “labels” cost Claude usage, so neither can be rebuilt locally; “derived” and “analysis” can.
+          “labels” cost model usage, so neither can be rebuilt locally; “derived” and “analysis” can.
           “Config” is the hand-kept input in git.
         </p>
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="stores-title">

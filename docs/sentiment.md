@@ -9,7 +9,11 @@ people who give and receive the most praise; it never points at anyone
 for negative tone ("The principle" below).
 
 `cosh.sentiment` scores the tone of human review comments on Chromium's
-Gerrit. The Review Tone dashboard (`web/sentiment.html`) shows:
+Gerrit (`gemini-4-hydrogen-low` via sandboxed headless `agy` from 2026-12-10,
+reusing cached 2017–2026-W49 Claude Haiku rows under the same prompt SHA-256;
+on the 261-comment gold set, `gemini-4-hydrogen-low` scored MAE 0.051,
+Pearson r 0.917, 3-way agreement 0.950, AI-friction precision 1.00). The
+Review Tone dashboard (`web/sentiment.html`) shows:
 
 - a monthly trend of the whole project's review tone
   (`summaries/sentiment_monthly.json`: every comment of the fully scored

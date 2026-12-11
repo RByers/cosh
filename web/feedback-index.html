@@ -609,7 +609,7 @@
           someone other than the change's owner (its commenter), bots left out, on a file or the commit message (general comments
           on the whole change aren't counted: they can't be tied to a directory, and few lead to a change in the
           code). It is addressed when the owner's reply led to a change in the code, as judged by a regular
-          expression for “Done”-style replies and by an AI model (Claude Haiku) for the rest (<a target="_blank"
+          expression for “Done”-style replies and by an AI model (Gemini 4 Hydrogen; Claude Haiku through early December 2026) for the rest (<a target="_blank"
           rel="noopener" href="https://github.com/RByers/cosh/blob/main/docs/comment-classifier.md">how</a>). Lines
           are the new or changed lines (Gerrit's insertions); removed lines don't count, because they draw almost
           no feedback, and changes that only remove lines are left out.

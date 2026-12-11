@@ -199,128 +199,153 @@ class PendingTest(unittest.TestCase):
             db.close()
             ldb.close()
 
-    def test_claude_batch_parses_structured_output(self):
-        out = json.dumps({"structured_output": {"labels": [{"id": "T0", "done": True}, {"id": "T1", "done": False}]},
-                          "usage": {"input_tokens": 5, "output_tokens": 7, "cache_creation_input_tokens": 100},
-                          "modelUsage": {"claude-haiku-x": {}}, "total_cost_usd": 0.01})
-        box = sandbox.Sandbox("none", claude="python3", credentials={"CLAUDE_CODE_OAUTH_TOKEN": "tok"})
+    def test_agy_batch_parses_structured_output(self):
+        lines = [
+            {"event": "init", "init": {"model": "gemini-4-hydrogen-low"}},
+            {"event": "result", "result": {
+                "status": "SUCCESS",
+                "structured_output": {"labels": [{"id": "T0", "done": True}, {"id": "T1", "done": False}]},
+                "usage": {"input_tokens": 100, "output_tokens": 12, "cache_read_tokens": 0, "total_tokens": 112},
+            }},
+        ]
+        out = "\n".join(json.dumps(x) for x in lines)
+        box = sandbox.Sandbox("none", agy="python3", credentials={sandbox.OAUTH: "tok"})
         with mock.patch("subprocess.run", return_value=mock.Mock(stdout=out, stderr="", returncode=0)) as run:
-            got, cost = classify.claude_batch("haiku", [("T0", "a"), ("T1", "b")], box)
+            got, cost = classify.agy_batch("gemini-4-hydrogen-low", [("T0", "a"), ("T1", "b")], box)
         box.close()
         self.assertEqual(got, {"T0": True, "T1": False})
-        self.assertEqual((cost["model"], cost["tokens"]), ("claude-haiku-x", 112))
+        self.assertEqual((cost["model"], cost["tokens"]), ("gemini-4-hydrogen-low", 112))
         cmd = run.call_args[0][0]
         self.assertIn("--json-schema", cmd)
-        self.assertIn("--strict-mcp-config", cmd)
-        self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+        self.assertIn("--disable-slash-commands", cmd)
+        self.assertEqual(cmd[cmd.index("--mode") + 1], "plan")
+        self.assertEqual(cmd[cmd.index("--input-format") + 1], "stream-json")
 
+    def test_multi_classifier_reuses_paid_labels(self):
+        with tempfile.TemporaryDirectory() as d:
+            build_db(d, label_r2=True)
+            db = store.open_derived(d)
+            ldb = classify.open_labels(d)
+            with ldb:
+                ldb.execute("INSERT INTO classifiers VALUES (2, 'gemini-4-hydrogen-low', ?, ?, 'later')",
+                            (classify.DEF_VERSION, classify.PROMPT_SHA))
+            # r2 was labelled by classifier 1 (Haiku); adding classifier 2 (AGY) does not orphan it.
+            self.assertEqual(classify.pending_threads(db, ldb, None), [])
+            labeled = dict(classify.threads_labeled(db, ("root_uuid",), d))
+            self.assertEqual(labeled["r2"], 1)
+            db.close()
+            ldb.close()
+            out = os.path.join(d, "s")
+            rows = {r["org"]: r for r in summarize(data_dir=d, out_dir=out)}
+            self.assertEqual(rows["microsoft.com"]["addressed_comments"], 1)
+            self.assertEqual(rows["microsoft.com"]["pending_comments"], 0)
 
-    def test_stream_json_limits(self):
-        lines = [{"type": "system", "subtype": "init"},
-                 {"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "rateLimitType": "five_hour",
-                  "unifiedWindows": {"five_hour": {"utilization": 0.2, "resetsAt": 100, "status": "allowed"},
-                                     "seven_day": {"utilization": 0.995, "resetsAt": 200, "status": "allowed"}}}},
-                 {"type": "result", "structured_output": {"labels": [{"id": "T0", "done": True}]},
-                  "usage": {"input_tokens": 1}, "modelUsage": {"m": {}}}]
-        out = "\n".join(json.dumps(x) for x in lines)
-        box = sandbox.Sandbox("none", claude="python3", credentials={"CLAUDE_CODE_OAUTH_TOKEN": "tok"})
-        with mock.patch("subprocess.run", return_value=mock.Mock(stdout=out, stderr="", returncode=0)):
-            got, cost = classify.claude_batch("haiku", [("T0", "a")], box)
-        self.assertEqual(got, {"T0": True})
-        self.assertEqual(cost["limits"]["seven_day"], {"utilization": 0.995, "resets_at": 200, "status": "allowed"})
-        # A rejected call raises LimitReached, not a generic error.
-        lines[1]["rate_limit_info"].update(status="rejected", rateLimitType="seven_day")
-        lines[2] = {"type": "result", "is_error": True, "result": "limit"}
-        out = "\n".join(json.dumps(x) for x in lines)
-        with mock.patch("subprocess.run", return_value=mock.Mock(stdout=out, stderr="", returncode=1)):
-            with self.assertRaises(classify.LimitReached) as e:
-                classify.claude_batch("haiku", [("T0", "a")], box)
+    def test_usage_limits_and_quota_rejection(self):
+        usage_json = json.dumps({
+            "status": "SUCCESS",
+            "command": {"data": {"groups": [{"name": "Gemini Models", "buckets": [
+                {"window": "5h", "remaining_fraction": 0.8, "reset_time": "2026-12-11T08:00:00Z"},
+                {"window": "weekly", "remaining_fraction": 0.005, "reset_time": "2026-12-13T14:00:00Z"},
+            ]}]}},
+        })
+        lim = sandbox.parse_usage_limits(usage_json)
+        self.assertAlmostEqual(lim["five_hour"]["utilization"], 0.2)
+        self.assertAlmostEqual(lim["seven_day"]["utilization"], 0.995)
+        self.assertIsNotNone(lim["seven_day"]["resets_at"])
+        # A quota error raises LimitReached, not a generic error.
+        err_out = json.dumps({"event": "result", "result": {"status": "ERROR", "error": "RESOURCE_EXHAUSTED: quota limit"}})
+        box = sandbox.Sandbox("none", agy="python3", credentials={sandbox.OAUTH: "tok"})
+        with mock.patch("subprocess.run", return_value=mock.Mock(stdout=err_out, stderr="", returncode=1)):
+            with self.assertRaises(classify.LimitReached):
+                classify.agy_batch("gemini-4-hydrogen-low", [("T0", "a")], box)
         box.close()
-        self.assertEqual(e.exception.resets_at(), 200)
 
 
 class SandboxTest(unittest.TestCase):
-    def test_find_claude_falls_back_to_local_bin(self):
+    def test_find_agy_falls_back_to_local_bin(self):
         # A systemd-run --user service's PATH leaves out ~/.local/bin.
         with tempfile.TemporaryDirectory() as home:
             os.makedirs(os.path.join(home, ".local", "bin"))
-            exe = os.path.join(home, ".local", "bin", "claude")
+            exe = os.path.join(home, ".local", "bin", "agy")
             with open(exe, "w") as f:
                 f.write("#!/bin/sh\n")
             os.chmod(exe, 0o755)
             with mock.patch.dict(os.environ, {"HOME": home, "PATH": "/nonexistent"}):
-                self.assertEqual(sandbox.find_claude(), exe)
-                self.assertIsNone(sandbox.find_claude("no-such-claude"))
+                self.assertEqual(sandbox.find_agy(), exe)
+                self.assertIsNone(sandbox.find_agy("no-such-agy"))
 
-    def test_credentials_from_token_file_else_env_else_settings(self):
+    def test_credentials_from_token_file_else_env(self):
         with tempfile.TemporaryDirectory() as d:
             missing = os.path.join(d, "missing")
             tf = os.path.join(d, "oauth-token")
             with open(tf, "w") as f:
                 f.write("t\n")
-            self.assertEqual(sandbox.find_credentials({"CLAUDE_CODE_OAUTH_TOKEN": "a"}, missing, tf),
-                             {"CLAUDE_CODE_OAUTH_TOKEN": "t"})
-            self.assertEqual(sandbox.find_credentials({"CLAUDE_CODE_OAUTH_TOKEN": "a", "X": "y"}, missing, missing),
-                             {"CLAUDE_CODE_OAUTH_TOKEN": "a"})
-            p = os.path.join(d, "settings.json")
-            with open(p, "w") as f:
-                json.dump({"env": {"CLAUDE_CODE_OAUTH_TOKEN": "b", "OTHER": "z"}}, f)
-            self.assertEqual(sandbox.find_credentials({}, p, missing), {"CLAUDE_CODE_OAUTH_TOKEN": "b"})
-            self.assertEqual(sandbox.find_credentials({}, missing, missing), {})
+            self.assertEqual(sandbox.find_credentials({"GEMINI_API_KEY": "a"}, tf),
+                             {sandbox.OAUTH: "t"})
+            self.assertEqual(sandbox.find_credentials({"GEMINI_API_KEY": "a", "X": "y"}, missing),
+                             {"GEMINI_API_KEY": "a"})
+            self.assertEqual(sandbox.find_credentials({}, missing), {})
+
+    def test_3p_models_refused(self):
+        with self.assertRaises(ValueError):
+            sandbox.resolve_model("claude-opus-5-5-high")
+        with self.assertRaises(ValueError):
+            sandbox.resolve_model("agy.claude-sonnet-5-5-low")
+        self.assertEqual(sandbox.resolve_model("flash_lite"), "gemini-4-hydrogen-low")
 
     def test_no_credentials_refuses(self):
         with self.assertRaises(SystemExit):
-            sandbox.Sandbox("none", claude="python3", credentials={})
+            sandbox.Sandbox("none", agy="python3", credentials={})
 
-    def test_scrubbed_env_and_private_home(self):
-        box = sandbox.Sandbox("none", claude="python3", credentials={"CLAUDE_CODE_OAUTH_TOKEN": "tok"})
+    def test_scrubbed_env_private_home_and_no_tools_hook(self):
+        box = sandbox.Sandbox("none", agy="python3", credentials={sandbox.OAUTH: '{"tok":1}'})
         seen = {}
 
         def run(cmd, **kw):
-            seen.update(kw, cmd=cmd, mode=os.stat(kw["cwd"]).st_mode & 0o777)
+            home = kw["cwd"]
+            tok_file = os.path.join(home, sandbox.TOKEN_REL)
+            hook_file = os.path.join(home, ".agents", "hooks.json")
+            seen.update(
+                kw,
+                cmd=cmd,
+                mode=os.stat(home).st_mode & 0o777,
+                tok_mode=os.stat(tok_file).st_mode & 0o777,
+                has_hook=os.path.isfile(hook_file),
+                has_gemini_md=os.path.isfile(os.path.join(home, "GEMINI.md")),
+            )
             return mock.Mock(stdout="{}", stderr="", returncode=0)
 
         with mock.patch.dict(os.environ, {"RADAR_TOKEN": "secret", "GH_TOKEN": "secret"}), \
                 mock.patch("subprocess.run", side_effect=run):
-            box.run(["-p"], "hi")
+            box.run(["--input-format", "stream-json"], "hi", system="Be exact.")
         env = seen["env"]
         self.assertEqual(env["HOME"], seen["cwd"])
-        self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN", env)              # on a pipe instead
-        self.assertEqual(seen["pass_fds"], (int(env["CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR"]),))
+        self.assertNotIn(sandbox.OAUTH, env)
         self.assertNotIn("RADAR_TOKEN", env)
         self.assertNotIn("GH_TOKEN", env)
-        self.assertLessEqual(set(env), {*sandbox.KEEP_ENV, "HOME", "TMPDIR", "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR",
-                                        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"})
+        self.assertLessEqual(set(env), {*sandbox.KEEP_ENV, "HOME", "TMPDIR"})
         self.assertNotEqual(seen["cwd"], os.path.expanduser("~"))
-        self.assertEqual(seen["mode"], 0o700)                       # mkdtemp under a 0700 root
+        self.assertEqual(seen["mode"], 0o700)
+        self.assertEqual(seen["tok_mode"], 0o600)
+        self.assertTrue(seen["has_hook"])
+        self.assertTrue(seen["has_gemini_md"])
+        self.assertEqual(json.loads(seen["input"]), {"event": "user", "message": {"content": "hi"}})
         self.assertFalse(os.path.exists(seen["cwd"]))               # removed after the call
         box.close()
         self.assertFalse(os.path.exists(box.root))
 
-    def test_token_reaches_claude_on_a_pipe(self):
-        # A real child reads the token from the fd it's told about; the fd is closed afterwards.
-        box = sandbox.Sandbox("none", claude="python3", credentials={"CLAUDE_CODE_OAUTH_TOKEN": "tok"})
-        fds = set(os.listdir("/proc/self/fd"))
-        p = box.run(["-c", "import os; fd = int(os.environ['CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR']); "
-                     "print(os.read(fd, 100).decode(), 'CLAUDE_CODE_OAUTH_TOKEN' in os.environ)"], "")
-        box.close()
-        self.assertEqual(p.stdout.split(), ["tok", "False"])
-        self.assertEqual(set(os.listdir("/proc/self/fd")), fds)
-
     def test_api_key_stays_in_env(self):
-        box = sandbox.Sandbox("none", claude="python3", credentials={"ANTHROPIC_API_KEY": "k"})
-        self.assertIsNone(box.token_pipe())
-        self.assertEqual(box.env("/h")["ANTHROPIC_API_KEY"], "k")
-        self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR", box.env("/h"))
+        box = sandbox.Sandbox("none", agy="python3", credentials={"GEMINI_API_KEY": "k"})
+        self.assertEqual(box.env("/h")["GEMINI_API_KEY"], "k")
         box.close()
 
     def test_bwrap_command_hides_home_and_data(self):
         with mock.patch("shutil.which", side_effect=lambda x: "/usr/bin/" + x), \
                 mock.patch.object(sandbox, "bwrap_works", return_value=True):
             box = sandbox.Sandbox("bwrap", hide=["/opt/cosh-data", "/home/u/cosh"],
-                                  credentials={"ANTHROPIC_API_KEY": "k"})
+                                  credentials={"GEMINI_API_KEY": "k"})
         with mock.patch("os.path.isdir", return_value=True):
-            cmd = box.command(["-p"], "/tmp/x/h")
+            cmd = box.command(["--mode", "plan"], "/tmp/x/h")
         box.close()
         hidden = {cmd[i + 1] for i, a in enumerate(cmd) if a == "--tmpfs"}
         self.assertLessEqual({"/home", "/run/user", "/tmp", "/opt/cosh-data"}, hidden)
@@ -328,14 +353,14 @@ class SandboxTest(unittest.TestCase):
         self.assertEqual(cmd[0], "/usr/bin/bwrap")
         self.assertIn("--unshare-all", cmd)
         self.assertEqual(cmd[cmd.index("--cap-drop") + 1], "ALL")
-        self.assertEqual(cmd[-2:], ["/usr/bin/claude", "-p"])
+        self.assertEqual(cmd[-3:], ["/usr/bin/agy", "--mode", "plan"])
 
     def test_disable_userns_only_where_bwrap_supports_it(self):
         for supported in (True, False):
             with mock.patch("shutil.which", side_effect=lambda x: "/usr/bin/" + x), \
                     mock.patch.object(sandbox, "bwrap_works", side_effect=lambda b, extra=(): supported or not extra):
-                box = sandbox.Sandbox("bwrap", credentials={"ANTHROPIC_API_KEY": "k"})
-            cmd = box.command(["-p"], "/tmp/x/h")
+                box = sandbox.Sandbox("bwrap", credentials={"GEMINI_API_KEY": "k"})
+            cmd = box.command(["--mode", "plan"], "/tmp/x/h")
             box.close()
             self.assertEqual(box.mode, "bwrap")
             self.assertEqual("--disable-userns" in cmd and "--unshare-user" in cmd, supported)

@@ -135,8 +135,9 @@ COVERAGE_COMPLETE = 0.99
 
 
 def load_labels(db, data_dir):
-    """Fill temp.lab from addressed.sqlite's active classifier (empty if there is
-    none). Returns the classifier's model id, or None."""
+    """Fill temp.lab from addressed.sqlite's matching classifiers (empty if there
+    is none), newest classifier winning on ties. Returns the newest classifier's
+    model id, or None."""
     from . import classify
     db.execute("CREATE TEMP TABLE IF NOT EXISTS lab (change_number INTEGER, root_uuid TEXT, input_hash INTEGER, "
                "addressed INTEGER, PRIMARY KEY (change_number, root_uuid, input_hash)) WITHOUT ROWID")
@@ -148,13 +149,15 @@ def load_labels(db, data_dir):
     try:
         if not store.has_table(ldb, "classifiers"):
             return None
-        active = classify.active_classifier(ldb)
+        active = classify.active_classifiers(ldb)
         if not active:
             return None
+        ids = [c[0] for c in active]
         db.executemany("INSERT OR REPLACE INTO temp.lab VALUES (?,?,?,?)", ldb.execute(
-            "SELECT change_number, root_uuid, input_hash, addressed FROM labels WHERE classifier_id = ?",
-            (active[0],)))
-        return active[1]
+            f"SELECT change_number, root_uuid, input_hash, addressed FROM labels "
+            f"WHERE classifier_id IN ({','.join('?' * len(ids))}) ORDER BY classifier_id ASC",
+            ids))
+        return active[-1][1]
     finally:
         ldb.close()
 

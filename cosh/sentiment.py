@@ -3,10 +3,10 @@
 Every human comment written in a week, or a deterministic sample of them,
 gets a score from -1 (very angry or upset) through 0 (neutral) to +1 (very
 positive or grateful), plus a flag for anger or frustration about AI in code
-review. Scores come from Claude Haiku via headless `claude -p` (prompt tuned
-against a sample labelled by Claude Opus, docs/sentiment.md) and are stored in
-data/private/sentiment.sqlite, which, like addressed.sqlite, costs Max usage to
-remake.
+review. Scores come from an Antigravity (AGY) Gemini model via headless `agy`
+(`gemini-4-hydrogen-low`, prompt tuned against a gold sample, docs/sentiment.md)
+and are stored in data/private/sentiment.sqlite, which, like addressed.sqlite,
+costs quota to remake.
 
 Nothing here names people for negative tone or gives orgs tone figures
 (docs/plan.md, ground rule 5). Comment rows carry no identities; `praise`
@@ -36,7 +36,7 @@ import time
 from collections import defaultdict
 from datetime import date
 
-from . import data_span, store
+from . import data_span, sandbox as _sandbox, store
 from .bots import is_bot_account
 from .records import record_type
 from .derive import human_text, is_ai_comment, load_comments, prefetch_notedb
@@ -244,62 +244,57 @@ def input_hash(text):
     return int.from_bytes(d, "big", signed=True)
 
 
-def claude_args(model, schema=None, system=None):
-    """claude -p flags: no tools, MCP servers or slash commands, no transcript,
-    one-line system prompt, reply constrained to SCHEMA (SECURITY.md, layer 1)."""
-    return ["-p", "--model", model, "--output-format", "json", "--tools", "",
-            "--system-prompt", system or SYSTEM_PROMPT,
-            "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands",
-            "--exclude-dynamic-system-prompt-sections", "--no-session-persistence",
-            "--json-schema", json.dumps(schema or SCHEMA)]
+def agy_args(model, schema=None, system=None):
+    """Headless `agy` flags for untrusted comment text (SECURITY.md, layer 1)."""
+    return _sandbox.agy_args(model, schema or SCHEMA)
 
+
+claude_args = agy_args
 
 CRASH_EXITS = (134, 139)   # SIGABRT, SIGSEGV as shell-style exit codes
 CRASH_RETRIES = 2
 
 
-def claude_scores(model, definition, items, sandbox):
-    """Score [(key, text)] in one headless call: ({key: (s, ai, why)}, cost).
+def agy_scores(model, definition, items, sandbox):
+    """Score [(key, text)] in one headless `agy` call: ({key: (s, ai, why)}, cost).
 
-    The comment text is untrusted (SECURITY.md): claude gets no tools, its
-    reply must match SCHEMA, `sandbox` (cosh.sandbox.Sandbox) runs it with a
-    fresh HOME, a scrubbed env and, with bwrap, /home and the data hidden.
-    Only ids that were sent are kept, scores are clamped to [-1, 1], and the
-    short reason is reduced to plain text (clean_why)."""
+    The comment text is untrusted (SECURITY.md): `agy` runs in plan mode with
+    a no-tools PreToolUse hook, reply bound to SCHEMA, and `sandbox`
+    (cosh.sandbox.Sandbox) runs it with a fresh HOME, a scrubbed env and, with
+    bwrap, /home and the data hidden. Only ids that were sent are kept, scores
+    are clamped to [-1, 1], and the short reason is reduced to plain text
+    (clean_why)."""
     body = "\n\n".join(f"### {k}\n{t}" for k, t in items)
     prompt = definition + "\n\n" + OUTPUT_SPEC + "\n\n" + body
     sent = {k for k, _ in items}
     t0 = time.time()
     for attempt in range(CRASH_RETRIES + 1):
-        p = sandbox.run(claude_args(model), prompt)
-        # The CLI sometimes crashes (an abort or segfault: exit 134 or 139,
-        # or killed by a signal) with nothing on stdout. Rerun those calls;
-        # anything else, a usage limit say, fails as before.
+        try:
+            p = sandbox.run(agy_args(model), prompt, system=SYSTEM_PROMPT)
+        except TypeError:   # test FakeSandbox with 2-arg run(args, input)
+            p = sandbox.run(agy_args(model), prompt)
+        # Retry process aborts/segfaults with empty stdout; anything else fails.
         if p.stdout.strip() or (p.returncode not in CRASH_EXITS and p.returncode >= 0) or attempt == CRASH_RETRIES:
             break
-        print(f"  claude -p crashed (exit {p.returncode}); retrying", file=sys.stderr)
+        print(f"  agy crashed (exit {p.returncode}); retrying", file=sys.stderr)
         time.sleep(5)
     wall = time.time() - t0
     try:
-        d = json.loads(p.stdout)
+        d, _ = _sandbox.parse_output(p.stdout, default_model=model)
     except ValueError:
-        raise RuntimeError(f"claude -p failed (exit {p.returncode}): {(p.stderr or p.stdout)[:500]}")
+        raise RuntimeError(f"agy failed (exit {p.returncode}): {(p.stderr or p.stdout)[:500]}")
     if d.get("is_error"):
-        raise RuntimeError(f"claude -p error: {str(d.get('result'))[:500]}")
+        raise RuntimeError(f"agy error: {str(d.get('error'))[:500]}")
     out = d.get("structured_output") or {}
-    if not out:
-        m = re.search(r"\{.*\}", d.get("result") or "", re.S)
-        out = json.loads(m.group(0)) if m else {}
     got = {}
     for x in out.get("scores", []):
         if isinstance(x, dict) and x.get("id") in sent and isinstance(x.get("s"), (int, float)) \
                 and not isinstance(x.get("s"), bool) and math.isfinite(x["s"]):
             got[x["id"]] = (max(-1.0, min(1.0, float(x["s"]))), x.get("ai") is True, clean_why(x.get("why")))
-    u = d.get("usage", {})
-    models = sorted(d.get("modelUsage", {}))
-    return got, dict(wall=wall, model=models[0] if models else model, usd=d.get("total_cost_usd") or 0,
-                     tokens=sum(u.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
-                                                           "cache_read_input_tokens", "output_tokens")))
+    return got, dict(wall=wall, model=d["model"], usd=d["usd"], tokens=d["tokens"])
+
+
+claude_scores = agy_scores
 
 
 def make_sandbox(mode="auto", data_dir=store.DATA_DIR):
@@ -311,7 +306,7 @@ def make_sandbox(mode="auto", data_dir=store.DATA_DIR):
     return box
 
 
-def score_items(rows, definition, model="haiku", batch=50, jobs=8, on_batch=None, sandbox="auto"):
+def score_items(rows, definition, model=_sandbox.DEFAULT_MODEL, batch=50, jobs=4, on_batch=None, sandbox="auto"):
     """{id: (s, ai, why)} for comment rows (TRIVIAL ones get (0, False, '')
     without a call). on_batch(got_by_id, cost) is called as batches finish.
     sandbox: a Sandbox, or a mode ('auto', 'bwrap', 'none') to make one."""
@@ -343,7 +338,7 @@ def score_items(rows, definition, model="haiku", batch=50, jobs=8, on_batch=None
             on_batch(mine, cost)
 
     try:
-        run_batches(batches(), lambda items: claude_scores(model, definition, items, box), jobs, save)
+        run_batches(batches(), lambda items: agy_scores(model, definition, items, box), jobs, save)
     finally:
         if own:
             box.close()
@@ -379,20 +374,34 @@ def open_scores(data_dir=store.DATA_DIR):
     return store.connect(os.path.join(data_dir, SENTIMENT_FILE), SCHEMA_SQL)
 
 
-def score_week(week, data_dir=store.DATA_DIR, version=None, model="haiku", batch=50, jobs=8, limit=None,
+def _prompt_ids(db, sha, model=None):
+    """Matching prompt_ids for `sha`, oldest first. When `model` is None,
+    returns every prompt_id for `sha` so paid Haiku scores and new AGY scores
+    are read together."""
+    if model is not None:
+        return [r[0] for r in db.execute(
+            "SELECT prompt_id FROM prompts WHERE sha256=? AND model=? ORDER BY prompt_id ASC", (sha, model))]
+    return [r[0] for r in db.execute(
+        "SELECT prompt_id FROM prompts WHERE sha256=? ORDER BY prompt_id ASC", (sha,))]
+
+
+def _active_prompt_model(db, sha):
+    row = db.execute("SELECT model FROM prompts WHERE sha256=? ORDER BY prompt_id DESC LIMIT 1", (sha,)).fetchone()
+    return row[0] if row else _sandbox.DEFAULT_MODEL
+
+
+def score_week(week, data_dir=store.DATA_DIR, version=None, model=_sandbox.DEFAULT_MODEL, batch=50, jobs=4, limit=None,
                sandbox="auto"):
     """Score every comment of `week` not yet scored with the current prompt,
     saving each batch as it lands (so a stopped run resumes)."""
+    model = _sandbox.resolve_model(model)
     rows = comment_rows(os.path.join(out_dir(data_dir), f"comments-{week}.jsonl"))
     definition = load_prompt(version)
     sha = prompt_sha(definition)
     db = open_scores(data_dir)
     hashes = {r["id"]: input_hash(render(r)) for r in rows}
-    with db:
-        db.execute("INSERT OR IGNORE INTO prompts(version, sha256, model, text, created_at) VALUES (?,?,?,?,?)",
-                   (version or PROMPT_VERSION, sha, model, definition, store.now_iso()))
-    pid = db.execute("SELECT prompt_id FROM prompts WHERE sha256=? AND model=?", (sha, model)).fetchone()[0]
-    have = {i for (i,) in db.execute("SELECT id FROM scores WHERE prompt_id IN (0, ?)", (pid,))}
+    pids = [0, *_prompt_ids(db, sha)]
+    have = {i for (i,) in db.execute(f"SELECT id FROM scores WHERE prompt_id IN ({','.join('?' * len(pids))})", pids)}
     todo = [r for r in rows if r["id"] not in have]
     if limit:
         todo = todo[:limit]
@@ -402,6 +411,12 @@ def score_week(week, data_dir=store.DATA_DIR, version=None, model="haiku", batch
     todo = [r for r in todo if not TRIVIAL.match(r["text"])]
     print(f"{week}: {len(rows)} comments, {len(have)} already scored, {len(triv)} trivial, "
           f"{len(todo)} to score ({-(-len(todo) // batch)} calls, {jobs} at a time)", file=sys.stderr)
+    pid = None
+    if todo:
+        with db:
+            db.execute("INSERT OR IGNORE INTO prompts(version, sha256, model, text, created_at) VALUES (?,?,?,?,?)",
+                       (version or PROMPT_VERSION, sha, model, definition, store.now_iso()))
+        pid = db.execute("SELECT prompt_id FROM prompts WHERE sha256=? AND model=?", (sha, model)).fetchone()[0]
 
     def save(got, cost):
         with db:
@@ -416,22 +431,24 @@ def score_week(week, data_dir=store.DATA_DIR, version=None, model="haiku", batch
     return st
 
 
-def load_scores(week, data_dir=store.DATA_DIR, version=None, model="haiku", why=True):
-    """{id: (score, ai, why)} for a week's comments under the given prompt.
-    Without `why`, every tuple has '' for it and equal tuples are shared:
-    scores have one decimal, so a million comments need a few dozen tuples
-    (the published files never show the reason)."""
+def load_scores(week, data_dir=store.DATA_DIR, version=None, model=None, why=True):
+    """{id: (score, ai, why)} for comments under the given prompt (across all
+    models that scored this prompt hash unless `model` is set; newer prompt_id
+    wins on ties). Without `why`, every tuple has '' for it and equal tuples
+    are shared: scores have one decimal, so a million comments need a few dozen
+    tuples (the published files never show the reason)."""
     definition = load_prompt(version)
     db = open_scores(data_dir)
-    row = db.execute("SELECT prompt_id FROM prompts WHERE sha256=? AND model=?",
-                     (prompt_sha(definition), model)).fetchone()
-    pid = row[0] if row else -1
+    pids = [0, *_prompt_ids(db, prompt_sha(definition), model)]
+    ph = ",".join("?" * len(pids))
     if why:
         return {i: (s, bool(ai), w) for i, s, ai, w in
-                db.execute("SELECT id, score, ai, why FROM scores WHERE prompt_id IN (0, ?)", (pid,))}
+                db.execute(f"SELECT id, score, ai, why FROM scores WHERE prompt_id IN ({ph}) ORDER BY prompt_id ASC",
+                           pids)}
     shared = {}
     return {i: shared.setdefault((s, ai), (s, bool(ai), "")) for i, s, ai in
-            db.execute("SELECT id, score, ai FROM scores WHERE prompt_id IN (0, ?)", (pid,))}
+            db.execute(f"SELECT id, score, ai FROM scores WHERE prompt_id IN ({ph}) ORDER BY prompt_id ASC",
+                       pids)}
 
 
 def write_jsonl(path, rows):
@@ -712,7 +729,8 @@ def write_summary(name, data_dir=store.DATA_DIR, version=None, out=None, authors
         committers = committer_accounts(data_dir)
     t = trend(by_authors(sample, authors, data_dir, committers), scores or load_scores(None, data_dir, version),
               rate=rate or 1.0, full_rows=by_authors(rows, authors, data_dir, committers), full=months)
-    doc = dict(generated_at=store.now_iso(), prompt=version or PROMPT_VERSION, model="haiku", sample=name,
+    model_name = _active_prompt_model(open_scores(data_dir), prompt_sha(load_prompt(version)))
+    doc = dict(generated_at=store.now_iso(), prompt=version or PROMPT_VERSION, model=model_name, sample=name,
                rate=rate, full_weeks=[weeks[0], weeks[-1]] if weeks else None, authors=authors,
                thresholds=dict(glowing=GLOWING, angry=ANGRY), **t, data_span=trend_span(t, weeks, data_dir))
     out = out or authors_path(SUMMARY, authors)
@@ -893,7 +911,8 @@ def praise(weeks, data_dir=store.DATA_DIR, version=None, authors=DEFAULT_AUTHORS
                 continue
             people[email] = name or email
             counts[(r["week"], email)][k] += 1
-    return dict(generated_at=store.now_iso(), prompt=version or PROMPT_VERSION, model="haiku",
+    model_name = _active_prompt_model(open_scores(data_dir), prompt_sha(load_prompt(version)))
+    return dict(generated_at=store.now_iso(), prompt=version or PROMPT_VERSION, model=model_name,
                 weeks=[weeks[0], weeks[-1]], authors=authors, threshold=GLOWING, angry=ANGRY, net_scale=NET_SCALE,
                 coverage=[dict(week=w, unscored=unscored[w]) for w in weeks], people=dict(sorted(people.items())),
                 weekly=[dict(week=w, email=e, given=g, received=r) for (w, e), (g, r) in sorted(counts.items())],
@@ -929,16 +948,22 @@ SCREEN_SCHEMA = {"type": "object", "properties": {"flagged": {"type": "array", "
                  "required": ["flagged"]}
 
 
-def screen_identifying(items, sandbox, model="haiku"):
+def screen_identifying(items, sandbox, model=_sandbox.DEFAULT_MODEL):
     """The keys of [(key, text)] that identify a person, from one sandboxed,
     tool-less call (SECURITY.md). Only keys that were sent count; a reply that
     doesn't parse flags everything."""
     sent = {k for k, _ in items}
     prompt = SCREEN_PROMPT + "\n\n" + "\n\n".join(f"### {k}\n{t}" for k, t in items)
-    p = sandbox.run(claude_args(model, SCREEN_SCHEMA, SCREEN_SYSTEM), prompt)
+    args = agy_args(model, SCREEN_SCHEMA, SCREEN_SYSTEM)
     try:
-        d = json.loads(p.stdout)
-        out = d.get("structured_output") or json.loads(re.search(r"\{.*\}", d.get("result") or "", re.S).group(0))
+        p = sandbox.run(args, prompt, system=SCREEN_SYSTEM)
+    except TypeError:   # test FakeSandbox / ScreenSandbox with 2-arg run(args, prompt)
+        p = sandbox.run(args, prompt)
+    try:
+        d, _ = _sandbox.parse_output(p.stdout, default_model=model)
+        if d.get("is_error"):
+            return set(sent)
+        out = d.get("structured_output") or {}
         return {k for k in out.get("flagged", []) if k in sent}
     except (ValueError, AttributeError, TypeError):
         return set(sent)
@@ -1038,7 +1063,7 @@ def missing_weeks(data_dir=store.DATA_DIR):
     return sorted(w for w in fetched if have and w > have[0] and w not in have)
 
 
-def scored_weeks(n=PUBLISHED_YEAR, data_dir=store.DATA_DIR, version=None, model="haiku", cache=None, scores=None):
+def scored_weeks(n=PUBLISHED_YEAR, data_dir=store.DATA_DIR, version=None, model=None, cache=None, scores=None):
     """'<first>:<last>': the newest run of up to `n` consecutive weeks whose
     comment files (comments-<week>.jsonl) are fully scored with the current
     prompt. Raises if no week is. `cache` keeps the rows read of the weeks
@@ -1051,10 +1076,9 @@ def scored_weeks(n=PUBLISHED_YEAR, data_dir=store.DATA_DIR, version=None, model=
         have = scores
     else:
         db = open_scores(data_dir)
-        row = db.execute("SELECT prompt_id FROM prompts WHERE sha256=? AND model=?",
-                         (prompt_sha(load_prompt(version)), model)).fetchone()
-        have = {i for (i,) in db.execute("SELECT id FROM scores WHERE prompt_id IN (0, ?)",
-                                         (row[0] if row else -1,))}
+        pids = [0, *_prompt_ids(db, prompt_sha(load_prompt(version)), model)]
+        have = {i for (i,) in db.execute(
+            f"SELECT id FROM scores WHERE prompt_id IN ({','.join('?' * len(pids))})", pids)}
     run = []
     for w in reversed(names):
         if run and weeks_in(f"{w}:{run[-1]}") != [w, run[-1]]:
@@ -1200,9 +1224,11 @@ def main(argv):
                     help="summary: fully scored weeks, e.g. 2025-W45:2026-W44; the months they wholly cover "
                          "use every comment instead of the sample")
     ap.add_argument("--prompt", default=None, help=f"prompt version (default {PROMPT_VERSION})")
-    ap.add_argument("--jobs", type=int, default=8)
+    ap.add_argument("--model", default=_sandbox.DEFAULT_MODEL,
+                    help=f"AGY Gemini model for scoring (default {_sandbox.DEFAULT_MODEL})")
+    ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--sandbox", choices=["auto", "bwrap", "none"], default="auto",
-                    help="jail for claude -p (SECURITY.md): auto = bubblewrap if it works here")
+                    help="jail for headless agy (SECURITY.md): auto = bubblewrap if it works here")
     ap.add_argument("--batch", type=int, default=50)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--authors", choices=AUTHORS + ("all",), default="all",
@@ -1239,7 +1265,8 @@ def main(argv):
             print(f"{len(rows)} comments -> {p} ({time.time() - t0:.0f}s)", file=sys.stderr)
     elif a.step == "score":
         for name in ([a.name] if a.name else weeks):
-            st = score_week(name, version=a.prompt, jobs=a.jobs, batch=a.batch, limit=a.limit, sandbox=a.sandbox)
+            st = score_week(name, version=a.prompt, model=a.model, jobs=a.jobs, batch=a.batch, limit=a.limit,
+                            sandbox=a.sandbox)
             print(f"{name}: scored {st['n']} in {st['calls']} calls, {st['tokens']} tokens, ${st['usd']:.2f} "
                   f"API-equivalent, {time.time() - t0:.0f}s", file=sys.stderr)
     elif a.step == "samples":

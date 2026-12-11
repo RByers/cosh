@@ -246,32 +246,23 @@ def build_prompt(threads, dirs):
 
 
 def call_opus(prompt, model, sandbox):
-    args = ["-p", "--model", model, "--output-format", "json", "--tools", "", "--system-prompt", SYSTEM,
-            "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands",
-            "--exclude-dynamic-system-prompt-sections", "--no-session-persistence",
-            "--json-schema", json.dumps(SCHEMA)]
+    from cosh import sandbox as sb
+    args = sb.agy_args(model, SCHEMA)
     for attempt in range(3):
         t0 = time.time()
-        p = sandbox.run(args, prompt)
+        p = sandbox.run(args, prompt, system=SYSTEM)
         if p.stdout.strip() or attempt == 2:
             break
-        print(f"  claude -p exited {p.returncode} with no output; retrying", file=sys.stderr)
+        print(f"  agy exited {p.returncode} with no output; retrying", file=sys.stderr)
         time.sleep(5)
     try:
-        d = json.loads(p.stdout)
+        d, _ = sb.parse_output(p.stdout, default_model=model)
     except ValueError:
-        raise SystemExit(f"claude -p failed (exit {p.returncode}): {(p.stderr or p.stdout)[:500]}")
+        raise SystemExit(f"agy failed (exit {p.returncode}): {(p.stderr or p.stdout)[:500]}")
     if d.get("is_error"):
-        raise SystemExit(f"claude -p error: {str(d.get('result'))[:500]}")
-    md = (d.get("structured_output") or {}).get("markdown")
-    if not isinstance(md, str):
-        m = re.search(r"\{.*\}", d.get("result") or "", re.S)
-        md = (json.loads(m.group(0)).get("markdown") if m else None) or ""
-    u = d.get("usage", {})
-    return md, dict(seconds=time.time() - t0, model=",".join(sorted(d.get("modelUsage", {}))) or model,
-                    usd=d.get("total_cost_usd") or 0,
-                    tokens=sum(u.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
-                                                          "cache_read_input_tokens", "output_tokens")))
+        raise SystemExit(f"agy error: {str(d.get('error'))[:500]}")
+    md = (d.get("structured_output") or {}).get("markdown") or ""
+    return md, dict(seconds=time.time() - t0, model=d["model"], usd=d["usd"], tokens=d["tokens"])
 
 
 URL = re.compile(r"\b(?:(?:https?|ftp)://|javascript:(?=\S)|data:[a-z]+/)[^\s)\]>]*", re.I)
@@ -304,7 +295,7 @@ def main():
     ap.add_argument("email")
     ap.add_argument("--days", type=int, default=365)
     ap.add_argument("--max-threads", type=int, default=MAX_THREADS)
-    ap.add_argument("--model", default="opus")
+    ap.add_argument("--model", default="gemini-4-carbon-high")
     ap.add_argument("--out", help="output file (default <data>/feedback-coach/<email>.md)")
     ap.add_argument("--sandbox", default="auto", choices=("auto", "bwrap", "none"))
     ap.add_argument("--dry-run", action="store_true", help="count threads and prompt size; no model call")

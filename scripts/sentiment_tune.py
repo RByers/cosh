@@ -50,7 +50,7 @@ def main():
     ap.add_argument("--gold", default=os.path.join(S.out_dir(), "gold.jsonl"))
     ap.add_argument("--comments", default=os.path.join(S.out_dir(), "comments-2026-W44.jsonl"))
     ap.add_argument("--runs", type=int, default=1)
-    ap.add_argument("--model", default="haiku")
+    ap.add_argument("--model", default="gemini-4-hydrogen-low")
     ap.add_argument("--batch", type=int, default=50)
     ap.add_argument("--show", type=int, default=15,
                     help="largest errors to print, with 160 chars of comment text each. Keep it small when an "
