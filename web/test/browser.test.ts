@@ -4106,6 +4106,20 @@ const loadAll = {
     [1, 3, 10], [3, 1, 6, 2, 1750, 400, 100]]],
   others: [['a/', [[6, 14, 50], [6, 14, 50], [6, 14, 50], [14, 35, 100]], [10, 10, 10, 10], [8, 20, 60]]],
   owners: { at: '2026-09-30', all: [10, 3, 12, 6, 6400, 2400, 1600] },
+  outlook: {
+    quarters: ['2025Q3', '2025Q4', '2026Q1', '2026Q2', '2026Q3', '2026Q4'],
+    partial_through: '2026-12-06',
+    est_base: [200, 200, 200, 205, 210, 222],
+    est_faster: [10, 10, 40, 50, 86, 226],
+    new_authors: [40, 50, 75, 85, 112, 137],
+    total: [250, 260, 315, 340, 408, 585],
+    proj_quarters: ['2027Q1', '2027Q2', '2027Q3', '2027Q4'],
+    unthrottled: [730, 846, 917, 952],
+    throttled: [627, 627, 627, 627],
+    throttle_rate: 627,
+    base_rate: 286,
+    ceiling_mult: 3.43,
+  },
 };
 
 async function loadPage(hash = ''): Promise<{ page: Page; errors: string[]; requests: string[] }> {
@@ -4215,6 +4229,28 @@ test('review load: four charts over the quarters and a directory table that open
   assert.equal((await loadRows(page)).length, 4);
   assert.match(await page.$eval('#rl-owners-note', (e) => e.textContent!.replace(/\s+/g, ' ')),
     /as they stood on September 30, 2026.*across Chromium, 3 of 10 reviewers.*6 of 12 across Chromium; the other 6 .*\(17% overall\).*came to 2.4K lines, and two owners approved 67% of them \(1.6K lines\)/);
+  // One-year load outlook: two side-by-side charts sharing the same y-axis scale, decomposing volume drivers and projecting 4 quarters.
+  const outlook = await page.evaluate(() => {
+    const oc = window.__rl!.outlookCharts;
+    return {
+      hidden: (document.querySelector('#outlook') as HTMLElement).hidden,
+      keys: Object.keys(oc).sort(),
+      drvSets: oc.drivers.data.datasets.map((d) => d.label),
+      fcSets: oc.forecast.data.datasets.map((d) => d.label),
+      fcLabels: oc.forecast.data.labels,
+      drvMax: oc.drivers.options.scales?.y?.max,
+      fcMax: oc.forecast.options.scales?.y?.max,
+    };
+  });
+  assert.equal(outlook.hidden, false);
+  assert.deepEqual(outlook.keys, ['drivers', 'forecast']);
+  assert.deepEqual(outlook.drvSets, ['2023–24 veteran pace', 'Faster veterans', 'New authors (<2 yrs)']);
+  assert.deepEqual(outlook.fcSets, ['Observed', 'No review throttle', "Throttled at today's rate"]);
+  assert.deepEqual(outlook.fcLabels!.slice(-5), ['Q4 2026*', 'Q1 2027', 'Q2 2027', 'Q3 2027', 'Q4 2027']);
+  assert.equal(outlook.drvMax, 1000);
+  assert.equal(outlook.fcMax, 1000);
+  assert.match(await page.$eval('#rl-outlook-note', (e) => e.textContent!.replace(/\s+/g, ' ')),
+    /averaged 286\/day in 2023–24 and reached 585\/day in Q4 2026 \(through December 6, 2026\): 222\/day from veterans.*\+226\/day from higher velocity.*137\/day from authors in their first two years.*\(Q4 2027\), uptake projects to 952\/day \(3\.3× 2023–24\) with no review throttle, or plateaus at 627\/day/);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -4293,6 +4329,35 @@ test('review load: weekly timeframe switches every time-series chart, syncs #per
   assert.equal(await page.evaluate(() => window.__rl!.charts.commits.data.datasets.length), 3);
   await page.click('#rl-period input[value="week"]');
   assert.equal(new URL(page.url()).hash, '#period=week');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('review load: committed all.json renders the one-year outlook and fits a phone in dark mode', async () => {
+  const page = await browser.newPage();
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+  await page.setViewport({ width: 1100, height: 900 });
+  await page.goto(baseUrl + 'review-load.html', { waitUntil: 'load' });
+  await page.waitForSelector('body[data-ready]');
+  const hidden = await page.$eval('#outlook', (e) => (e as HTMLElement).hidden);
+  assert.equal(hidden, false);
+  if (process.env.SCREENSHOT_DIR) {
+    const card = await page.$('#outlook');
+    await card!.screenshot({ path: join(process.env.SCREENSHOT_DIR, 'review-load-outlook-light.png') as `${string}.png` });
+  }
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+  await page.setViewport({ width: 360, height: 800 });
+  await page.goto(baseUrl + 'review-load.html', { waitUntil: 'load' });
+  await page.waitForSelector('body[data-ready]');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 0, `horizontal overflow ${overflow}px`);
+  if (process.env.SCREENSHOT_DIR) {
+    const card = await page.$('#outlook');
+    await card!.screenshot({ path: join(process.env.SCREENSHOT_DIR, 'review-load-outlook-phone-dark.png') as `${string}.png` });
+  }
   assert.deepEqual(errors, []);
   await page.close();
 });

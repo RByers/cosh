@@ -277,6 +277,93 @@ class ComputeTest(unittest.TestCase):
             # write_people=False (--no-people) writes all.json without touching or pruning people_out.
             self.assertEqual(L.write(out, data, {}, {}, pout, write_people=False), 0)
             self.assertEqual(sorted(os.listdir(pout)), [f"{k}.json.gz", "rev@google.com.json.gz", "two@x.org.json.gz"])
+            self.assertIsNone(data["outlook"])
+
+
+class OutlookTest(unittest.TestCase):
+    """Decomposition of reviewed commits/day (veteran baseline, faster veterans, recent <2y authors)
+    and four-quarter projection (unthrottled vs throttled at today's rate)."""
+
+    def test_outlook_drivers_and_projection(self):
+        g = sqlite3.connect(":memory:")
+        self.addCleanup(g.close)
+        g.executescript(C.SCHEMA)
+        d = sqlite3.connect(":memory:")
+        self.addCleanup(d.close)
+        d.executescript("""
+            CREATE TABLE meta (k TEXT, v TEXT);
+            CREATE TABLE accounts (host TEXT DEFAULT 'chromium-review.googlesource.com', account_id INTEGER, email TEXT);
+            CREATE TABLE changes (host TEXT DEFAULT 'chromium-review.googlesource.com', change_number INTEGER,
+                                  created_at TEXT, updated_at TEXT, is_bot_owned INTEGER, status TEXT, owner_account INTEGER DEFAULT 1,
+                                  project TEXT DEFAULT 'chromium/src', branch TEXT DEFAULT 'main');
+            CREATE TABLE comments (change_number INTEGER, account_id INTEGER, path TEXT, after_close INTEGER);
+            INSERT INTO meta VALUES ('fetched_weeks', '["2024-W02", "2026-W49"]');
+            INSERT INTO accounts (account_id, email) VALUES (1, 'vet1@x.org'), (2, 'vet2@x.org'), (3, 'rev@x.org');
+        """)
+        t = rt.connect(":memory:")
+        self.addCleanup(t.close)
+        t.executescript(rt.SCHEMA + rt.REVIEWERS_SCHEMA)
+        rb = json.dumps(["rev@x.org"])
+        cid = 0
+
+        def add_commit(email, at_ts):
+            nonlocal cid
+            cid += 1
+            g.execute("INSERT INTO commits VALUES (?,?,?,?,?,?,?,?,?,NULL,0,0,0,1,10,0,0)",
+                      (cid, f"sha{cid}", email, "n", at_ts, at_ts, cid, 0, rb))
+
+        # Seed first commits in 2021 so vet1..vet4 have >2 years tenure from 2024 onward.
+        for i in range(1, 5):
+            add_commit(f"vet{i}@x.org", ts("2021-03-01 12:00") + i * 60)
+        # 2024Q1..2024Q4: steady ~1/day (23 per veteran per quarter).
+        for q in ("2024Q1", "2024Q2", "2024Q3", "2024Q4"):
+            qs_t = L.quarter_start(q)
+            for i in range(1, 5):
+                for k in range(23):
+                    add_commit(f"vet{i}@x.org", qs_t + (k * 3 + i) * 86400)
+        # 2025Q1..2026Q3: ramping veteran velocity + new contributors (<2y tenure).
+        mults = [1.1, 1.2, 1.3, 1.4, 1.7, 2.0, 2.6]
+        for idx, q in enumerate(("2025Q1", "2025Q2", "2025Q3", "2025Q4", "2026Q1", "2026Q2", "2026Q3")):
+            qs_t = L.quarter_start(q)
+            n_per_vet = int(23 * mults[idx])
+            for i in range(1, 5):
+                for k in range(n_per_vet):
+                    add_commit(f"vet{i}@x.org", qs_t + ((k * 86400) % (85 * 86400)) + i * 600)
+            for k in range(10 + idx * 6):
+                add_commit(f"new{idx}_{k % 4}@x.org", qs_t + (k % 80) * 86400 + 3600)
+        # Partial 2026Q4: 67 days (Oct 1 .. Dec 6, >= 28 days) at even faster pace.
+        q4_s = L.quarter_start("2026Q4")
+        for i in range(1, 5):
+            for k in range(67):
+                add_commit(f"vet{i}@x.org", q4_s + ((k * 86400) % (67 * 86400)) + i * 600)
+        for k in range(55):
+            add_commit(f"newq4_{k % 6}@x.org", q4_s + (k % 67) * 86400 + 7200)
+
+        old = L.FIRST_QUARTER, L.OUTLOOK_FROM
+        L.FIRST_QUARTER, L.OUTLOOK_FROM = "2024Q1", "2024Q1"
+        try:
+            data, *_ = L.compute(g, d, t)
+        finally:
+            L.FIRST_QUARTER, L.OUTLOOK_FROM = old
+        out = data["outlook"]
+        self.assertIsNotNone(out)
+        self.assertEqual(out["quarters"][0], "2024Q1")
+        self.assertEqual(out["quarters"][-1], "2026Q4")
+        self.assertEqual(out["partial_through"], "2026-12-06")
+        self.assertEqual(data["data_span"]["last"], "2026-12-06")
+        # Every quarter's three stacked drivers add up to total reviewed commits/day.
+        for eb, ef, nw, tot in zip(out["est_base"], out["est_faster"], out["new_authors"], out["total"]):
+            self.assertAlmostEqual(eb + ef + nw, tot, places=1)
+        self.assertGreater(out["est_faster"][-1], out["est_faster"][0])
+        self.assertGreater(out["new_authors"][-1], out["new_authors"][0])
+        # Four quarters projected ahead; unthrottled climbs above latest, throttled caps at throttle_rate.
+        self.assertEqual(out["proj_quarters"], ["2027Q1", "2027Q2", "2027Q3", "2027Q4"])
+        self.assertEqual(len(out["unthrottled"]), 4)
+        self.assertEqual(len(out["throttled"]), 4)
+        self.assertGreater(out["unthrottled"][0], out["total"][-1])
+        self.assertEqual(out["unthrottled"], sorted(out["unthrottled"]))
+        for u, th in zip(out["unthrottled"], out["throttled"]):
+            self.assertAlmostEqual(th, min(u, out["throttle_rate"]), places=1)
 
 
 

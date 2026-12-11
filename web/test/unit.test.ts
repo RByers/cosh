@@ -1888,6 +1888,28 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.equal(flat.get('d:a/')!.own, null);
   // Shade: half the typical wait or less is fully green, twice or more fully red.
   assert.deepEqual([L.waitShade(10, 20), L.waitShade(20, 20), L.waitShade(80, 20), L.waitShade(null, 20), L.waitShade(5, null)], [-1, 0, 1, 0, 0]);
+  // One-year outlook: partial quarter carries '*', forecast series anchor at the last observed point, and both share yMax.
+  const out = L.outlookSeries({
+    quarters: ['2025Q3', '2025Q4', '2026Q1', '2026Q2', '2026Q3', '2026Q4'],
+    partial_through: '2026-12-06',
+    est_base: [200, 200, 200, 205, 210, 220],
+    est_faster: [10, 10, 40, 50, 85, 225],
+    new_authors: [40, 50, 75, 85, 110, 140],
+    total: [250, 260, 315, 340, 405, 585],
+    proj_quarters: ['2027Q1', '2027Q2', '2027Q3', '2027Q4'],
+    unthrottled: [730, 845, 915, 950],
+    throttled: [627, 627, 627, 627],
+    throttle_rate: 627,
+    base_rate: 286,
+    ceiling_mult: 3.43,
+  }, 4);
+  assert.deepEqual(out.driverLabels.slice(-2), ['Q3 2026', 'Q4 2026*']);
+  assert.deepEqual(out.forecastLabels, ['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026*', 'Q1 2027', 'Q2 2027', 'Q3 2027', 'Q4 2027']);
+  assert.equal(out.lastIdx, 3);
+  assert.deepEqual(out.observed, [315, 340, 405, 585, null, null, null, null]);
+  assert.deepEqual(out.unthrottled, [null, null, null, 585, 730, 845, 915, 950]);
+  assert.deepEqual(out.throttled, [null, null, null, 585, 627, 627, 627, 627]);
+  assert.equal(out.yMax, 1000);
 });
 
 test('feedback index download: URLs and the Markdown of threads', async () => {

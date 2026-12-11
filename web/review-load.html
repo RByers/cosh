@@ -278,6 +278,46 @@
         </template>
       </section>
 
+      <section id="outlook" class="card" aria-labelledby="outlook-title" hidden>
+        <a class="card-anchor" href="#outlook" aria-label="Link to this section" title="Link to this section">#</a>
+        <h2 id="outlook-title">One-year load outlook</h2>
+        <div class="rf-pair">
+          <div>
+            <h3>Why volume is growing</h3>
+            <ul id="rl-drivers-legend" class="legend rf-line-legend" aria-label="Volume drivers"></ul>
+            <div class="chart rf-half-chart">
+              <canvas id="rl-drivers" role="img" aria-label="Reviewed commits per day split into veterans at their 2023–24 pace, higher velocity per veteran, and authors in their first two years."></canvas>
+            </div>
+          </div>
+          <div>
+            <h3>Next four quarters</h3>
+            <ul id="rl-forecast-legend" class="legend rf-line-legend" aria-label="One-year projections"></ul>
+            <div class="chart rf-half-chart">
+              <canvas id="rl-forecast" role="img" aria-label="Reviewed commits per day observed and projected four quarters ahead: no review throttle versus throttled at today's review rate."></canvas>
+            </div>
+          </div>
+        </div>
+        <template data-msg="legend-drv-new">New authors (&lt;2 yrs)</template>
+        <template data-msg="legend-drv-faster">Faster veterans</template>
+        <template data-msg="legend-drv-base">2023–24 veteran pace</template>
+        <template data-msg="legend-fc-obs">Observed</template>
+        <template data-msg="legend-fc-unth">No review throttle</template>
+        <template data-msg="legend-fc-th">Throttled at today's rate</template>
+        <template data-msg="axis-commits-day">reviewed commits / day</template>
+        <template data-msg="tip-total">Total</template>
+        <template data-msg="tip-through">through <slot name="date"></slot></template>
+        <p id="rl-outlook-note" class="note"></p>
+        <template data-msg="outlook-note">
+          Reviewed commits averaged <slot name="base"></slot>/day in 2023–24 and reached <slot name="now"></slot>/day in
+          <slot name="last"></slot><span data-if="through"> (through <slot name="through"></slot>)</span>:
+          <slot name="vetBase"></slot>/day from veterans at their 2023–24 pace, +<slot name="vetFaster"></slot>/day from
+          higher velocity per veteran, and <slot name="newRate"></slot>/day from authors in their first two years. A
+          year out (<slot name="horizon"></slot>), uptake projects to <slot name="unthrottled"></slot>/day
+          (<slot name="mult"></slot>× 2023–24) with no review throttle, or plateaus at
+          <slot name="throttled"></slot>/day if throttled at today's four-week review rate.
+        </template>
+      </section>
+
       <details id="method" class="card rf-method">
         <summary><h2>How this is measured</h2></summary>
         <p id="commits" class="note">
@@ -345,6 +385,16 @@
           (<code>*</code>) counts every reviewer as an owner. Someone counts as a <strong>committer</strong>
           from their first Code-Review vote in Gerrit, or from their first commit that landed with one
           reviewer; a commit by anyone else that has two or more reviewers is one that needed two approvals.
+        </p>
+        <p id="outlook-method" class="note">
+          <a class="section-anchor" href="#outlook-method" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>One-year outlook</strong> counts reviewed commits per calendar day (including the current
+          quarter, marked <code>*</code>, once it covers at least four weeks). <em>New authors</em> are within two
+          years of their earliest non-bot commit on main; <em>veterans</em> have two or more years, split between what
+          that quarter's active veterans would land at the 2023–24 mean rate per active veteran and their velocity gain
+          above it. <em>No review throttle</em> fits a logistic S-curve to the post-2024 rise, anchored at the latest
+          quarter and approaching the within-author velocity gain already reached by the 75th percentile of active
+          2023–24 authors. <em>Throttled at today's rate</em> caps future throughput at the reviewed commits per day of
+          the latest four weeks (or the latest quarter, if higher).
         </p>
         <p id="addresses" class="note">
           <a class="section-anchor" href="#addresses" aria-label="Link to this paragraph" title="Link to this paragraph">#</a>Addresses are matched as in the Feedback Index, only on evidence: a Gerrit owner and the git author

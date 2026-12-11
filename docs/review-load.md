@@ -48,6 +48,16 @@ The directory tables and per-reviewer R2 files stay on whole quarters.
    90th by default, or the median or 75th), shaded against all of
    Chromium's same percentile in that quarter (red: twice as long or more;
    green: half or less).
+6. **One-year load outlook**: two side-by-side charts on a shared scale of
+   reviewed commits per calendar day (from 2023Q1, including the current
+   quarter once it has at least four weeks of data). The left chart splits
+   each quarter's daily rate into veterans (two or more years since their
+   first commit on `main`) at their 2023–24 per-author pace, veterans'
+   higher velocity above that pace, and new authors in their first two
+   years. The right chart projects four quarters ahead under two conditions:
+   no review throttle (logistic S-curve approaching the 75th-percentile
+   within-author gain of active 2023–24 authors) versus throttled at today's
+   four-week review rate.
 
 Typing an address adds that reviewer: a line on each quarterly chart (commits they
 reviewed, lines they reviewed, their turn-to-answer time, the hours CLs
@@ -249,6 +259,48 @@ lines, 48% of them approved by two owners.
 
 Nothing here is per person: no file names an owner or says what one did.
 
+## One-year load outlook
+
+The bottom card (`#outlook`, `compute_outlook` in `cosh/review_load.py`) gives
+a quick picture of why reviewed commit volume has risen and where it is headed
+over the next four quarters, with as few words as possible:
+
+- **Population and partial quarter**: the same reviewed commits as above, per
+  calendar day, starting in `2023Q1` (`OUTLOOK_FROM`). Once the in-progress
+  quarter covers at least four weeks (`OUTLOOK_PARTIAL_DAYS = 28`), it is
+  included at its daily rate so far (marked `*`), using the trailing 91.25
+  days for active veteran headcount so a partial quarter doesn't undercount
+  active authors. The upper charts, directory tables and per-reviewer R2
+  files still cover whole quarters only.
+- **Why volume is growing (left chart)**: an author's tenure is measured from
+  their earliest non-bot commit anywhere in `commits.sqlite` (including
+  pre-2017 history). Commits by authors within two years (`OUTLOOK_TENURE_YRS
+  = 2`) count as *New authors (<2 yrs)*. Commits by *veterans* (two or more
+  years) are split into what that quarter's active veterans would land at the
+  2023–24 mean rate per active veteran (`0.201` reviewed commits/day/author)
+  and their excess above it (*Higher velocity per veteran*). The three stacked
+  layers sum to the quarter's total reviewed commits/day.
+- **Next four quarters (right chart)**:
+  - *No review throttle*: fits a logistic S-curve $B + U_{\max} / (1 +
+    e^{-k(t - t_0)})$ in logit space over post-2024 quarters, anchored at the
+    latest observed quarter (`t0`) with slope `k` clamped to `[0.25, 0.85]`
+    per quarter. The ceiling $B + U_{\max}$ comes from the 75th percentile of
+    within-author velocity multipliers among active 2023–24 authors ($\ge 8$
+    reviewed commits in 2023–24 and active in the latest quarter), clamped to
+    `[2.2, 4.0]` (`3.43×` on 2026-12-06, giving a ceiling of `981`/day, or
+    at least `1.65×` the current uplift above `B`).
+  - *Throttled at today's rate*: `min(unthrottled, throttle_rate)`, where
+    `throttle_rate` is the reviewed commits/day of the latest 28 days (or the
+    latest quarter's rate, if higher, so a year-end holiday dip never sets the
+    throttle below the quarter already achieved).
+
+Measured through 2026-12-06 (67 days of 2026Q4): reviewed commits averaged
+`286.0`/day in 2023–24 and reached `585.4`/day in 2026Q4 (`222.4`/day veteran
+baseline pace, `+226.4`/day higher velocity per veteran, and `136.6`/day from
+authors in their first two years, up from `34.6`/day in 2024Q4). Four quarters
+out (2027Q4), the unthrottled curve projects `952.4`/day (`3.3×` 2023–24),
+while throttling at today's four-week review rate plateaus at `627.2`/day.
+
 ## Data flow
 
 ```
@@ -287,7 +339,7 @@ R2 bucket (`docs/r2.md`; until 2026-11-14 they were committed next to
 
 | File | Holds |
 |---|---|
-| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything and the day of the OWNERS files |
+| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything and the day of the OWNERS files; `outlook`: reviewed commits/day since 2023Q1 split into veteran baseline, veteran velocity gain and `<2 yr` authors, plus four-quarter `unthrottled` and `throttled` projections |
 | `<name>.json` | one reviewer, in one file (version 2), fetched in one request: `years`, by year, `{"q": {quarter number: [commits reviewed, lines reviewed, attention weekday hours, CLs counted in them, asked-to-answer hours (summed; the reviewer's working hours since 2026-11-16), answers]}}`; `dirs`, by quarter (the table's four), their 3-level directories `[directory, lines]` (until 2026-11-15 also attention hours and CLs); `turns`, by quarter, `[median working hours, turns]`; and `rows`, by table row (`d:<dir>`, `o:<dir>` for its "Other", `o:` for what no listed directory covers), their turns over the four quarters `[50th, 75th, 90th percentile, turns]` |
 
 `<name>` is the address as typed, lower case, as the Feedback Index names its files
@@ -300,8 +352,8 @@ or ranks people.
 
 ## Against the goals (`docs/goals.md`)
 
-- **A clean, constructive page (goal 1).** Four charts and one table. The
-  page shows load and waits as aggregates; it lists and ranks nobody, and a
+- **A clean, constructive page (goal 1).** Six charts and two tables. The
+  page shows load, waits and the one-year outlook as aggregates; it lists and ranks nobody, and a
   wait is described as time a change waited, not as a reviewer's fault.
 - **Figures about an individual (goal 2).** A reviewer's figures appear
   only after their address is typed, and the page computes them from the
@@ -315,11 +367,11 @@ or ranks people.
   those CLs and any whose working windows moved (22 s for a week of CLs); `review-load` takes 140 s and
   2.0 GB (2026-12-11), about half of it reading 38 quarters' OWNERS files (one quarter's at a time)
   and the files of every commit with two or more approvers for the split among them. A new week
-  updates `all.json`'s rolling 104-week aggregate series; because per-reviewer files cover
-  only whole quarters, past quarterly figures don't move and no R2 reviewer file changes
-  until a quarter completes.
-- **Repository volume (goal 4).** `all.json` is 176 KB (65 KB gzipped) on 2026-12-11,
-  including the 104-week aggregate series (~17 KB raw, ~6 KB gzipped) and the OWNERS figures.
+  updates `all.json`'s rolling 104-week aggregate series and `outlook` (once the in-progress quarter
+  covers four weeks); because per-reviewer files cover only whole quarters, past quarterly figures
+  don't move and no R2 reviewer file changes until a quarter completes.
+- **Repository volume (goal 4).** `all.json` is 177 KB (66 KB gzipped) on 2026-12-11,
+  including the 104-week aggregate series, the OWNERS figures, and the one-year outlook.
   Per-reviewer files live in R2 (`review-load/people/v2/`, about 2.9 MB gzipped): a completed
   quarter rewrites only the files of reviewers active in it.
 - **Tokens (goal 5).** None: no model calls.

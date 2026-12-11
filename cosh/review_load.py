@@ -41,6 +41,7 @@ import argparse
 import bisect
 import functools
 import json
+import math
 import os
 import re
 import resource
@@ -49,7 +50,7 @@ import sqlite3
 import statistics
 import time
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from . import commits as C
 from . import data_span, owners, r2, review_timeline, store
@@ -66,6 +67,10 @@ WEEKS = 104                    # two years of whole weeks, for the weekly charts
 MIN_DIR_LINES = 5_000          # a directory is listed with this many reviewed lines in the table's quarters
 MECH_FILES, MECH_REP_FILES, MECH_REP = 100, 10, 0.8      # as commits.mechanical
 WEEK = 7 * 86400
+OUTLOOK_FROM = "2023Q1"        # four years of history for the drivers and one-year outlook
+OUTLOOK_TENURE_YRS = 2         # recent contributors: within two years of their first commit on main
+OUTLOOK_PARTIAL_DAYS = 28      # include the in-progress quarter once it covers at least four weeks
+OUTLOOK_PROJ_QUARTERS = 4      # project four quarters (one year) ahead
 
 
 def quarter(t):
@@ -314,6 +319,118 @@ def half_by(lines):
         need -= v
         n += 1
     return n
+
+
+def compute_outlook(gdb, end, last, ids, reviewed):
+    """Reviewed commits per day since OUTLOOK_FROM, split into veterans (2+ years since first commit
+    on main) at their pre-2025 per-author pace, veterans' excess velocity above that pace, and recent
+    contributors (<2 years); plus a four-quarter projection unthrottled vs throttled at today's rate.
+    Includes the in-progress quarter at its daily rate once it has OUTLOOK_PARTIAL_DAYS of data.
+    Returns None when fewer than four quarters exist."""
+    after_last = quarter_start(next_quarter(last))
+    has_partial = (end - after_last) >= OUTLOOK_PARTIAL_DAYS * 86400
+    obs_end = end if has_partial else after_last
+    obs_last = quarter(obs_end - 1)
+    start_q = max(FIRST_QUARTER, OUTLOOK_FROM) if FIRST_QUARTER <= obs_last else FIRST_QUARTER
+    obs_qs = quarters(start_q, obs_last)
+    if len(obs_qs) < 4:
+        return None
+    merged_rev = {cid: c for cid, c in reviewed.items() if (quarter_start(obs_qs[0]) - 92 * 86400) <= c["at"] < obs_end}
+    if has_partial:
+        for cid, c in load_commits(gdb, after_last, obs_end, ids)[1].items():
+            merged_rev.setdefault(cid, c)
+    all_rev = list(merged_rev.values())
+    first_c = {}
+    for em, mn in gdb.execute("SELECT author_email, min(landed_at) FROM commits WHERE is_bot = 0 GROUP BY author_email"):
+        if not is_bot_email(em):
+            p = ids.find(em)
+            if p not in first_c or mn < first_c[p]:
+                first_c[p] = mn
+    tenure_cut = OUTLOOK_TENURE_YRS * 365.25 * 86400
+    raw = []
+    for q in obs_qs:
+        qs_t = quarter_start(q)
+        qe_t = min(quarter_start(next_quarter(q)), obs_end)
+        days = (qe_t - qs_t) / 86400.0
+        q_cs = [c for c in all_rev if qs_t <= c["at"] < qe_t]
+        new_c = sum(1 for c in q_cs if c["at"] - first_c.get(c["author"], c["at"]) < tenure_cut)
+        vet_c = len(q_cs) - new_c
+        win_s = qe_t - 91.25 * 86400 if days < 85 else qs_t
+        vet_au = {c["author"] for c in all_rev
+                  if win_s <= c["at"] < qe_t and c["at"] - first_c.get(c["author"], c["at"]) >= tenure_cut}
+        raw.append((q, qs_t, qe_t, days, len(q_cs), vet_c, new_c, len(vet_au)))
+    pre_idx = [i for i, r in enumerate(raw) if r[0] < "2025Q1"] or list(range(len(raw) // 2))
+    vet_per_au = [(raw[i][5] / raw[i][3]) / max(1, raw[i][7]) for i in pre_idx if raw[i][7] > 0]
+    r0 = statistics.fmean(vet_per_au) if vet_per_au else 0.0
+    base_rate = statistics.fmean(raw[i][4] / raw[i][3] for i in pre_idx)
+    est_base, est_faster, new_rates, totals = [], [], [], []
+    for _, _, _, days, tot_c, _, new_c, n_vet in raw:
+        tot_r = r1(tot_c / days)
+        new_r = r1(new_c / days)
+        vet_r = round(max(0.0, tot_r - new_r), 1)
+        eb = r1(min(vet_r, n_vet * r0))
+        ef = r1(max(0.0, vet_r - eb))
+        est_base.append(eb)
+        est_faster.append(ef)
+        new_rates.append(new_r)
+        totals.append(tot_r)
+    # Within-author velocity multiplier (75th percentile of pre-rise authors active in the latest quarter)
+    # sets the diffusion ceiling, clamped to [2.2, 4.0] so sparse data cannot blow up.
+    ref_s, ref_e = raw[pre_idx[0]][1], raw[pre_idx[-1]][2]
+    last_s, last_e, last_d = raw[-1][1], raw[-1][2], raw[-1][3]
+    ref_d = max(1.0, (ref_e - ref_s) / 86400.0)
+    c_ref, c_now = defaultdict(int), defaultdict(int)
+    for c in all_rev:
+        if ref_s <= c["at"] < ref_e:
+            c_ref[c["author"]] += 1
+        if last_s <= c["at"] < last_e:
+            c_now[c["author"]] += 1
+    ratios = [((c_now[a] / last_d) / (cb / ref_d)) for a, cb in c_ref.items() if cb >= 8 and c_now.get(a)]
+    if len(ratios) < 4:
+        ratios = [((c_now[a] / last_d) / (cb / ref_d)) for a, cb in c_ref.items() if cb >= 2 and c_now.get(a)]
+    p75_mult = statistics.quantiles(ratios, n=4, method="inclusive")[2] if len(ratios) >= 4 else 3.0
+    ceil_mult = max(2.2, min(4.0, p75_mult))
+    curr_u = max(0.5, totals[-1] - base_rate)
+    u_max = max(base_rate * (ceil_mult - 1.0), curr_u * 1.65, 1.0)
+    post_start = pre_idx[-1] + 1 if pre_idx[-1] + 1 < len(raw) else len(raw) // 2
+    pts = [(i, math.log(u / (u_max - u)))
+           for i in range(post_start, len(totals))
+           if 0.02 * u_max < (u := totals[i] - base_rate) < 0.95 * u_max]
+    if len(pts) >= 2:
+        mt = statistics.fmean(t for t, _ in pts)
+        ml = statistics.fmean(lv for _, lv in pts)
+        den = sum((t - mt) ** 2 for t, _ in pts)
+        k = sum((t - mt) * (lv - ml) for t, lv in pts) / den if den > 0 else 0.55
+    else:
+        k = 0.55
+    k = max(0.25, min(0.85, k))
+    t_last = len(totals) - 1
+    u_anchor = min(0.95 * u_max, max(0.01 * u_max, totals[-1] - base_rate))
+    t0 = t_last - math.log(u_anchor / (u_max - u_anchor)) / k
+    r28 = sum(1 for c in all_rev if obs_end - 28 * 86400 <= c["at"] < obs_end) / 28.0
+    throttle_rate = r1(max(totals[-1], r28))
+    proj_qs = []
+    q_cur = obs_last
+    for _ in range(OUTLOOK_PROJ_QUARTERS):
+        q_cur = next_quarter(q_cur)
+        proj_qs.append(q_cur)
+    unthrottled = [r1(base_rate + u_max / (1.0 + math.exp(-k * (t_last + j - t0))))
+                   for j in range(1, OUTLOOK_PROJ_QUARTERS + 1)]
+    throttled = [r1(min(u, throttle_rate)) for u in unthrottled]
+    return dict(
+        quarters=obs_qs,
+        partial_through=datetime.fromtimestamp(obs_end - 1, timezone.utc).strftime("%Y-%m-%d") if has_partial else None,
+        est_base=est_base,
+        est_faster=est_faster,
+        new_authors=new_rates,
+        total=totals,
+        proj_quarters=proj_qs,
+        unthrottled=unthrottled,
+        throttled=throttled,
+        throttle_rate=throttle_rate,
+        base_rate=r1(base_rate),
+        ceiling_mult=round(ceil_mult, 2),
+    )
 
 
 def owner_figures(commits, files, reads, own, ids, since):
@@ -588,9 +705,12 @@ def compute(gdb, ddb, tdb, owners_at=None):
         reply=spread(w_reply_h, w_att),
         turns=spread(w_turn_h, w_att),
     )
+    outlook = compute_outlook(gdb, end, last, ids, reviewed)
+    span_end = (date.fromisoformat(outlook["partial_through"]) + data_span.DAY
+                if (outlook and outlook["partial_through"]) else max(q_end, w_end))
     data = dict(
-        # cosh.data_span: Gerrit's first week to the end of the newest whole quarter or week published
-        data_span=data_span.of_data(end=max(q_end, w_end), ddb=ddb, cdb=gdb),
+        # cosh.data_span: Gerrit's first week to the end of the newest quarter, week or outlook window published
+        data_span=data_span.of_data(end=span_end, ddb=ddb, cdb=gdb),
         quarters=qs, attention_from=ATTENTION_FROM, min_dir_lines=MIN_DIR_LINES,
         commits=n_commits, human=n_human,
         reviewed=rev_commits, reviewed_lines=rev_lines, reviewers=[len(s) for s in people_q],
@@ -615,6 +735,7 @@ def compute(gdb, ddb, tdb, owners_at=None):
         others=[[d, *row(f"o:{d}")] for d in sorted(parents)],
         # The OWNERS figures of everything, and the day of the OWNERS files read.
         owners=dict(at=datetime.fromtimestamp(own_at, timezone.utc).strftime("%Y-%m-%d"), all=own[""]) if own else None,
+        outlook=outlook,
     )
     people = {}
     for p, byq in per.items():
@@ -648,8 +769,8 @@ def write(out, data, people, person_dirs, people_out=None, aliases=None, person_
     """Writes all.json to out and (when `write_people`) the per-reviewer files,
     gzipped, to people_out, with a {"see": name} file for each other address of a
     reviewer (`aliases`: address -> identity), removing the ones no longer
-    written. Unchanged files keep
-    their bytes, so the R2 sync uploads only what changed."""
+    written. Unchanged files keep their bytes, so the R2 sync uploads only what
+    changed."""
     os.makedirs(out, exist_ok=True)
     for name in os.listdir(out):       # per-reviewer folders from before they moved to R2
         if re.fullmatch(r"\d{4}|dirs", name):
