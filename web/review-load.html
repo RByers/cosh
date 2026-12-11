@@ -42,6 +42,11 @@
     <main>
       <template data-msg="legend-you">You</template>
       <template data-msg="axis-quarter">quarter</template>
+      <template data-msg="axis-week">week</template>
+      <template data-msg="unit-quarter">quarter</template>
+      <template data-msg="unit-week">week</template>
+      <template data-msg="week-of">the week of <slot name="day"></slot></template>
+      <template data-msg="growth-tip"> (<slot name="prev"></slot> on the <slot name="unit"></slot> before<span data-if="hasYoy">, <slot name="yoy"></slot> on a year before</span>)</template>
 
       <section id="you" class="card" aria-labelledby="you-title">
         <a class="card-anchor" href="#you" aria-label="Link to this section" title="Link to this section">#</a>
@@ -63,24 +68,33 @@
         <template data-msg="find-error">Couldn't load the data: <slot name="error"></slot></template>
         <template data-msg="find-done">Showing your reviews in <slot name="n"></slot> quarters, from
           <slot name="from"></slot> to <slot name="to"></slot>: <slot name="commits"></slot> commits and
-          <slot name="lines"></slot> lines reviewed. Your figures are the red lines and the Yours columns.</template>
+          <slot name="lines"></slot> lines reviewed. <span data-if="!weekly">Your figures are the red lines and the Yours columns.</span><span data-if="weekly">Your figures are in the directory table's Yours columns (switch to Quarters to add them to the charts).</span></template>
       </section>
+
+      <div class="filters" id="rl-filters" hidden>
+        <fieldset id="rl-period" class="segmented">
+          <legend>Timeframe <span class="legend-note">(for the charts; the directory tables show four quarters)</span></legend>
+          <label><input type="radio" name="rl-period" value="quarter" checked />Quarters</label>
+          <label><input type="radio" name="rl-period" value="week" />Weeks (past 2 years)</label>
+        </fieldset>
+      </div>
 
       <section id="volume" class="card" aria-labelledby="volume-title">
         <a class="card-anchor" href="#volume" aria-label="Link to this section" title="Link to this section">#</a>
         <h2 id="volume-title">How much there is to review</h2>
-        <h3>Commits landed per quarter</h3>
+        <h3 id="rl-commits-title">Commits landed per quarter</h3>
+        <template data-msg="commits-title">Commits landed per <slot name="unit"></slot></template>
         <ul id="rl-commits-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
         <div class="chart rf-half-chart">
-          <canvas id="rl-commits" role="img" aria-label="Commits landed on Chromium's main branch per quarter: all commits, and all excluding bots."></canvas>
+          <canvas id="rl-commits" role="img" aria-label="Commits landed on Chromium's main branch: all commits, and all excluding bots."></canvas>
         </div>
         <p id="rl-commits-note" class="note"></p>
         <template data-msg="commits-note">
           Every commit on Chromium's main branch from <slot name="from"></slot> to <slot name="to"></slot>, by
-          the quarter it landed, and the same excluding bots (rolls of dependencies and other automated
+          the <slot name="unit"></slot> it landed, and the same excluding bots (rolls of dependencies and other automated
           commits). In <slot name="last"></slot>, <slot name="n"></slot> commits landed,
-          <slot name="human"></slot> of them excluding bots: <slot name="change"></slot> than in the same
-          quarter a year before.<span data-if="you"> Your line is the commits you reviewed, on the right-hand
+          <slot name="human"></slot> of them excluding bots<span data-if="change">: <slot name="change"></slot> than in the same
+          <slot name="unit"></slot> a year before</span>.<span data-if="you"> Your line is the commits you reviewed, on the right-hand
           axis.</span>
         </template>
         <template data-msg="legend-commits">All commits</template>
@@ -94,19 +108,19 @@
         <h3>Lines reviewed per reviewer</h3>
         <ul id="rl-lines-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
         <div class="chart rf-half-chart">
-          <canvas id="rl-lines" role="img" aria-label="Median lines reviewed per reviewer in each quarter, with the middle half and the 10th to 90th percentile shaded."></canvas>
+          <canvas id="rl-lines" role="img" aria-label="Median lines reviewed per reviewer, with the middle half and the 10th to 90th percentile shaded."></canvas>
         </div>
         <p id="rl-lines-note" class="note"></p>
         <template data-msg="lines-note">
-          The changed lines each reviewer reviewed in a quarter, over the people who reviewed anything in it:
+          The changed lines each reviewer reviewed in a <slot name="unit"></slot>, over the people who reviewed anything in it:
           for every commit not made by a bot, each file's added and removed lines count once for each reviewer
           in its Reviewed-by footers who read that file. Reverts, large-scale changes and other large mechanical commits are left out. In
           <slot name="last"></slot>, across <slot name="reviewers"></slot> reviewers, the median reviewer
-          reviewed <slot name="median"></slot> lines (<slot name="qoq"></slot> on the quarter before and
-          <slot name="yoy"></slot> on a year before), the middle half <slot name="p25"></slot> to
+          reviewed <slot name="median"></slot> lines (<slot name="qoq"></slot> on the <slot name="unit"></slot> before<span data-if="hasYoy"> and
+          <slot name="yoy"></slot> on a year before</span>), the middle half <slot name="p25"></slot> to
           <slot name="p75"></slot> and four in five <slot name="p10"></slot> to <slot name="p90"></slot>. The
-          mean was <slot name="mean"></slot> (<slot name="meanYoy"></slot> on a year before), pulled up by the
-          few who review the most. Hover over a quarter for the median's change. Nothing records who read which
+          mean was <slot name="mean"></slot><span data-if="hasYoy"> (<slot name="meanYoy"></slot> on a year before)</span>, pulled up by the
+          few who review the most. Hover over a <slot name="unit"></slot> for the median's change. Nothing records who read which
           files of a change with several reviewers, so this is an estimate: a file goes to the first of its
           owners among them to approve, to anyone who commented in its directory, and to reviewers who own none
           of the change's files (see “How this is measured”). Counted so, each changed line was read by
@@ -125,18 +139,18 @@
           are most active in Gerrit, Monday to Friday in their own timezone, fitted once a quarter (as on
           <a href="review-timezones.html">Review Timezones</a>). A change sent at the end of the reviewer's day
           and answered first thing the next waited no time at all for them, wherever the author is. They are
-          elapsed time in those hours, not time spent reviewing. Both charts
-          start in <span id="rl-att-from-2"></span>, the first whole quarter with Gerrit's attention set.
+          elapsed time in those hours, not time spent reviewing.<span id="rl-att-sentence"> Both charts
+          start in <span id="rl-att-from-2"></span>, the first whole quarter with Gerrit's attention set.</span>
         </p>
         <h3>Reviewer's turn to first answer</h3>
         <ul id="rl-reply-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
         <div class="chart rf-half-chart">
-          <canvas id="rl-reply" role="img" aria-label="Median working hours from a reviewer entering a change's attention set to their first answer per quarter, with the middle half and the 10th to 90th percentile shaded."></canvas>
+          <canvas id="rl-reply" role="img" aria-label="Median working hours from a reviewer entering a change's attention set to their first answer, with the middle half and the 10th to 90th percentile shaded."></canvas>
         </div>
         <p id="rl-reply-note" class="note"></p>
         <template data-msg="reply-note">
           From a reviewer entering a change's attention set (their turn) to their own first Code-Review vote or
-          comment, over the changes landed in the quarter. In <slot name="last"></slot>, over
+          comment, over the changes landed in the <slot name="unit"></slot>. In <slot name="last"></slot>, over
           <slot name="n"></slot> first answers, the median was <slot name="median"></slot>, the middle half
           <slot name="p25"></slot> to <slot name="p75"></slot> and four in five <slot name="p10"></slot> to
           <slot name="p90"></slot>; the mean was <slot name="mean"></slot>, pulled up by the few that wait for
@@ -149,7 +163,7 @@
         <h3>Reviewer response time</h3>
         <ul id="rl-turns-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
         <div class="chart rf-half-chart">
-          <canvas id="rl-turns" role="img" aria-label="Median working hours of a reviewer's turn in a change's attention set per quarter, with the middle half and the 10th to 90th percentile shaded."></canvas>
+          <canvas id="rl-turns" role="img" aria-label="Median working hours of a reviewer's turn in a change's attention set, with the middle half and the 10th to 90th percentile shaded."></canvas>
         </div>
         <p id="rl-turns-note" class="note"></p>
         <template data-msg="turns-note">
@@ -158,7 +172,7 @@
           answering with a vote or a comment (about five in six turns), sometimes because the owner or someone
           else took them out. A change that goes back and forth has several turns. Turns still open when the
           change closed are left out: it didn't wait on them. In <slot name="last"></slot>, over
-          <slot name="n"></slot> turns on changes landed in the quarter, the median turn lasted
+          <slot name="n"></slot> turns on changes landed in the <slot name="unit"></slot>, the median turn lasted
           <slot name="median"></slot>, the middle half <slot name="p25"></slot> to <slot name="p75"></slot> and
           four in five <slot name="p10"></slot> to <slot name="p90"></slot>; the mean was
           <slot name="mean"></slot>, pulled up by the few turns that last for weeks. Changes with no comments at
@@ -269,7 +283,7 @@
         <p id="commits" class="note">
           <a class="section-anchor" href="#commits" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Commits</strong> are the first-parent history of Chromium's main branch from July 2017, when
           Chromium's code review moved to Gerrit and commits began to carry Reviewed-by footers. Only whole
-          quarters are shown, so the page changes when a quarter completes.
+          quarters (or, under Weeks, the last two years of whole weeks) are shown.
         </p>
         <p id="lines-reviewed" class="note">
           <a class="section-anchor" href="#lines-reviewed" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Lines reviewed</strong> come from git alone: a commit's added plus removed lines (a renamed
@@ -310,7 +324,7 @@
         </template>
         <ul id="rl-split-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
         <div class="chart rf-half-chart">
-          <canvas id="rl-split" role="img" aria-label="Reviewers per changed line per quarter, had every reviewer read every file and as estimated, and reviewers per commit."></canvas>
+          <canvas id="rl-split" role="img" aria-label="Reviewers per changed line, had every reviewer read every file and as estimated, and reviewers per commit."></canvas>
         </div>
         <template data-msg="legend-split-all">Reviewers per line, had every reviewer read every file</template>
         <template data-msg="legend-split-line">Reviewers who read each line (estimate)</template>

@@ -217,7 +217,7 @@ function baseOptions(theme: Theme) {
 /** X axis for a weekly series: categories stay ISO weeks (tooltips name the
  * week), but ticks sit on month starts, labelled "Nov 2025", "Dec", …, and are
  * thinned to fit the axis width. */
-function weekAxis(theme: Theme, weeks: string[], offset = false) {
+export function weekAxis(theme: Theme, weeks: string[], offset = false) {
   return {
     offset,
     grid: { display: false },

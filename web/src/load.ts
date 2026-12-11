@@ -30,26 +30,35 @@ export interface Spread {
  * reviewed by an owner of the file, lines of changes by people not yet committers, those two owners approved]. */
 export type OwnFigures = [number, number, number, number, number, number, number];
 
-export interface All {
+export interface Series {
+  commits: number[];
+  human: number[];
+  reviewed: number[];
+  reviewed_lines: number[];
+  reviewers: number[];
+  /** Reviewed commits per period: their lines counted once, their reviewers summed, and those with two or more. */
+  reviewers_per_commit: { lines: number[]; reviews: number[]; multi: number[]; every: number[] };
+  /** Lines reviewed per reviewer, over the people who reviewed anything in the period. */
+  reviewer_lines: Spread;
+  /** A reviewer's wait: entering the attention set to their first answer, in the reviewer's working hours. */
+  reply: Spread;
+  /** Reviewers' turns that ended before their change closed. */
+  turns: Spread;
+}
+
+export interface Weekly extends Series {
+  weeks: string[];
+}
+
+export interface All extends Series {
   /** The dates the data covers (cosh.data_span). */
   data_span?: DataSpan;
   quarters: string[];
   /** The first quarter with attention-set figures. */
   attention_from: string;
   min_dir_lines: number;
-  commits: number[];
-  human: number[];
-  reviewed: number[];
-  reviewed_lines: number[];
-  reviewers: number[];
-  /** Reviewed commits per quarter: their lines counted once, their reviewers summed, and those with two or more. */
-  reviewers_per_commit: { lines: number[]; reviews: number[]; multi: number[]; every: number[] };
-  /** Lines reviewed per reviewer, over the people who reviewed anything in the quarter. */
-  reviewer_lines: Spread;
-  /** A reviewer's wait: entering the attention set to their first answer, in the reviewer's working hours. */
-  reply: Spread;
-  /** Reviewers' turns that ended before their change closed. */
-  turns: Spread;
+  /** The last two years of whole weeks, for the weekly timeframe option. */
+  weekly?: Weekly;
   /** The table's quarters, oldest first: the one before its first, then its four. */
   table_quarters: string[];
   dirs: DirEntry[];
@@ -57,6 +66,9 @@ export interface All {
   /** Everything's OWNERS figures and the day of the OWNERS files read; null when they weren't. */
   owners?: { at: string; all: OwnFigures } | null;
 }
+
+export const PERIODS = ['quarter', 'week'] as const;
+export type Period = (typeof PERIODS)[number];
 
 /** A reviewer's quarter: [commits reviewed, lines reviewed, weekday hours in the attention set, changes in it,
  * the reviewer's working hours from asked to first answer (summed), answers]. */
@@ -95,6 +107,18 @@ export interface Person {
 /** "2026Q3" as "Q3 2026". */
 export const quarterLabel = (q: string) => `Q${q.slice(5)} ${q.slice(0, 4)}`;
 
+/** UTC midnight (ms) opening quarter "2026Q3". */
+export const quarterStartMs = (q: string) => Date.UTC(Number(q.slice(0, 4)), (Number(q.slice(5)) - 1) * 3, 1);
+
+/** Parses `#period=week` / `#period=quarter` from `location.hash`; null for a bare section anchor (`#dirs`). */
+export function readPeriodHash(hash: string): Period | null {
+  const raw = hash.replace(/^#/, '');
+  if (!raw) return 'quarter';
+  if (!raw.includes('=')) return null;
+  const p = new URLSearchParams(raw).get('period');
+  return p === 'week' || p === 'weeks' ? 'week' : 'quarter';
+}
+
 /** The years `quarters` span, oldest first. */
 export const yearsOf = (quarters: string[]) => [...new Set(quarters.map((q) => q.slice(0, 4)))];
 
@@ -121,16 +145,16 @@ export function buildPerson(all: Pick<All, 'quarters' | 'table_quarters'>, years
 export const ratio = (a: number | null | undefined, b: number | null | undefined) =>
   (a !== null && a !== undefined && b ? a / b : null);
 
-/** Mean lines reviewed per reviewer, per quarter. */
-export const meanLines = (all: Pick<All, 'reviewed_lines' | 'reviewers'>) =>
+/** Mean lines reviewed per reviewer, per period. */
+export const meanLines = (all: Pick<Series, 'reviewed_lines' | 'reviewers'>) =>
   all.reviewed_lines.map((v, i) => ratio(v, all.reviewers[i]));
 
 
-/** Reviewers per reviewed commit, per quarter: the mean per commit; per line, how many reviewers read
+/** Reviewers per reviewed commit, per period: the mean per commit; per line, how many reviewers read
  * each changed line (`reviewed_lines` over the commits' lines: those who read its file, by the split of a
  * change's files among its reviewers) and, at most, how many would have had every reviewer read every
  * file (each commit weighted by its lines); and the share of commits with two or more. */
-export function reviewersPerCommit(all: Pick<All, 'reviewed' | 'reviewed_lines' | 'reviewers_per_commit'>) {
+export function reviewersPerCommit(all: Pick<Series, 'reviewed' | 'reviewed_lines' | 'reviewers_per_commit'>) {
   const r = all.reviewers_per_commit;
   return { perCommit: r.reviews.map((v, i) => ratio(v, all.reviewed[i])),
     perLine: all.reviewed_lines.map((v, i) => ratio(v, r.lines[i])),

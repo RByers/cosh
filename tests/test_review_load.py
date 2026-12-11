@@ -31,6 +31,11 @@ class QuartersTest(unittest.TestCase):
         # Only whole quarters: data ending in November shows through Q3; ending on 1 January, through Q4.
         self.assertEqual(L.last_whole_quarter(ts("2026-11-02 00:00")), "2026Q3")
         self.assertEqual(L.last_whole_quarter(ts("2027-01-01 00:00")), "2026Q4")
+        self.assertEqual(L.week_floor(ts("2026-10-07 15:30")), ts("2026-10-05 00:00"))
+        self.assertEqual(L.week_floor(ts("2026-10-05 00:00")), ts("2026-10-05 00:00"))
+        self.assertEqual(L.week_ceil(ts("2026-10-05 00:00")), ts("2026-10-05 00:00"))
+        self.assertEqual(L.week_ceil(ts("2026-10-05 00:01")), ts("2026-10-12 00:00"))
+        self.assertEqual(L.iso_week(ts("2026-10-05 00:00")), "2026-W41")
         self.assertEqual(L.dir_levels("a/b/c/"), ["a/", "a/b/", "a/b/c/"])
         self.assertEqual(L.dir_levels("(root)/"), ["(root)/"])
 
@@ -151,6 +156,39 @@ class ComputeTest(unittest.TestCase):
                                                 "o:a/b/": [*pc, 0.5]}}})
         self.assertEqual(L.table_rows("q/r/s/", {"a/"}, set()), ("o:",))
         self.assertEqual(L.weighted_pcts([(1, 1), (2, 1), (3, 1), (9, 0)]), [2, 3, 3])
+        # Weekly series: whole weeks inside the range (2026-W15 .. 2026-W40; commit 8 is in incomplete W41).
+        w = data["weekly"]
+        self.assertEqual((w["weeks"][0], w["weeks"][-1], len(w["weeks"])), ("2026-W15", "2026-W40", 26))
+        i19, i32 = w["weeks"].index("2026-W19"), w["weeks"].index("2026-W32")
+        self.assertEqual((w["commits"][i19], w["commits"][i32], sum(w["commits"])), (1, 6, 7))
+        self.assertEqual((w["human"][i19], w["human"][i32], sum(w["human"])), (1, 5, 6))
+        self.assertEqual((w["reviewed"][i19], w["reviewed"][i32]), (1, 1))
+        self.assertEqual((w["reviewed_lines"][i19], w["reviewed_lines"][i32]), (40, 160))
+        self.assertEqual((w["reviewer_lines"]["p50"][i19], w["reviewer_lines"]["p50"][i32]), (40, 80))
+        # W19 is before ATTENTION_FROM (2026Q3); W32 has the reply (8 h) and turns (median 12 h).
+        self.assertIsNone(w["reply"]["p50"][i19])
+        self.assertEqual((w["reply"]["p50"][i32], w["turns"]["p50"][i32]), (8.0, 12.0))
+
+    def test_weekly_includes_finished_weeks_after_last_quarter_without_touching_people(self):
+        before, p0, d0, a0, r0 = L.compute(self.gdb, self.ddb, self.tdb)
+        # Advance main into W42 so W41 (commit 8, 2026-10-05, in unfinished Q4) is a complete week,
+        # and cap WEEKS to 4 so only the newest four whole weeks are kept.
+        self.gdb.execute("INSERT INTO commit_files VALUES (8, 1, 25, 0)")
+        self.gdb.execute("INSERT INTO commits VALUES (12,'sha12','author@chromium.org','n',?,?,112,0,NULL,NULL,0,0,0,1,0,0,0)",
+                         (ts("2026-10-13 12:00"),) * 2)
+        old_w = L.WEEKS
+        L.WEEKS = 4
+        try:
+            after, p1, d1, a1, r1 = L.compute(self.gdb, self.ddb, self.tdb)
+        finally:
+            L.WEEKS = old_w
+        self.assertEqual(after["quarters"], before["quarters"])
+        self.assertEqual(after["commits"], before["commits"])
+        self.assertEqual((p1, d1, a1, r1), (p0, d0, a0, r0))
+        self.assertEqual(after["weekly"]["weeks"], ["2026-W38", "2026-W39", "2026-W40", "2026-W41"])
+        self.assertEqual(after["weekly"]["commits"], [0, 0, 0, 1])
+        self.assertEqual(after["weekly"]["reviewed_lines"], [0, 0, 0, 25])
+        self.assertEqual(after["data_span"]["last"], "2026-10-11")
 
     def test_owners(self):
         from cosh.owners import Owners
@@ -236,6 +274,9 @@ class ComputeTest(unittest.TestCase):
             before = open(os.path.join(pout, f"{k}.json.gz"), "rb").read()
             L.write(out, data, people, pdirs, pout, aliases, prows)
             self.assertEqual(open(os.path.join(pout, f"{k}.json.gz"), "rb").read(), before)
+            # write_people=False (--no-people) writes all.json without touching or pruning people_out.
+            self.assertEqual(L.write(out, data, {}, {}, pout, write_people=False), 0)
+            self.assertEqual(sorted(os.listdir(pout)), [f"{k}.json.gz", "rev@google.com.json.gz", "two@x.org.json.gz"])
 
 
 

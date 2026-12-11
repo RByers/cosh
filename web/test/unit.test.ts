@@ -1817,6 +1817,9 @@ test('dataflow: the routed drawing of each page has no crossings (bar known ones
 test('review load: quarter figures, a reviewer\'s files and the directory tree', async () => {
   const L = await import('../src/load.ts');
   assert.equal(L.quarterLabel('2026Q3'), 'Q3 2026');
+  assert.equal(L.quarterStartMs('2025Q4'), Date.UTC(2025, 9, 1));
+  assert.deepEqual(['', '#period=week', '#period=weeks', '#period=quarter', '#dirs'].map(L.readPeriodHash),
+    ['quarter', 'week', 'week', 'quarter', null]);
   assert.deepEqual(L.yearsOf(['2025Q4', '2026Q1', '2026Q2']), ['2025', '2026']);
   assert.deepEqual(L.meanLines({ reviewed_lines: [100, 0], reviewers: [4, 0] }), [25, null]);
   assert.deepEqual(L.reviewersPerCommit({ reviewed: [4, 0], reviewed_lines: [240, 0],

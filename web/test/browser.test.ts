@@ -4084,6 +4084,19 @@ const loadAll = {
     p90: [null, 40, 38, 42, 45], mean: [null, 16, 15, 17, 18], n: [0, 60, 70, 70, 90] },
   turns: { p10: [null, 1, 1, 1, 1], p25: [null, 2, 2, 2, 3], p50: [null, 4, 4, 5, 6], p75: [null, 10, 11, 12, 14],
     p90: [null, 30, 32, 34, 40], mean: [null, 12, 13, 14, 16], n: [0, 80, 85, 90, 100] },
+  weekly: {
+    weeks: ['2025-W39', '2026-W37', '2026-W38', '2026-W39'],
+    commits: [10, 12, 15, 20], human: [8, 10, 12, 16], reviewed: [7, 8, 10, 14],
+    reviewed_lines: [700, 800, 1000, 1500], reviewers: [4, 5, 5, 6],
+    reviewers_per_commit: { lines: [500, 600, 750, 1000], reviews: [10, 11, 14, 21], multi: [2, 3, 4, 7],
+      every: [800, 950, 1200, 1800] },
+    reviewer_lines: { p10: [20, 20, 30, 40], p25: [50, 60, 80, 100], p50: [120, 150, 160, 200],
+      p75: [250, 300, 350, 450], p90: [400, 450, 500, 700], mean: [175, 160, 200, 250], n: [4, 5, 5, 6] },
+    reply: { p10: [null, 0.2, 0.2, 0.3], p25: [null, 0.8, 1, 1.2], p50: [null, 2, 2.5, 3],
+      p75: [null, 8, 9, 10], p90: [null, 20, 22, 25], mean: [null, 7, 8, 9], n: [0, 10, 12, 15] },
+    turns: { p10: [null, 0.5, 0.5, 1], p25: [null, 1.5, 1.5, 2], p50: [null, 3, 3.5, 4],
+      p75: [null, 7, 8, 9], p90: [null, 18, 20, 24], mean: [null, 6, 7, 8], n: [0, 14, 16, 20] },
+  },
   table_quarters: ['2025Q3', '2025Q4', '2026Q1', '2026Q2', '2026Q3'],
   dirs: [['a/', [1000, 1100, 1200, 1300, 2600], [[5, 12, 40], [5, 12, 40], [6, 13, 42], [12, 30, 90]], [20, 20, 20, 20],
     [7, 15, 50], [8, 2, 5, 4, 4650, 2000, 1500]],
@@ -4095,7 +4108,7 @@ const loadAll = {
   owners: { at: '2026-09-30', all: [10, 3, 12, 6, 6400, 2400, 1600] },
 };
 
-async function loadPage(): Promise<{ page: Page; errors: string[]; requests: string[] }> {
+async function loadPage(hash = ''): Promise<{ page: Page; errors: string[]; requests: string[] }> {
   const { personFile } = await import('../src/feedback.ts');
   const k = personFile('rev@chromium.org');
   const page = await browser.newPage();
@@ -4118,7 +4131,7 @@ async function loadPage(): Promise<{ page: Page; errors: string[]; requests: str
       turns: { '2026Q2': [7, 6], '2026Q3': [9, 8] }, rows: { 'd:a/': [8, 20, 70, 6], 'o:': [3, 4, 5, 2] } });
     else void r.respond({ status: 404, body: 'not found' });
   });
-  await page.goto(baseUrl + 'review-load.html', { waitUntil: 'load' });
+  await page.goto(baseUrl + 'review-load.html' + hash, { waitUntil: 'load' });
   await page.waitForSelector('body[data-ready]');
   return { page, errors, requests };
 }
@@ -4235,6 +4248,51 @@ test('review load: an address adds that reviewer to the charts and the table, wi
   // Their directories first; one that isn't listed counts in "Other"; their 90th percentile there,
   // left out under 5 turns.
   assert.deepEqual((await loadRows(page)).map((r) => [r[0], r[10], r[11]]), [['a/', '2K', '70'], ['z/', '', ''], ['Other', '1K', '']]);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('review load: weekly timeframe switches every time-series chart, syncs #period=week, and keeps You quarterly', async () => {
+  const { page, errors } = await loadPage('#period=week');
+  assert.equal(await page.$eval('#rl-period input[value="week"]', (i) => (i as HTMLInputElement).checked), true);
+  assert.equal(await page.$eval('#rl-commits-title', (e) => e.textContent), 'Commits landed per week');
+  const charts = await page.evaluate(() => Object.fromEntries(Object.entries(window.__rl!.charts).map(([k, c]) =>
+    [k, { labels: c.data.labels, n: c.data.datasets.length }])));
+  assert.equal(charts.commits.labels!.length, 4);
+  // 2025-W39 is before attention_from (2025Q4), so the wait charts start at 2026-W37.
+  assert.equal(charts.reply.labels!.length, 3);
+  assert.equal(charts.turns.labels!.length, 3);
+  const norm = (sel: string) => page.$eval(sel, (e) => e.textContent!.replace(/\s+/g, ' '));
+  assert.match(await norm('#rl-commits-note'), /In the week of 21 Sept? 2026, 20 commits landed, 16 of them excluding bots/);
+  assert.match(await norm('#rl-lines-note'), /across 6 reviewers, the median reviewer reviewed 200 lines \(\+25% on the week before\)/);
+  // No ISO week label appears anywhere in text, hover titles, aria-labels or chart labels.
+  const shown = await page.evaluate(() => {
+    const parts = [document.body.innerText, ...Object.values(window.__rl!.charts).flatMap((c) => (c.data.labels ?? []).map(String))];
+    for (const e of document.body.querySelectorAll('[title], [aria-label]')) {
+      parts.push(e.getAttribute('title') ?? '', e.getAttribute('aria-label') ?? '');
+    }
+    return parts.join('\n');
+  });
+  assert.doesNotMatch(shown, /\b\d{4}-W\d{2}\b/);
+  assert.doesNotMatch(shown, /ISO week/i);
+
+  // Looking up a reviewer in weekly mode keeps #period=week (no email in the URL), populates Yours
+  // in the four-quarter directory table, and leaves the You line for the quarterly charts.
+  await page.type('#rl-email', 'rev@google.com');
+  await page.click('#rl-find button');
+  await page.waitForFunction(() => !/Looking/.test(document.querySelector('#rl-find-note')!.textContent ?? ''));
+  assert.equal(new URL(page.url()).hash, '#period=week');
+  assert.match(await norm('#rl-find-note'), /switch to Quarters to add them to the charts/);
+  assert.equal(await page.evaluate(() => window.__rl!.charts.commits.data.datasets.length), 2);
+  assert.deepEqual((await loadRows(page)).map((r) => [r[0], r[10], r[11]]), [['a/', '2K', '70'], ['z/', '', ''], ['Other', '1K', '']]);
+
+  // Switching back to Quarters clears the hash and draws the reviewer's red line on the charts.
+  await page.click('#rl-period input[value="quarter"]');
+  assert.equal(new URL(page.url()).hash, '');
+  assert.equal(await page.$eval('#rl-commits-title', (e) => e.textContent), 'Commits landed per quarter');
+  assert.equal(await page.evaluate(() => window.__rl!.charts.commits.data.datasets.length), 3);
+  await page.click('#rl-period input[value="week"]');
+  assert.equal(new URL(page.url()).hash, '#period=week');
   assert.deepEqual(errors, []);
   await page.close();
 });

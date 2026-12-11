@@ -4,9 +4,10 @@
 // is in a bucket that can't be listed) to add their figures. The
 // address is never put in the URL.
 import { Chart, Filler, type ChartDataset } from 'chart.js';
-import { readTheme, withAlpha, type Theme } from './charts.ts';
+import { readTheme, weekAxis, withAlpha, type Theme } from './charts.ts';
+import { weekMonday, weekSunday, weekTitle } from './data.ts';
 import { isPersonFile, looksLikeEmail, personFile } from './feedback.ts';
-import { fmtInt, fmtNum } from './format.ts';
+import { fmtDay, fmtInt, fmtNum } from './format.ts';
 import {
   buildPerson,
   change,
@@ -15,6 +16,9 @@ import {
   logShade,
   meanLines,
   overallPct,
+  PERIODS,
+  quarterStartMs,
+  readPeriodHash,
   reviewersPerCommit,
   ownRow,
   PCT_KEYS,
@@ -28,7 +32,9 @@ import {
   type All,
   type DirRow,
   type PctKey,
+  type Period,
   type Person,
+  type Series,
   type Spread,
   type PersonDir,
   type PersonFile,
@@ -41,7 +47,7 @@ import { initAnchors } from './anchors.ts';
 
 declare global {
   interface Window {
-    __rl?: { all: All | null; person: Person | null; charts: Record<string, Chart> };
+    __rl?: { all: All | null; person: Person | null; period: Period; charts: Record<string, Chart> };
   }
 }
 
@@ -57,13 +63,14 @@ const MIN_NEW_LINES = 1000;
 const state = {
   all: null as All | null,
   person: null as Person | null,
+  period: (readPeriodHash(location.hash) ?? 'quarter') as Period,
   expanded: new Set<string>(),
   ownersExpanded: new Set<string>(),
   /** The table's percentile. */
   pct: 'p90' as PctKey,
 };
 const charts: Record<string, Chart> = {};
-window.__rl = { all: null, person: null, charts };
+window.__rl = { all: null, person: null, period: state.period, charts };
 
 const put = (target: Element, key: string, vars: Vars = {}) => target.replaceChildren(fragment(key, vars));
 
@@ -121,31 +128,94 @@ const line = (label: string, data: (number | null)[], color: string, more: objec
 const youLine = (t: Theme, data: (number | null)[], more: object = {}): Line =>
   line(msg('legend-you'), data, youColor(t), { borderWidth: 3, pointRadius: 2.5, spanGaps: true, order: 0, ...more });
 
-/** A chart over the quarters from index `from`; `format` writes a tooltip line's value, `extra`
- * adds to it (given the index into all the quarters). */
-function draw(name: string, datasets: Line[], t: Theme,
-  scales: Record<string, object>, format: (v: number, dataset: number) => string,
+interface View {
+  weekly: boolean;
+  s: Series;
+  labels: string[];
+  weeks: string[] | null;
+  unit: string;
+  yoyStep: number;
+  from: string;
+  to: string;
+  first: string;
+  last: string;
+  i: number;
+  attFrom: number;
+  /** The looked-up reviewer's overlay stays quarterly for now. */
+  you: Person | null;
+}
+
+const hasWeekly = (all: All | null): boolean => Boolean(all?.weekly && all.weekly.weeks.length > 0);
+
+function activeView(all: All): View {
+  if (state.period === 'week' && hasWeekly(all)) {
+    const w = all.weekly!;
+    const ws = w.weeks;
+    const attStart = quarterStartMs(all.attention_from);
+    const attIdx = ws.findIndex((wk) => weekMonday(wk).getTime() >= attStart);
+    return {
+      weekly: true,
+      s: w,
+      labels: ws.map(weekTitle),
+      weeks: ws,
+      unit: msg('unit-week'),
+      yoyStep: 52,
+      from: fmtDay(weekMonday(ws[0])),
+      to: fmtDay(weekSunday(ws.at(-1)!)),
+      first: msg('week-of', { day: fmtDay(weekMonday(ws[0])) }),
+      last: msg('week-of', { day: fmtDay(weekMonday(ws.at(-1)!)) }),
+      i: ws.length - 1,
+      attFrom: attIdx >= 0 ? attIdx : ws.length,
+      you: null,
+    };
+  }
+  const qs = all.quarters;
+  const from = quarterLabel(qs[0]);
+  const last = quarterLabel(qs.at(-1)!);
+  return {
+    weekly: false,
+    s: all,
+    labels: qs.map(quarterLabel),
+    weeks: null,
+    unit: msg('unit-quarter'),
+    yoyStep: 4,
+    from,
+    to: last,
+    first: from,
+    last,
+    i: qs.length - 1,
+    attFrom: Math.max(0, qs.indexOf(all.attention_from)),
+    you: state.person,
+  };
+}
+
+/** A chart over the active timeframe from index `from`; `format` writes a tooltip line's value, `extra`
+ * adds to it (given the index into the full timeframe). */
+function draw(name: string, v: View, datasets: Line[], t: Theme,
+  scales: Record<string, object>, format: (val: number, dataset: number) => string,
   extra?: (dataset: number, i: number) => string, from = 0) {
   destroy(name);
-  const all = state.all!;
   for (const d of datasets) d.data = d.data.slice(from);
+  const x = v.weeks
+    ? { ...weekAxis(t, v.weeks.slice(from)), title: { display: true, text: msg('axis-week'), color: t.text } }
+    : { ...axis(t, msg('axis-quarter')), grid: { display: false } };
   charts[name] = new Chart<'bar' | 'line', (number | null)[], string>($<HTMLCanvasElement>(`#rl-${name}`), {
     type: 'line',
-    data: { labels: all.quarters.slice(from).map(quarterLabel), datasets },
+    data: { labels: v.labels.slice(from), datasets },
     options: {
       maintainAspectRatio: false,
       animation: false,
       interaction: { mode: 'index', intersect: false },
       font: { family: t.font },
-      scales: { x: { ...axis(t, msg('axis-quarter')), grid: { display: false } }, ...scales },
+      scales: { x, ...scales },
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
             label: (i) => {
-              const v = i.parsed.y;
-              if (!ok(v)) return '';
-              return `${i.dataset.label}: ${format(v, i.datasetIndex)}${extra?.(i.datasetIndex, i.dataIndex + from) ?? ''}`;
+              const val = i.parsed.y;
+              if (!ok(val)) return '';
+              return `${i.dataset.label}: ${format(val, i.datasetIndex)}${extra?.(i.datasetIndex, i.dataIndex + from) ?? ''}`;
             },
           },
         },
@@ -154,30 +224,26 @@ function draw(name: string, datasets: Line[], t: Theme,
   });
 }
 
-/** The newest quarter and its index. */
-const lastOf = (all: All) => ({ i: all.quarters.length - 1, q: quarterLabel(all.quarters.at(-1)!) });
-/** The index of the first quarter with attention-set data. */
-const attFrom = (all: All) => Math.max(0, all.quarters.indexOf(all.attention_from));
-
 function renderCommits() {
   const all = state.all!;
-  const p = state.person;
+  const v = activeView(all);
+  const { s, i, you: p } = v;
   const t = theme();
-  const { i, q } = lastOf(all);
+  put($('#rl-commits-title'), 'commits-title', { unit: v.unit });
   const keys: Key[] = [{ label: msg('legend-commits'), color: t.series[0] }, { label: msg('legend-human'), color: t.series[2] }];
-  const datasets: Line[] = [line(keys[0].label, all.commits, keys[0].color), line(keys[1].label, all.human, keys[1].color)];
+  const datasets: Line[] = [line(keys[0].label, s.commits, keys[0].color), line(keys[1].label, s.human, keys[1].color)];
   const scales: Record<string, object> = { y: { ...axis(t, msg('axis-commits')), beginAtZero: true } };
   if (p) {
     keys.push({ label: msg('legend-you-commits'), color: youColor(t) });
-    datasets.push(youLine(t, personSeries(p, all.quarters, (v) => v[0]), { yAxisID: 'you' }));
+    datasets.push(youLine(t, personSeries(p, all.quarters, (val) => val[0]), { yAxisID: 'you' }));
     scales.you = { ...axis(t, msg('axis-you-commits')), position: 'right', beginAtZero: true, grid: { display: false } };
   }
   legend($('#rl-commits-legend'), keys);
-  draw('commits', datasets, t, scales, (v) => fmtInt(v));
-  const yoy = change(all.human[i], all.human[i - 4]);
-  put($('#rl-commits-note'), 'commits-note', { from: quarterLabel(all.quarters[0]), to: q, last: q, n: fmtInt(all.commits[i]),
-    human: fmtInt(all.human[i]), you: !!p,
-    change: ok(yoy) ? `${fmtNum(Math.abs(yoy), { style: 'percent', maximumFractionDigits: 0 })} ${msg(yoy >= 0 ? 'more' : 'fewer')}` : '–' });
+  draw('commits', v, datasets, t, scales, (val) => fmtInt(val));
+  const yoy = i >= v.yoyStep ? change(s.human[i], s.human[i - v.yoyStep]) : null;
+  put($('#rl-commits-note'), 'commits-note', { from: v.from, to: v.to, last: v.last, unit: v.unit,
+    n: fmtInt(s.commits[i]), human: fmtInt(s.human[i]), you: !!p,
+    change: ok(yoy) ? `${fmtNum(Math.abs(yoy), { style: 'percent', maximumFractionDigits: 0 })} ${msg(yoy >= 0 ? 'more' : 'fewer')}` : '' });
 }
 
 /** The datasets of a spread drawn as the Feedback Index draws one: the 10th–90th percentile and the
@@ -212,48 +278,55 @@ function fanWithYou(sp: Spread, t: Theme, you: (number | null)[] | null, youKey:
 
 function renderLines() {
   const all = state.all!;
-  const p = state.person;
+  const v = activeView(all);
+  const { s: ser, i, you: p } = v;
   const t = theme();
-  const { i, q } = lastOf(all);
-  const mean = meanLines(all);
-  const s = all.reviewer_lines;
-  const { datasets, keys } = fanWithYou(s, t, p ? personSeries(p, all.quarters, (v) => v[1]) : null, 'legend-you');
+  const mean = meanLines(ser);
+  const s = ser.reviewer_lines;
+  const { datasets, keys } = fanWithYou(s, t, p ? personSeries(p, all.quarters, (val) => val[1]) : null, 'legend-you');
   legend($('#rl-lines-legend'), keys);
-  // The median's and the reviewer's growth: each quarter against the one before and against a year before.
+  // The median's and the reviewer's growth: each period against the one before and against a year before.
   const growth = (d: number, k: number) => {
     if (d < 4) return '';
-    const v = datasets[d].data;
-    const parts = [k >= 1 ? fmtChange(change(v[k], v[k - 1])) : '–', k >= 4 ? fmtChange(change(v[k], v[k - 4])) : '–'];
-    return ` (${parts[0]} on the quarter before, ${parts[1]} on a year before)`;
+    const ds = datasets[d].data;
+    const prev = k >= 1 ? fmtChange(change(ds[k], ds[k - 1])) : '–';
+    const hasYoy = ds.length > v.yoyStep;
+    const yoy = k >= v.yoyStep ? fmtChange(change(ds[k], ds[k - v.yoyStep])) : '–';
+    return msg('growth-tip', { prev, unit: v.unit, hasYoy, yoy });
   };
-  draw('lines', datasets, t, { y: { ...axis(t, msg('axis-lines')), beginAtZero: true } }, (v) => fmtInt(Math.round(v)), growth);
-  const lines = (v: number | null | undefined) => fmtInt(Math.round(v ?? 0));
-  const split = reviewersPerCommit(all);
-  put($('#rl-lines-note'), 'lines-note', { last: q, reviewers: fmtInt(all.reviewers[i]), median: lines(s.p50[i]),
+  draw('lines', v, datasets, t, { y: { ...axis(t, msg('axis-lines')), beginAtZero: true } }, (val) => fmtInt(Math.round(val)), growth);
+  const lines = (val: number | null | undefined) => fmtInt(Math.round(val ?? 0));
+  const split = reviewersPerCommit(ser);
+  const hasYoy = i >= v.yoyStep;
+  put($('#rl-lines-note'), 'lines-note', { last: v.last, unit: v.unit, reviewers: fmtInt(ser.reviewers[i]), median: lines(s.p50[i]),
     factor: fmtNum(split.perLine[i] ?? 0, { maximumFractionDigits: 2 }),
     every: fmtNum(split.perLineAll[i] ?? 0, { maximumFractionDigits: 2 }),
     p25: lines(s.p25[i]), p75: lines(s.p75[i]), p10: lines(s.p10[i]), p90: lines(s.p90[i]),
-    qoq: fmtChange(change(s.p50[i], s.p50[i - 1])), yoy: fmtChange(change(s.p50[i], s.p50[i - 4])),
-    mean: lines(mean[i]), meanYoy: fmtChange(change(mean[i], mean[i - 4])), you: !!p });
+    qoq: fmtChange(i >= 1 ? change(s.p50[i], s.p50[i - 1]) : null),
+    hasYoy,
+    yoy: fmtChange(hasYoy ? change(s.p50[i], s.p50[i - v.yoyStep]) : null),
+    mean: lines(mean[i]),
+    meanYoy: fmtChange(hasYoy ? change(mean[i], mean[i - v.yoyStep]) : null),
+    you: !!p });
 }
 
 /** Methodology: reviewers per changed line, as estimated and had every reviewer read every file (the
  * bounds on lines reviewed), and reviewers per commit. */
 function renderSplit() {
-  const all = state.all!;
+  const v = activeView(state.all!);
   const t = theme();
-  const { i, q } = lastOf(all);
-  const r = reviewersPerCommit(all);
+  const { s, i } = v;
+  const r = reviewersPerCommit(s);
   const keys: Key[] = [{ label: msg('legend-split-all'), color: t.series[1] }, { label: msg('legend-split-line'), color: t.series[0] },
     { label: msg('legend-split-commit'), color: t.series[2] }];
   legend($('#rl-split-legend'), keys);
-  draw('split', [line(keys[0].label, r.perLineAll, keys[0].color), line(keys[1].label, r.perLine, keys[1].color),
+  draw('split', v, [line(keys[0].label, r.perLineAll, keys[0].color), line(keys[1].label, r.perLine, keys[1].color),
     line(keys[2].label, r.perCommit, keys[2].color)], t,
-  { y: { ...axis(t, msg('axis-split')), min: 1 } }, (v) => fmtNum(v, { maximumFractionDigits: 2 }));
-  const f = (v: number | null | undefined) => fmtNum(v ?? 0, { maximumFractionDigits: 2 });
-  const pct = (v: number | null | undefined) => fmtNum(v ?? 0, { style: 'percent', maximumFractionDigits: 0 });
+  { y: { ...axis(t, msg('axis-split')), min: 1 } }, (val) => fmtNum(val, { maximumFractionDigits: 2 }));
+  const f = (val: number | null | undefined) => fmtNum(val ?? 0, { maximumFractionDigits: 2 });
+  const pct = (val: number | null | undefined) => fmtNum(val ?? 0, { style: 'percent', maximumFractionDigits: 0 });
   const est = r.perLine[i] ?? 1;
-  put($('#rl-split-note'), 'split-note', { first: quarterLabel(all.quarters[0]), last: q,
+  put($('#rl-split-note'), 'split-note', { first: v.first, last: v.last,
     lineFirst: f(r.perLine[0]), lineLast: f(est), allFirst: f(r.perLineAll[0]), allLast: f(r.perLineAll[i]),
     over: pct(est - 1), under: pct((r.perLineAll[i] ?? est) / est - 1),
     commitFirst: f(r.perCommit[0]), commitLast: f(r.perCommit[i]), multiFirst: pct(r.multi[0]), multiLast: pct(r.multi[i]),
@@ -262,16 +335,16 @@ function renderSplit() {
 
 function renderReply() {
   const all = state.all!;
-  const p = state.person;
+  const v = activeView(all);
+  const { s: ser, i, you: p } = v;
   const t = theme();
-  const { i, q } = lastOf(all);
-  const s = all.reply;
-  const { datasets, keys } = fanWithYou(s, t, p ? personSeries(p, all.quarters, (v) => ratio(v[4], v[5])) : null,
+  const s = ser.reply;
+  const { datasets, keys } = fanWithYou(s, t, p ? personSeries(p, all.quarters, (val) => ratio(val[4], val[5])) : null,
     'legend-you-mean');
   legend($('#rl-reply-legend'), keys);
-  draw('reply', datasets, t, { y: { ...axis(t, msg('axis-hours')), beginAtZero: true } }, (v) => fmtHours(v),
-    undefined, attFrom(all));
-  put($('#rl-reply-note'), 'reply-note', { last: q, n: fmtInt(s.n[i] ?? 0), median: fmtHours(s.p50[i]),
+  draw('reply', v, datasets, t, { y: { ...axis(t, msg('axis-hours')), beginAtZero: true } }, (val) => fmtHours(val),
+    undefined, v.attFrom);
+  put($('#rl-reply-note'), 'reply-note', { last: v.last, unit: v.unit, n: fmtInt(s.n[i] ?? 0), median: fmtHours(s.p50[i]),
     p25: fmtHours(s.p25[i]), p75: fmtHours(s.p75[i]), p10: fmtHours(s.p10[i]), p90: fmtHours(s.p90[i]),
     mean: fmtHours(s.mean[i]), you: !!p });
 }
@@ -279,16 +352,16 @@ function renderReply() {
 /** Reviewer response time: every turn's working hours (the reviewer's). */
 function renderTurns() {
   const all = state.all!;
-  const p = state.person;
+  const v = activeView(all);
+  const { s: ser, i, you: p } = v;
   const t = theme();
-  const { i, q } = lastOf(all);
-  const s = all.turns;
+  const s = ser.turns;
   const { datasets, keys } = fanWithYou(s, t, p ? all.quarters.map((x) => p.turns.get(x)?.[0] ?? null) : null,
     'legend-you-median');
   legend($('#rl-turns-legend'), keys);
-  draw('turns', datasets, t, { y: { ...axis(t, msg('axis-hours')), beginAtZero: true } },
-    (v) => fmtHours(v), undefined, attFrom(all));
-  put($('#rl-turns-note'), 'turns-note', { last: q, n: fmtInt(s.n[i] ?? 0), median: fmtHours(s.p50[i]),
+  draw('turns', v, datasets, t, { y: { ...axis(t, msg('axis-hours')), beginAtZero: true } },
+    (val) => fmtHours(val), undefined, v.attFrom);
+  put($('#rl-turns-note'), 'turns-note', { last: v.last, unit: v.unit, n: fmtInt(s.n[i] ?? 0), median: fmtHours(s.p50[i]),
     p25: fmtHours(s.p25[i]), p75: fmtHours(s.p75[i]), p10: fmtHours(s.p10[i]), p90: fmtHours(s.p90[i]),
     mean: fmtHours(s.mean[i]), you: !!p });
 }
@@ -437,13 +510,33 @@ function renderOwners() {
     newLines: fmtBig(o.newLines), two: pct(o.newTwo, o.newLines), twoLines: fmtBig(o.newTwo), minNew: fmtInt(MIN_NEW_LINES) });
 }
 
-function render() {
+function renderFindDone() {
+  const found = state.person;
+  if (!found || !state.all) return;
+  const qs = [...found.quarters.keys()];
+  const total = (j: number) => [...found.quarters.values()].reduce((a, v) => a + v[j], 0);
+  put($('#rl-find-note'), 'find-done', { n: fmtInt(qs.length), from: quarterLabel(qs[0]), to: quarterLabel(qs.at(-1)!),
+    commits: fmtInt(total(0)), lines: fmtInt(total(1)), weekly: activeView(state.all).weekly });
+}
+
+function renderCharts() {
   if (!state.all) return;
+  const v = activeView(state.all);
+  $('#rl-filters').hidden = !hasWeekly(state.all);
+  const radio = document.querySelector<HTMLInputElement>(`#rl-period input[value="${v.weekly ? 'week' : 'quarter'}"]`);
+  if (radio) radio.checked = true;
+  $('#rl-att-sentence').hidden = v.weekly && v.attFrom === 0;
   renderCommits();
   renderLines();
   renderSplit();
   renderReply();
   renderTurns();
+  renderFindDone();
+}
+
+function render() {
+  if (!state.all) return;
+  renderCharts();
   renderDirs();
   renderOwners();
   for (const id of ['#rl-att-from', '#rl-att-from-2']) $(id).textContent = quarterLabel(state.all.attention_from);
@@ -480,10 +573,6 @@ async function lookup(raw: string) {
     state.person = found;
     window.__rl!.person = found;
     state.expanded = new Set();
-    const qs = [...found.quarters.keys()];
-    const total = (j: number) => [...found.quarters.values()].reduce((a, v) => a + v[j], 0);
-    put(note, 'find-done', { n: fmtInt(qs.length), from: quarterLabel(qs[0]), to: quarterLabel(qs.at(-1)!),
-      commits: fmtInt(total(0)), lines: fmtInt(total(1)) });
     render();
     document.body.dataset.person = '1';
   } catch (e) {
@@ -493,6 +582,17 @@ async function lookup(raw: string) {
 
 // ---- wiring
 
+function setPeriod(next: Period, writeUrl: boolean) {
+  state.period = next;
+  window.__rl!.period = next;
+  if (writeUrl) {
+    const hash = next === 'week' ? '#period=week' : '';
+    const url = hash || location.pathname + location.search;
+    if (location.hash !== hash) history.replaceState(null, '', url);
+  }
+  renderCharts();
+}
+
 function init() {
   const input = $<HTMLInputElement>('#rl-email');
   $<HTMLFormElement>('#rl-find').addEventListener('submit', (e) => {
@@ -500,6 +600,15 @@ function init() {
     void lookup(input.value);
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
+  $('#rl-period').addEventListener('change', (e) => {
+    const v = (e.target as HTMLInputElement).value as Period;
+    if (!PERIODS.includes(v)) return;
+    setPeriod(v, true);
+  });
+  addEventListener('hashchange', () => {
+    const p = readPeriodHash(location.hash);
+    if (p && p !== state.period) setPeriod(p, false);
+  });
   $('#rl-pct').addEventListener('change', (e) => {
     const v = (e.target as HTMLInputElement).value as PctKey;
     if (!PCT_KEYS.includes(v)) return;
