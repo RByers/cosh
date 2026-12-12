@@ -50,22 +50,6 @@ export interface Weekly extends Series {
   weeks: string[];
 }
 
-/** Reviewed commits per day decomposed by driver and projected four quarters ahead. */
-export interface Outlook {
-  quarters: string[];
-  partial_through: string | null;
-  est_base: number[];
-  est_faster: number[];
-  new_authors: number[];
-  total: number[];
-  proj_quarters: string[];
-  unthrottled: number[];
-  throttled: number[];
-  throttle_rate: number;
-  base_rate: number;
-  ceiling_mult: number;
-}
-
 export interface All extends Series {
   /** The dates the data covers (cosh.data_span). */
   data_span?: DataSpan;
@@ -81,8 +65,6 @@ export interface All extends Series {
   others: OtherEntry[];
   /** Everything's OWNERS figures and the day of the OWNERS files read; null when they weren't. */
   owners?: { at: string; all: OwnFigures } | null;
-  /** Velocity vs newcomer breakdown and one-year projection; null when fewer than four quarters exist. */
-  outlook?: Outlook | null;
 }
 
 export const PERIODS = ['quarter', 'week'] as const;
@@ -366,29 +348,4 @@ export const overallPct = (all: Pick<All, 'turns' | 'quarters' | 'table_quarters
 export function waitShade(v: number | null, typical: number | null): number {
   if (v === null || !typical || !(v > 0)) return 0;
   return Math.max(-1, Math.min(1, Math.log2(v / typical)));
-}
-
-/** Shared y-axis ceiling and aligned series for the side-by-side outlook charts. */
-export function outlookSeries(o: Outlook, forecastHist = 12) {
-  const label = (q: string, isLastObs: boolean) => quarterLabel(q) + (o.partial_through && isLastObs ? '*' : '');
-  const driverLabels = o.quarters.map((q, i) => label(q, i === o.quarters.length - 1));
-  const start = Math.max(0, o.quarters.length - forecastHist);
-  const histQs = o.quarters.slice(start);
-  const histTotals = o.total.slice(start);
-  const lastIdx = histQs.length - 1;
-  const anchor = histTotals[lastIdx] ?? 0;
-  const np = o.proj_quarters.length;
-  const forecastLabels = [
-    ...histQs.map((q, i) => label(q, i === lastIdx)),
-    ...o.proj_quarters.map(quarterLabel),
-  ];
-  const observed: (number | null)[] = [...histTotals, ...Array<null>(np).fill(null)];
-  const pad = Array<null>(Math.max(0, lastIdx)).fill(null);
-  const unthrottled: (number | null)[] = [...pad, anchor, ...o.unthrottled];
-  const throttled: (number | null)[] = [...pad, anchor, ...o.throttled];
-  const peak = Math.max(10, ...o.total, ...o.unthrottled, o.throttle_rate);
-  const mag = Math.pow(10, Math.floor(Math.log10(peak)));
-  const step = [0.2, 0.5, 1, 2, 5].map((f) => f * mag).find((s) => Math.ceil((peak * 1.02) / s) <= 6) ?? mag * 2;
-  const yMax = Math.ceil((peak * 1.02) / step) * step;
-  return { driverLabels, forecastLabels, lastIdx, observed, unthrottled, throttled, yMax };
 }

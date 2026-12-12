@@ -15,7 +15,6 @@ import {
   dirTree,
   logShade,
   meanLines,
-  outlookSeries,
   overallPct,
   PERIODS,
   quarterStartMs,
@@ -48,13 +47,7 @@ import { initAnchors } from './anchors.ts';
 
 declare global {
   interface Window {
-    __rl?: {
-      all: All | null;
-      person: Person | null;
-      period: Period;
-      charts: Record<string, Chart>;
-      outlookCharts: Record<string, Chart>;
-    };
+    __rl?: { all: All | null; person: Person | null; period: Period; charts: Record<string, Chart> };
   }
 }
 
@@ -77,8 +70,7 @@ const state = {
   pct: 'p90' as PctKey,
 };
 const charts: Record<string, Chart> = {};
-const outlookCharts: Record<string, Chart> = {};
-window.__rl = { all: null, person: null, period: state.period, charts, outlookCharts };
+window.__rl = { all: null, person: null, period: state.period, charts };
 
 const put = (target: Element, key: string, vars: Vars = {}) => target.replaceChildren(fragment(key, vars));
 
@@ -527,147 +519,6 @@ function renderFindDone() {
     commits: fmtInt(total(0)), lines: fmtInt(total(1)), weekly: activeView(state.all).weekly });
 }
 
-// ---- one-year load outlook
-
-function destroyOutlook(name: string) {
-  outlookCharts[name]?.destroy();
-  delete outlookCharts[name];
-}
-
-function renderOutlook() {
-  const o = state.all!.outlook;
-  const section = $('#outlook');
-  section.hidden = !o;
-  destroyOutlook('drivers');
-  destroyOutlook('forecast');
-  if (!o) return;
-  const t = theme();
-  const s = outlookSeries(o);
-  const through = o.partial_through
-    ? new Date(`${o.partial_through}T00:00:00Z`).toLocaleDateString('en-US', {
-      year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
-    })
-    : '';
-  const fmtDay = (v: number) => `${fmtNum(v, { maximumFractionDigits: 1 })}/day`;
-  const titleWithThrough = (lastObsIdx: number) => (items: { dataIndex: number; label: string }[]) => {
-    if (!items.length) return '';
-    const it = items[0];
-    const lbl = it.label.replace(/\*$/, '');
-    return through && it.dataIndex === lastObsIdx ? `${lbl} (${msg('tip-through', { date: through })})` : lbl;
-  };
-
-  // Left: stacked area of the three volume drivers.
-  const baseFill = withAlpha(t.muted, 0.25);
-  const fastFill = withAlpha(t.series[0], 0.36);
-  const newFill = withAlpha(t.series[1], 0.42);
-  legend($('#rl-drivers-legend'), [
-    { label: msg('legend-drv-new'), color: newFill, band: true },
-    { label: msg('legend-drv-faster'), color: fastFill, band: true },
-    { label: msg('legend-drv-base'), color: baseFill, band: true },
-  ]);
-  outlookCharts.drivers = new Chart<'bar' | 'line', (number | null)[], string>($<HTMLCanvasElement>('#rl-drivers'), {
-    type: 'line',
-    data: {
-      labels: s.driverLabels,
-      datasets: [
-        line(msg('legend-drv-base'), o.est_base, withAlpha(t.muted, 0.75), {
-          backgroundColor: baseFill, borderWidth: 1.5, tension: 0.25, fill: 'origin', stack: 'drv',
-        }),
-        line(msg('legend-drv-faster'), o.est_faster, t.series[0], {
-          backgroundColor: fastFill, borderWidth: 1.8, tension: 0.25, fill: '-1', stack: 'drv',
-        }),
-        line(msg('legend-drv-new'), o.new_authors, t.series[1], {
-          backgroundColor: newFill, borderWidth: 1.8, tension: 0.25, fill: '-1', stack: 'drv',
-        }),
-      ],
-    },
-    options: {
-      maintainAspectRatio: false,
-      animation: false,
-      interaction: { mode: 'index', intersect: false },
-      font: { family: t.font },
-      scales: {
-        x: { ...axis(t, msg('axis-quarter')), grid: { display: false } },
-        y: { ...axis(t, msg('axis-commits-day')), stacked: true, min: 0, max: s.yMax },
-      },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          itemSort: (a, b) => b.datasetIndex - a.datasetIndex,
-          callbacks: {
-            title: titleWithThrough(o.quarters.length - 1),
-            label: (i) => (ok(i.parsed.y) ? `${i.dataset.label}: ${fmtDay(i.parsed.y)}` : ''),
-            footer: (items) => (items.length ? `${msg('tip-total')}: ${fmtDay(o.total[items[0].dataIndex])}` : ''),
-          },
-        },
-      },
-    },
-  });
-
-  // Right: observed total and four-quarter projection under both review conditions.
-  legend($('#rl-forecast-legend'), [
-    { label: msg('legend-fc-obs'), color: t.parity },
-    { label: msg('legend-fc-unth'), color: t.series[0], dash: true },
-    { label: msg('legend-fc-th'), color: t.series[2], dash: true },
-  ]);
-  const projPts = (arr: (number | null)[]) => arr.map((_, idx) => (idx > s.lastIdx ? 2.5 : 0));
-  outlookCharts.forecast = new Chart<'bar' | 'line', (number | null)[], string>($<HTMLCanvasElement>('#rl-forecast'), {
-    type: 'line',
-    data: {
-      labels: s.forecastLabels,
-      datasets: [
-        line(msg('legend-fc-obs'), s.observed, t.parity, { borderWidth: 2.5, tension: 0.2, order: 1 }),
-        line(msg('legend-fc-unth'), s.unthrottled, t.series[0], {
-          backgroundColor: withAlpha(t.series[0], 0.12), borderDash: [6, 4], borderWidth: 2.5,
-          pointRadius: projPts(s.unthrottled), tension: 0.25, fill: '+1', order: 2,
-        }),
-        line(msg('legend-fc-th'), s.throttled, t.series[2], {
-          borderDash: [4, 4], borderWidth: 2.5,
-          pointRadius: projPts(s.throttled), tension: 0.15, fill: false, order: 2,
-        }),
-      ],
-    },
-    options: {
-      maintainAspectRatio: false,
-      animation: false,
-      interaction: { mode: 'index', intersect: false },
-      font: { family: t.font },
-      scales: {
-        x: { ...axis(t, msg('axis-quarter')), grid: { display: false } },
-        y: { ...axis(t, msg('axis-commits-day')), min: 0, max: s.yMax },
-      },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          filter: (i) => ok(i.parsed.y) && (i.datasetIndex === 0 || i.dataIndex > s.lastIdx),
-          callbacks: {
-            title: titleWithThrough(s.lastIdx),
-            label: (i) => (ok(i.parsed.y) ? `${i.dataset.label}: ${fmtDay(i.parsed.y)}` : ''),
-          },
-        },
-      },
-    },
-  });
-
-  const last = o.quarters.length - 1;
-  const unthEnd = o.unthrottled.at(-1)!;
-  const thEnd = o.throttled.at(-1)!;
-  const roundInt = (v: number) => fmtInt(Math.round(v));
-  put($('#rl-outlook-note'), 'outlook-note', {
-    base: roundInt(o.base_rate),
-    now: roundInt(o.total[last]),
-    last: quarterLabel(o.quarters[last]),
-    through,
-    vetBase: roundInt(o.est_base[last]),
-    vetFaster: roundInt(o.est_faster[last]),
-    newRate: roundInt(o.new_authors[last]),
-    horizon: quarterLabel(o.proj_quarters.at(-1)!),
-    unthrottled: roundInt(unthEnd),
-    mult: fmtNum(o.base_rate ? unthEnd / o.base_rate : 0, { maximumFractionDigits: 1 }),
-    throttled: roundInt(thEnd),
-  });
-}
-
 function renderCharts() {
   if (!state.all) return;
   const v = activeView(state.all);
@@ -688,7 +539,6 @@ function render() {
   renderCharts();
   renderDirs();
   renderOwners();
-  renderOutlook();
   for (const id of ['#rl-att-from', '#rl-att-from-2']) $(id).textContent = quarterLabel(state.all.attention_from);
 }
 

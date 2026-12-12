@@ -1337,10 +1337,10 @@
       "tier": "published",
       "tracked_in_git": true,
       "rebuildable": true,
-      "size": "177 KB (66 KB gzipped)",
+      "size": "176 KB (65 KB gzipped)",
       "size_as_of": "2026-12-11",
-      "purpose": "Whole quarters since 2017Q3 and 104 whole weeks (commits, reviewed lines, reviewers, waits), directory and OWNERS tables, and the one-year load outlook.",
-      "notes": "Weekly series updates with each fetched week, and `outlook` updates once the in-progress quarter has four weeks; quarterly figures and per-reviewer files change only when a quarter completes."
+      "purpose": "Every whole quarter since 2017Q3 and the last 104 whole weeks (commits, reviewed lines, reviewers, waits), the directory table and OWNERS figures.",
+      "notes": "Weekly series updates with each fetched week; the quarterly figures and per-reviewer files change only when a quarter completes."
     },
     {
       "id": "review-load-people",
@@ -2349,7 +2349,7 @@
         "cosh/people.py",
         "cosh/review_feedback.py"
       ],
-      "purpose": "Writes Review Load's files: quarterly and two-year weekly commits, lines reviewed and waits, directory and OWNERS tables, the one-year outlook, and per-reviewer files.",
+      "purpose": "Writes Review Load's files: quarterly and two-year weekly commits, lines reviewed and waits, the directory and OWNERS tables, and per-reviewer files.",
       "inputs": [
         "shared/chromium",
         "data/private/commits.sqlite",
@@ -2363,7 +2363,7 @@
       ],
       "network": false,
       "lock": "data/private/r2.lock",
-      "incremental": "Rewrites all.json (including the rolling 104-week aggregate series and the current quarter's outlook once it covers four weeks); writes each per-reviewer file only if it changed and removes those no longer written. Per-reviewer files cover whole quarters only, so they change when a quarter completes, not with each week.",
+      "incremental": "Rewrites all.json (including the rolling 104-week aggregate series); writes each per-reviewer file only if it changed and removes those no longer written. Per-reviewer files cover whole quarters only, so they change when a quarter completes, not with each week.",
       "duration": "140 s, 2.0 GB of memory (2026-12-11)",
       "token_cost": null,
       "cost_source": "docs/review-load.md",
@@ -2652,7 +2652,7 @@
       ],
       "path": "web/review-load.html",
       "title": "Review Load",
-      "purpose": "How much review lands on reviewers, how long changes wait for them, in which directories, and a one-year load outlook; type an address to overlay one reviewer.",
+      "purpose": "How much review lands on reviewers, how long changes wait for them and in which directories; type an address to overlay one reviewer.",
       "entry_script": "web/src/review-load.ts",
       "reads": [
         "web/public/review-load/all.json",
