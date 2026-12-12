@@ -22,9 +22,9 @@
 // keeps serving the last dist/ and the build is tried again at the next
 // such change. If preview exits, everything stops.
 //
-// The port comes from vite.config.ts: the user port 5182 for the user (no
-// CLAUDECODE, or DEV_PORT=user), else a random one. Extra arguments go to
-// `vite preview`.
+// The port comes from vite.config.ts: cosh's user port (argus-config/ports.md)
+// for the user (not in an agent session, or DEV_PORT=user), else a random one.
+// Extra arguments go to `vite preview`.
 import { spawn } from 'node:child_process';
 import { existsSync, watch } from 'node:fs';
 import { fileURLToPath } from 'node:url';

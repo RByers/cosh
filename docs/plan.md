@@ -364,7 +364,7 @@ value_ratio(O, t) = O's share of Chromium addressed review comments
   dates plus presets), applied to every chart, the tiles and the table (see `web/README.md`).
 
 **Next steps, in order**
-1. Have the user validate the UI (`cd web && npm run serve`, localhost:5182).
+1. Have the user validate the UI (`cd web && npm run serve`; see `web/README.md`).
 2. Try to get Radar history before 2023-07, whose requests returned HTTP 500.
    (The September 2026 `ChromeDerivative` jump has been investigated; see
    Decisions and `radar-research.md`.)

@@ -1,0 +1,23 @@
+# systemd user service: cosh's `npm run serve` (vite build --watch + vite preview)
+# from the main checkout, on its user port (vite.config.ts; registry: argus-config ports.md).
+# Install once from the main checkout and start it:
+#   systemctl --user enable --now /home/rbagent/projects/cosh/web/cosh-serve.service
+# The watcher rebuilds on changes to the checkout, so it rarely needs a restart;
+# after `npm install` changes node_modules, restart it:
+#   systemctl --user restart cosh-serve.service
+[Unit]
+Description=cosh web UI (npm run serve)
+
+[Service]
+WorkingDirectory=/home/rbagent/projects/cosh/web
+ExecStart=/usr/bin/npm run serve
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=5
+# A background build server: below interactive work.
+Nice=5
+MemoryHigh=1200M
+MemoryMax=2G
+
+[Install]
+WantedBy=default.target

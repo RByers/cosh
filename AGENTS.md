@@ -172,8 +172,9 @@ rebuilds a whole store each week unless it is fast and small.
   feedback link (ask the user to create the label), and a data-span
   subtitle stamped by its publishing step (`cosh.data_span`; never type
   those dates).
-- **Serving**: the user's server (`npm run serve`, user port 5182) is the
-  main checkout's user service `cosh-serve` (restart it, don't start another). To show the user a
+- **Serving**: the user's server (`npm run serve`, on cosh's user port;
+  `web/README.md`, "Commands") is the main checkout's user service
+  `cosh-serve.service` (restart it, don't start another). To show the user a
   worktree: `DEV_PORT=user npm run serve`. In a worktree, symlink the main
   checkout's `web/node_modules` instead of `npm ci`/`npm install`
   (`web/README.md`, "Commands").

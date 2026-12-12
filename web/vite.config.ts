@@ -35,15 +35,16 @@ if (process.env.VITEST && !process.env.VITEST_WORKER_ID) {
 
 const page = (name: string) => fileURLToPath(new URL(name, import.meta.url));
 
-// Ports: see argus-config/ports.md. USER_PORT is forwarded to the user's laptop over SSH, and
-// only `vite preview` (`npm run serve`) uses it. The dev server always gets a random port in
-// 20000-39999, whoever runs it: it's for agents' own checks, never for the user's browser.
-// Preview started by Claude Code (CLAUDECODE=1: tests, harnesses, an agent checking its work)
-// gets a random port too, unless DEV_PORT=user hands it to the user. Never use port 0: Vite
-// treats it as unset and falls back to 5173, another project's user port.
-const USER_PORT = 5182;
-const forUser = !process.env.CLAUDECODE || process.env.DEV_PORT === 'user';
-export const randomPort = () => 20000 + Math.floor(Math.random() * 20000);
+// Ports: see ~/projects/argus-config/ports.md. USER_PORT is forwarded to the user's laptop over
+// SSH, and only `vite preview` (`npm run serve`) uses it. The dev server always gets a random
+// port in 20000-32767, whoever runs it: it's for agents' own checks, never for the user's
+// browser. Preview started by an agent (CLAUDECODE or ANTIGRAVITY_AGENT: tests, harnesses, an
+// agent checking its work) gets a random port too, unless DEV_PORT=user hands it to the user.
+// Never use port 0: Vite treats it as unset and falls back to 5173.
+const USER_PORT = 7212;
+const inAgent = Boolean(process.env.CLAUDECODE || process.env.ANTIGRAVITY_AGENT);
+const forUser = !inAgent || process.env.DEV_PORT === 'user';
+export const randomPort = () => 20000 + Math.floor(Math.random() * 12768);
 const randomPortOptions = () => ({ port: randomPort(), strictPort: false });
 
 /** The Content Security Policy every built page carries (SECURITY.md,

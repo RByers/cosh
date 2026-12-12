@@ -135,7 +135,7 @@ python3 -m cosh summarize                 # write summaries/org_weekly.json and 
 python3 -m cosh radar                     # Cloudflare Radar browser share (source ~/.secrets/cosh/secrets.sh first)
 python3 -m cosh backfill --weeks 52       # plan only; --go fetches (resumable)
 python3 -m unittest tests.test_derive tests.test_extract tests.test_radar tests.test_classify
-cd web && npm ci && npm run serve         # web UI on localhost:5182: / is the landing page (web/README.md)
+cd web && npm ci && npm run serve         # web UI (/ is the landing page; port in web/README.md)
 ```
 
 ## Docs

@@ -304,7 +304,8 @@ the machine starts holding more valuable credentials.
 
 ## Dev servers and the forwarded user port
 
-Anything listening on argus's forwarded "user ports" (5170–5189) is
+Anything listening on argus's forwarded "user ports"
+(`~/projects/argus-config/ports.md`) is
 reachable by every account on argus and by every process on any machine
 that SSH-forwards them, such as a work laptop. A dev server on a random port
 is still reachable by every argus account. On 2026-11-08 cosh's Vite dev
@@ -317,12 +318,14 @@ revocable and the data is public. What changed (rules in
 
 - **The user port runs `vite preview`, not the dev server.** `npm run serve`
   (`web/serve.mjs`) builds, then runs `vite build --watch` and `vite preview`
-  on 5182 together. Preview serves only `web/dist/`, which the site publishes
-  anyway, and has none of the dev server's `/@fs/`, on-the-fly compiling or
-  `?raw` handling, where Vite's allow-list bypass bugs have been. The cost is
-  hot reload: reload the page after an edit. Port 5183 is retired.
-- **The dev server (`npm run dev`) always takes a random port** in
-  20000–39999. It's for agents' own checks, never for the user's browser.
+  on cosh's user port (`~/projects/argus-config/ports.md`) together. Preview
+  serves only `web/dist/`, which the site publishes anyway, and has none of the
+  dev server's `/@fs/`, on-the-fly compiling or `?raw` handling, where Vite's
+  allow-list bypass bugs have been. The cost is hot reload: reload the page
+  after an edit.
+- **The dev server (`npm run dev`) always takes a random port** in the agent
+  range (`~/projects/argus-config/ports.md`). It's for agents' own checks,
+  never for the user's browser.
 - **`server.fs.allow` lists only what the pages import:** `web/`,
   `summaries/`, `data/public/`, `config/` and `scripts/sentiment_prompts/`,
   never the repo root. `fs.deny` adds `secrets*` and `data/private/**` as

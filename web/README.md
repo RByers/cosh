@@ -424,7 +424,7 @@ prompt).
 ```
 cd web
 npm ci
-npm run serve      # for the user: http://localhost:5182 (landing page), /value.html (Value Exchange)
+npm run serve      # for the user: http://localhost:7212 (landing page), /value.html (Value Exchange)
 npm run dev        # dev server with hot reload, random port: for agents' own checks
 npm run build      # -> web/dist
 npm run preview    # serves web/dist once, without rebuilding
@@ -450,37 +450,39 @@ for instance on a config that doesn't parse, preview keeps serving the last
 build and the build is tried again at the next such change. A new npm
 dependency still needs `npm install` and a restart.
 
-The user's server on 5182 runs from the main checkout as the user service
-`cosh-serve`, so it outlives the session or shell that started it.
-Restart it (after `npm install`, or when the page looks stale) with:
+The user's server on cosh's user port (`7212`, `~/projects/argus-config/ports.md`)
+runs from the main checkout as the systemd user service `cosh-serve.service`
+([`cosh-serve.service`](cosh-serve.service)), so it outlives sessions and
+reboots. Install and start it once from the main checkout with:
+
+```
+systemctl --user enable --now /home/rbagent/projects/cosh/web/cosh-serve.service
+```
+
+It takes a few seconds to build before the port answers. Restart it (after
+`npm install`, or when the page looks stale) with:
 
 ```
 systemctl --user restart cosh-serve.service
 systemctl --user status cosh-serve.service   # state and the last build's output
 ```
 
-It takes a few seconds to build before 5182 answers. It is a transient unit,
-so a reboot removes it; start it again with:
-
-```
-systemd-run --user --unit=cosh-serve --working-directory=/home/rbagent/projects/cosh/web npm run serve
-```
-
 ### Dev server ports
 
-Ports follow `~/projects/argus-config/ports.md`. 5182 is cosh's user port,
+Ports follow `~/projects/argus-config/ports.md`. 7212 is cosh's user port,
 forwarded to the laptop over SSH, and only `vite preview` (`npm run serve`)
-uses it, with `strictPort` so a clash fails loudly. 5183 is retired.
+uses it, with `strictPort` so a clash fails loudly.
 
 - **The dev server (`npm run dev`) always takes a random port** in
-  20000–39999, whoever runs it. It is for agents' own checks, never for the
+  20000–32767, whoever runs it. It is for agents' own checks, never for the
   user's browser: it serves source files on request, and every account on
   argus can reach it (SECURITY.md, "Dev servers and the forwarded user port").
-- **Preview** takes 5182 for the user (no `CLAUDECODE`). Started under Claude
-  Code (`CLAUDECODE=1`) it gets a random port too, unless `DEV_PORT=user` is
+- **Preview** takes the user port for the user (outside an agent session).
+  Started under Claude Code (`CLAUDECODE=1`) or Antigravity
+  (`ANTIGRAVITY_AGENT`) it gets a random port too, unless `DEV_PORT=user` is
   set: an agent hands the user a server with `DEV_PORT=user npm run serve`
-  (also `! DEV_PORT=user npm run serve` at the Claude prompt). If 5182 is
-  taken, it fails; tell the user rather than stopping a server you didn't
+  (also `! DEV_PORT=user npm run serve` at the Claude prompt). If the user port
+  is taken, it fails; tell the user rather than stopping a server you didn't
   start.
 - Both listen on `localhost` only. Never pass `--port 0`: Vite treats it as
   unset and falls back to 5173, another project's user port.
