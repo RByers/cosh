@@ -1337,10 +1337,10 @@
       "tier": "published",
       "tracked_in_git": true,
       "rebuildable": true,
-      "size": "304 KB (112 KB gzipped)",
+      "size": "668 KB (204 KB gzipped)",
       "size_as_of": "2026-12-11",
-      "purpose": "Every whole quarter since 2017Q3 and the last 104 whole weeks (commits, lines, waits), and the directory and OWNERS tables, for all code and production code (`prod`).",
-      "notes": "Weekly series updates with each fetched week; the quarterly figures and per-reviewer files change only when a quarter completes."
+      "purpose": "Every whole quarter since 2017Q3, the last 104 whole weeks, the directory and OWNERS tables, and the OWNERS roster, for all code and production code (`prod`).",
+      "notes": "Weekly series updates with each fetched week; the quarterly figures, OWNERS roster and R2 files change only when a quarter completes."
     },
     {
       "id": "review-load-people",
@@ -1371,6 +1371,34 @@
       "purpose": "One reviewer's figures, drawn over the page's charts and in the directory table's Yours columns once their address is typed.",
       "notes": "v2 is the format (one file per reviewer, named by address, since 2026-11-14; v1 was one file per year and per table quarter, named by a hash): new quarters and added fields stay under it; a change the published page can't read goes to v3 (config/r2.json, docs/r2.md).",
       "withheld": "File names are people's addresses: reachable only by typing one (ground rule 5), so no samples are listed."
+    },
+    {
+      "id": "review-load-quarters",
+      "name": "Review Load per-quarter files",
+      "path": "data/private/review-load-quarters/",
+      "kind": "directory",
+      "tier": "derived",
+      "tracked_in_git": false,
+      "rebuildable": true,
+      "size": "6.6 MB gzipped in 37 files: one per whole quarter",
+      "size_as_of": "2026-12-11",
+      "files": "<quarter>.json.gz, one per whole quarter since 2017Q3: every active reviewer's CLs reviewed (commits approved, split across directories as lines reviewed are) and review comments added, overall and per 1-, 2- and 3-level directory, for all code and `prod`.",
+      "purpose": "Local copy of Review Load's per-quarter reviewer counts for the owners' distribution and list; served under r2/ on localhost.",
+      "notes": "Finished quarters' files depend only on that quarter's commits and comments, not on today's OWNERS files, so a completed quarter adds one file and rewrites no earlier one."
+    },
+    {
+      "id": "r2:review-load/quarters/v1/",
+      "name": "Review Load per-quarter files in R2",
+      "path": "r2:review-load/quarters/v1/",
+      "kind": "directory",
+      "tier": "published",
+      "tracked_in_git": false,
+      "rebuildable": true,
+      "size": "6.6 MB, 37 objects (stored gzipped)",
+      "size_as_of": "2026-12-11",
+      "files": "review-load/quarters/v1/<quarter>.json, one per whole quarter since 2017Q3, in the R2 bucket `cosh`, served gzipped at https://cosh-data.rbyers.ca/ (docs/r2.md).",
+      "purpose": "Per-quarter CLs reviewed and review comments added per reviewer and directory, summed over the quarters chosen in Review Load's owners subsection.",
+      "notes": "v1 is the format: new quarters stay under it; a change the published page can't read goes to v2 (config/r2.json, docs/r2.md)."
     },
     {
       "id": "web/public/review-timezones/all.json",
@@ -2316,17 +2344,19 @@
     },
     {
       "id": "r2-review-load",
-      "command": "python3 -m cosh.r2 publish review-load/people/v2",
+      "command": "python3 -m cosh.r2 publish review-load/people/v2 review-load/quarters/v1",
       "code": [
         "cosh/r2.py"
       ],
-      "purpose": "Uploads Review Load's changed per-reviewer files to the R2 bucket and deletes those that are gone and that the live site no longer reads.",
+      "purpose": "Uploads Review Load's changed per-reviewer and per-quarter files to the R2 bucket and deletes those that are gone and that the live site no longer reads.",
       "inputs": [
         "config/r2.json",
-        "review-load-people"
+        "review-load-people",
+        "review-load-quarters"
       ],
       "outputs": [
-        "r2:review-load/people/v2/"
+        "r2:review-load/people/v2/",
+        "r2:review-load/quarters/v1/"
       ],
       "network": true,
       "lock": "data/private/r2.lock",
@@ -2344,12 +2374,13 @@
       "code": [
         "cosh/review_load.py",
         "cosh/owners.py",
+        "cosh/paths.py",
         "cosh/review_timeline.py",
         "cosh/commits.py",
         "cosh/people.py",
         "cosh/review_feedback.py"
       ],
-      "purpose": "Writes Review Load's files: quarterly and two-year weekly commits, lines reviewed and waits, the directory and OWNERS tables, and per-reviewer files (all and `prod`).",
+      "purpose": "Writes Review Load's files: quarterly and 2-year weekly series, directory tables and OWNERS roster, per-reviewer files, and per-quarter reviewer counts (all and `prod`).",
       "inputs": [
         "shared/chromium",
         "data/private/commits.sqlite",
@@ -2359,12 +2390,13 @@
       ],
       "outputs": [
         "web/public/review-load/all.json",
-        "review-load-people"
+        "review-load-people",
+        "review-load-quarters"
       ],
       "network": false,
       "lock": "data/private/r2.lock",
-      "incremental": "Rewrites all.json (including the rolling 104-week aggregate series); writes each per-reviewer file only if it changed and removes those no longer written. Per-reviewer files cover whole quarters only, so they change when a quarter completes, not with each week.",
-      "duration": "142 s, 2.9 GB of memory (2026-12-11)",
+      "incremental": "Rewrites all.json (including the rolling 104-week aggregate series); writes each per-reviewer and per-quarter file only if it changed and removes those no longer written. Per-reviewer and per-quarter files cover whole quarters only, so finished quarters' files never change.",
+      "duration": "172 s, 3.0 GB of memory (2026-12-12)",
       "token_cost": null,
       "cost_source": "docs/review-load.md",
       "refresh": "routine",
@@ -2652,11 +2684,12 @@
       ],
       "path": "web/review-load.html",
       "title": "Review Load",
-      "purpose": "How much review lands on reviewers, how long changes wait for them and in which directories (for all code or production code); type an address to overlay one reviewer.",
+      "purpose": "How much review lands on reviewers, how long changes wait, how load spreads across listed OWNERS (overall and per directory, all or production code), and one-reviewer lookup.",
       "entry_script": "web/src/review-load.ts",
       "reads": [
         "web/public/review-load/all.json",
-        "r2:review-load/people/v2/"
+        "r2:review-load/people/v2/",
+        "r2:review-load/quarters/v1/"
       ],
       "sources_line": "Gerrit code review · Chromium git history",
       "notes": "Linked from the landing page since 2026-11-14; carries noindex."

@@ -4105,7 +4105,13 @@ const loadAll = {
   ['z/', [1000, 1000, 1000, 1000, 500], [[1, 3, 10], [1, 3, 10], [1, 3, 10], [1, 3, 10]], [20, 20, 20, 20],
     [1, 3, 10], [3, 1, 6, 2, 1750, 400, 100]]],
   others: [['a/', [[6, 14, 50], [6, 14, 50], [6, 14, 50], [14, 35, 100]], [10, 10, 10, 10], [8, 20, 60]]],
-  owners: { at: '2026-09-30', all: [10, 3, 12, 6, 6400, 2400, 1600] },
+  owners: {
+    at: '2026-09-30',
+    all: [10, 3, 12, 6, 6400, 2400, 1600],
+    people: ['alice@chromium.org', 'bob@chromium.org', 'carol@chromium.org', 'dave@chromium.org', 'erin@chromium.org'],
+    dirs: { 'a/': [0, 1], 'a/b/': [2, 3] },
+    inherited: { 'z/': ['(root)/', [4]] },
+  },
   prod: {
     commits: [85, 92, 100, 110, 125], human: [68, 72, 76, 80, 100], reviewed: [60, 64, 68, 72, 85],
     reviewed_lines: [3800, 4300, 4800, 4800, 6400], reviewers: [10, 10, 10, 9, 9],
@@ -4132,8 +4138,27 @@ const loadAll = {
     dirs: [['a/', [500, 600, 650, 700, 1400], [[5, 12, 42], [5, 12, 42], [6, 13, 44], [12, 30, 92]], [18, 18, 18, 18],
       [7, 15, 52], [7, 2, 4, 4, 2680, 1200, 900]]],
     others: [],
-    owners: { at: '2026-09-30', all: [9, 3, 9, 5, 2680, 1200, 900] },
+    owners: {
+      at: '2026-09-30',
+      all: [9, 3, 9, 5, 2680, 1200, 900],
+      people: ['alice@chromium.org', 'bob@chromium.org', 'carol@chromium.org', 'dave@chromium.org'],
+      dirs: { 'a/': [0, 1], 'a/b/': [2, 3] },
+      inherited: {},
+    },
   },
+};
+
+const loadQuarters: Record<string, object> = {
+  '2025Q3': { v: 1, quarter: '2025Q3', people: ['alice@chromium.org'], dirs: ['', 'a/'], rows: [[0, 3, 6], [0, 3, 6]] },
+  '2025Q4': { v: 1, quarter: '2025Q4', people: ['alice@chromium.org', 'erin@chromium.org'],
+    dirs: ['', 'a/'], rows: [[0, 4, 8, 1, 12, 30], [0, 4, 8]] },
+  '2026Q1': { v: 1, quarter: '2026Q1', people: ['alice@chromium.org', 'bob@chromium.org'],
+    dirs: ['', 'a/'], rows: [[0, 5, 10, 1, 1, 2], [0, 5, 10, 1, 1, 2]] },
+  '2026Q2': { v: 1, quarter: '2026Q2', people: ['alice@chromium.org', 'carol@chromium.org', 'erin@chromium.org'],
+    dirs: ['', 'a/', 'a/b/'], rows: [[0, 6, 12, 1, 2, 5, 2, 15, 20], [0, 6, 12, 1, 2, 5], [1, 2, 5]] },
+  '2026Q3': { v: 1, quarter: '2026Q3', people: ['alice@chromium.org', 'erin@chromium.org'],
+    dirs: ['', 'a/'], rows: [[0, 5, 15, 1, 10, 25], [0, 5, 15]],
+    prod: { dirs: ['', 'a/'], rows: [[0, 3, 9], [0, 3, 9]] } },
 };
 
 async function loadPage(hash = ''): Promise<{ page: Page; errors: string[]; requests: string[] }> {
@@ -4153,7 +4178,11 @@ async function loadPage(hash = ''): Promise<{ page: Page; errors: string[]; requ
     if (!path.includes('/review-load/')) return void r.continue();
     requests.push(path.split('/review-load/')[1]);
     if (path.endsWith('/review-load/all.json')) json(loadAll);
-    else if (path === `/r2/review-load/people/v2/${personFile('rev@google.com')}.json`) json({ see: k });
+    else if (path.startsWith('/r2/review-load/quarters/v1/')) {
+      const q = path.slice('/r2/review-load/quarters/v1/'.length).replace(/\.json$/, '');
+      if (loadQuarters[q]) json(loadQuarters[q]);
+      else void r.respond({ status: 404, body: 'not found' });
+    } else if (path === `/r2/review-load/people/v2/${personFile('rev@google.com')}.json`) json({ see: k });
     else if (path === `/r2/review-load/people/v2/${k}.json`) json({ v: 2,
       years: { 2026: { q: { 2: [5, 900, 60, 6, 48, 6], 3: [9, 3000, 400, 8, 80, 8] } } },
       dirs: { '2026Q3': [['a/b/', 2000], ['q/r/', 1000]] },
@@ -4383,6 +4412,89 @@ test('review load: production code filter updates charts, tables, reviewer overl
   await page.click('#rl-code input[value="prod"]');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(overflow <= 0, `horizontal overflow ${overflow}px`);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('review load: owners distribution histogram, quarter range, directory click filter and sortable owner list', async () => {
+  const { page, errors, requests } = await loadPage();
+  // Default range is the past year (Q4 2025 .. Q3 2026): fetches only those 4 quarter files.
+  assert.deepEqual(requests.filter((r) => r.startsWith('quarters/')).sort(), [
+    'quarters/v1/2025Q4.json', 'quarters/v1/2026Q1.json', 'quarters/v1/2026Q2.json', 'quarters/v1/2026Q3.json',
+  ]);
+  const hist = () => page.evaluate(() => {
+    const c = window.__rl!.ownersChart!;
+    return { labels: c.data.labels, sets: c.data.datasets.map((d) => ({ label: d.label, data: d.data })) };
+  });
+  const peopleRows = () => page.$$eval('#rl-own-people tbody tr', (trs) => trs.map((tr) =>
+    [...tr.children].map((c) => c.textContent!.trim())));
+
+  // Overall (5 owners over Q4 2025..Q3 2026): erin 37, alice 20, carol 2, bob 1, dave 0.
+  // Bins: 0->1 (0.2), 1-2->2 (0.4), 11-25->1 (0.2), 26-50->1 (0.2).
+  const h0 = await hist();
+  assert.deepEqual(h0.labels, ['0', '1–2', '3–5', '6–10', '11–25', '26–50', '51–100', '101–250', '251+']);
+  assert.equal(h0.sets.length, 1);
+  assert.equal(h0.sets[0].label, 'All Chromium owners (5)');
+  assert.deepEqual(h0.sets[0].data, [0.2, 0.4, 0, 0, 0.2, 0.2, 0, 0, 0]);
+  assert.deepEqual(await peopleRows(), [
+    ['erin@chromium.org', '37', '75', '(root)'],
+    ['alice@chromium.org', '20', '45', 'a/'],
+    ['carol@chromium.org', '2', '5', 'a/b/'],
+    ['bob@chromium.org', '1', '2', 'a/'],
+    ['dave@chromium.org', '0', '0', 'a/b/'],
+  ]);
+
+  // Clicking a/ in the OWNERS directory table filters to a/'s 4 owners (alice, bob, carol, dave) and
+  // compares their in-directory distribution against the All Chromium baseline.
+  await page.click('#rl-owners tbody tr:first-child button.rl-dir-pick');
+  assert.equal(await page.$eval('#rl-owners tbody tr:first-child', (tr) => tr.getAttribute('aria-selected')), 'true');
+  assert.equal(await page.$eval('#rl-own-dir', (i) => (i as HTMLInputElement).value), 'a/');
+  const hA = await hist();
+  assert.deepEqual(hA.sets.map((s) => s.label), ['a/ owners, in a/ (4)', 'All Chromium owners (5)']);
+  assert.deepEqual(hA.sets[0].data, [0.25, 0.5, 0, 0, 0.25, 0, 0, 0, 0]);
+  assert.deepEqual(hA.sets[1].data, [0.2, 0.4, 0, 0, 0.2, 0.2, 0, 0, 0]);
+  assert.deepEqual(await peopleRows(), [
+    ['alice@chromium.org', '20', '45', '20', '45'],
+    ['carol@chromium.org', '2', '5', '2', '5'],
+    ['bob@chromium.org', '1', '2', '1', '2'],
+    ['dave@chromium.org', '0', '0', '0', '0'],
+  ]);
+
+  // Sorting ascending by In a/ CLs reviewed puts lightly loaded owners at the top.
+  await page.click('#rl-own-people-head tr:nth-child(2) th:first-child button.rl-sort');
+  assert.deepEqual((await peopleRows()).map((r) => r[0]),
+    ['dave@chromium.org', 'bob@chromium.org', 'carol@chromium.org', 'alice@chromium.org']);
+
+  // Clicking z/ (inherited from (root)/): erin has 0 reviews in z/ yet 37 across Chromium!
+  await page.click('#rl-owners tbody tr:nth-child(2) button.rl-dir-pick');
+  assert.match(await page.$eval('#rl-own-filter-name', (e) => e.textContent!), /no OWNERS file there; showing 1 owners from \(root\)\//);
+  assert.deepEqual(await peopleRows(), [['erin@chromium.org', '0', '0', '37', '75']]);
+
+  // Switching to Production code clears z/ (absent in prod) and filters to the 4 prod owners and prod counts.
+  await page.click('#rl-code input[value="prod"]');
+  assert.equal(await page.$eval('#rl-own-filter', (e) => (e as HTMLElement).hidden), true);
+  assert.equal((await hist()).sets[0].label, 'All Chromium owners (4)');
+  await page.click('#rl-code input[value="all"]');
+
+  // Switching metric to Comments and range to Past quarter (Q3 2026) updates both the histogram and table;
+  // selecting Q3 2025 fetches only 2025Q3.json on demand.
+  await page.click('#rl-own-metric input[value="comments"]');
+  await page.click('#rl-own-preset input[value="1"]');
+  // Sort stays ascending from earlier, so 0-comment owners come first; clicking Comments flips to descending.
+  assert.deepEqual((await peopleRows()).slice(-2).map((r) => r.slice(0, 3)), [
+    ['alice@chromium.org', '5', '15'],
+    ['erin@chromium.org', '10', '25'],
+  ]);
+  await page.click('#rl-own-people-head th:nth-child(3) button.rl-sort');
+  assert.deepEqual((await peopleRows()).slice(0, 2).map((r) => r.slice(0, 3)), [
+    ['erin@chromium.org', '10', '25'],
+    ['alice@chromium.org', '5', '15'],
+  ]);
+  await page.select('#rl-own-from', '2025Q3');
+  await page.waitForSelector('body:not([data-owners-pending])');
+  assert.equal(requests.includes('quarters/v1/2025Q3.json'), true);
+  // Table fits inside its card without overflowing horizontally.
+  assert.ok(await page.$eval('#rl-own-people', (t) => t.scrollWidth <= t.parentElement!.clientWidth + 1));
   assert.deepEqual(errors, []);
   await page.close();
 });

@@ -16,12 +16,10 @@
     <!--
       The page's wording is in this file, like value.html (whose opening
       comment has the <template data-msg> syntax); src/review-load.ts fills
-      in the values and draws the charts. The data is all.json plus, per
-      reviewer, a file named by their address in a bucket that can't be
-      listed, written by
-      cosh/review_load.py (docs/review-load.md). A reviewer's figures appear
-      only after someone types their address; nothing here ranks or lists
-      people.
+      in the values and draws the charts. The data is all.json (including the
+      OWNERS roster), one file per quarter in R2 for the owners' distribution
+      and table, plus, per reviewer, a file named by their address in a bucket
+      that can't be listed, written by cosh/review_load.py (docs/review-load.md).
     -->
     <header>
       <nav class="crumb"><a href="./">← Chromium Open Source Health</a></nav>
@@ -266,6 +264,7 @@
           </table>
         </div>
         <template data-msg="own-of"><slot name="n"></slot> of <slot name="of"></slot></template>
+        <template data-msg="own-dir-pick-title">Show the owners and review distribution of this directory below (select again to clear)</template>
         <p id="rl-owners-note" class="note"></p>
         <template data-msg="owners-note">
           The same commits and directories, <slot name="from"></slot> to <slot name="to"></slot>, against the
@@ -282,8 +281,110 @@
           <slot name="newLines"></slot> lines, and two owners approved <slot name="two"></slot> of them
           (<slot name="twoLines"></slot> lines): those second approvals are review that any committer who
           knows the code could give in an owner's place. Shares of fewer than <slot name="minNew"></slot>
-          lines are left empty.
+          lines are left empty.<span data-if="roster"> Select a directory name to filter the owners' distribution
+          and list below.</span>
         </template>
+
+        <div id="rl-owner-load" class="rl-owner-load" hidden>
+          <h3 id="owners-list-title">Owners' review load</h3>
+          <div class="toggles rl-own-controls">
+            <fieldset id="rl-own-preset" class="segmented chart-toggle">
+              <legend>Range</legend>
+              <label><input type="radio" name="rl-own-preset" value="1" />Past quarter</label>
+              <label><input type="radio" name="rl-own-preset" value="4" checked />Past year</label>
+              <label><input type="radio" name="rl-own-preset" value="8" />Past 2 years</label>
+            </fieldset>
+            <div class="select-toggle select-short chart-toggle">
+              <label for="rl-own-from">From</label>
+              <select id="rl-own-from"></select>
+            </div>
+            <div class="select-toggle select-short chart-toggle">
+              <label for="rl-own-to">To</label>
+              <select id="rl-own-to"></select>
+            </div>
+            <fieldset id="rl-own-metric" class="segmented chart-toggle">
+              <legend>Histogram</legend>
+              <label><input type="radio" name="rl-own-metric" value="cls" checked />CLs reviewed</label>
+              <label><input type="radio" name="rl-own-metric" value="comments" />Comments added</label>
+            </fieldset>
+            <div class="dir-filter chart-toggle">
+              <label for="rl-own-dir">Directory</label>
+              <input id="rl-own-dir" type="text" list="rl-own-dir-list" placeholder="All Chromium"
+                autocomplete="off" spellcheck="false" aria-describedby="rl-own-dir-status" />
+              <button type="button" id="rl-own-dir-clear" hidden>Clear</button>
+              <span id="rl-own-dir-status" class="dir-status" aria-live="polite"></span>
+              <datalist id="rl-own-dir-list"></datalist>
+            </div>
+          </div>
+          <template data-msg="own-dir-unknown">No listed directory “<slot name="dir"></slot>”.</template>
+          <p id="rl-own-filter" class="rf-filter" hidden>
+            <span id="rl-own-filter-name" class="rf-filter-name"></span>
+            <button type="button" id="rl-own-filter-clear">Show all Chromium</button>
+          </p>
+          <template data-msg="own-filter-direct">Filtered to <slot name="dir"></slot> (<slot name="n"></slot> listed owners)</template>
+          <template data-msg="own-filter-inherited">Filtered to <slot name="dir"></slot> (no OWNERS file there; showing <slot name="n"></slot> owners from <slot name="from"></slot>)</template>
+
+          <ul id="rl-own-hist-legend" class="legend rf-line-legend" aria-label="Bars"></ul>
+          <div class="chart rf-half-chart">
+            <canvas id="rl-own-hist" role="img" aria-label="Share of listed owners by their review count over the selected quarters, comparing a selected directory with all of Chromium."></canvas>
+          </div>
+          <p id="rl-own-hist-note" class="note"></p>
+          <template data-msg="legend-own-all">All Chromium owners (<slot name="n"></slot>)</template>
+          <template data-msg="legend-own-dir"><slot name="dir"></slot> owners, in <slot name="dir"></slot> (<slot name="n"></slot>)</template>
+          <template data-msg="axis-own-share">share of owners</template>
+          <template data-msg="axis-own-cls">CLs reviewed in range</template>
+          <template data-msg="axis-own-comments">comments added in range</template>
+          <template data-msg="tip-own-bin"><slot name="n"></slot> of <slot name="total"></slot> owners (<slot name="pct"></slot>)</template>
+          <template data-msg="own-hist-loading">Loading quarterly review counts…</template>
+          <template data-msg="own-hist-note">
+            How <span data-if="metric=cls">reviewed CLs</span><span data-if="metric=comments">review comments</span>
+            from <slot name="from"></slot> to <slot name="to"></slot> are spread across
+            <span data-if="!dir">all <slot name="n"></slot> listed owners: <slot name="active"></slot> reviewed at
+              least one CL, <slot name="zero"></slot> had zero <span data-if="metric=cls">CLs reviewed</span><span
+              data-if="metric=comments">comments</span>, and <slot name="half"></slot> accounted for half of the
+              owners' <span data-if="metric=cls">CLs reviewed</span><span data-if="metric=comments">comments</span>.</span>
+            <span data-if="dir"><slot name="dir"></slot>'s <slot name="n"></slot> owners<span data-if="inherited">
+              (inherited from <slot name="inherited"></slot>)</span>, against all <slot name="allN"></slot> Chromium
+              owners: <slot name="active"></slot> reviewed at least one CL in <slot name="dir"></slot>,
+              <slot name="zero"></slot> had zero <span data-if="metric=cls">CLs reviewed</span><span
+              data-if="metric=comments">comments</span> there, and <slot name="half"></slot> accounted for half of
+              those owners' <span data-if="metric=cls">CLs reviewed</span><span data-if="metric=comments">comments</span>
+              there.</span>
+          </template>
+
+          <div class="table-wrap">
+            <table id="rl-own-people" class="rf-table rl-dirs rl-own-people">
+              <thead id="rl-own-people-head"></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <button id="rl-own-more" type="button" class="tz-more" hidden></button>
+          <template data-msg="own-more">Show all <slot name="n"></slot> owners</template>
+          <template data-msg="col-owner">Owner</template>
+          <template data-msg="col-own-cls">CLs reviewed</template>
+          <template data-msg="col-own-comments">Comments</template>
+          <template data-msg="col-own-dirs">Listed in OWNERS</template>
+          <template data-msg="col-own-in-dir">In <slot name="dir"></slot></template>
+          <template data-msg="col-own-all-chromium">All Chromium</template>
+          <template data-msg="title-own-cls">Reviewed commits landed in the selected quarters where this owner approved and read files there (select to sort)</template>
+          <template data-msg="title-own-comments">Review comments written in the selected quarters on files there, plus cover notes on changes where they also commented inline (select to sort)</template>
+          <template data-msg="title-own-all-cls">Reviewed commits this owner approved across all of Chromium in the selected quarters (select to sort)</template>
+          <template data-msg="title-own-all-comments">Review comments this owner wrote across all of Chromium in the selected quarters (select to sort)</template>
+          <template data-msg="title-own-dirs">Directories (up to three levels) whose OWNERS files list this person</template>
+          <template data-msg="own-dirs-root">(root)</template>
+          <template data-msg="own-dirs-extra">+<slot name="n"></slot> more</template>
+          <p id="rl-own-people-note" class="note"></p>
+          <template data-msg="own-people-note">
+            Every person listed in <span data-if="!dir">an OWNERS file across Chromium</span><span data-if="dir"><span
+            data-if="!inherited">an OWNERS file in <slot name="dir"></slot> or below</span><span
+            data-if="inherited"><slot name="inherited"></slot>'s OWNERS</span></span> as of <slot name="at"></slot>.
+            Select a column heading to sort ascending or descending.<span data-if="dir"> Comparing
+            <strong>In <slot name="dir"></slot></strong> with <strong>All Chromium</strong> separates owners who are
+            already carrying heavy review load elsewhere from active owners with lighter overall load who could take
+            more here.</span> People are listed in OWNERS files for varied roles—including area leads, specialists for
+            parts of a directory and backup coverage—so low counts alone don't mean someone isn't contributing.
+          </template>
+        </div>
       </section>
 
       <details id="method" class="card rf-method">
@@ -350,7 +451,14 @@
           a file's owners are the people listed in its directory's OWNERS file and in those of the directories
           above (up to one that says <code>set noparent</code>), with <code>file://</code> includes followed.
           Rules for single files (<code>per-file</code>) are not read, and a directory where anyone may approve
-          (<code>*</code>) counts every reviewer as an owner. Someone counts as a <strong>committer</strong>
+          (<code>*</code>) counts every reviewer as an owner. In the owners' distribution and table, a person's
+          <strong>CLs reviewed</strong> are the reviewed commits landed in the chosen quarters that they approved
+          (in a directory, those where “Who read what” credits them with changed lines there), and their
+          <strong>comments</strong> are the review comments they wrote in those quarters on files there, plus
+          patchset-level and commit-message comments on changes where they also commented inline (so bare LGTM
+          sign-offs don't count as comments). When a directory has no OWNERS file of its own or below, the filtered
+          view lists the owners inherited from its nearest parent OWNERS file. Someone counts as a
+          <strong>committer</strong>
           from their first Code-Review vote in Gerrit, or from their first commit that landed with one
           reviewer; a commit by anyone else that has two or more reviewers is one that needed two approvals.
         </p>
@@ -370,8 +478,7 @@
           of the same changes, or a reviewer's address and the account that cast the vote. An account Gerrit now
           shows without an address, usually a deleted one, gets the address its votes or changes carried. Sharing a
           name across chromium.org and google.com isn't enough. Someone with several addresses is named by the one they used
-          most recently, so a person who changed theirs is called by their current one. A reviewer's data is in a file named by their address in storage that can't be
-          listed, so this page can only show someone whose address you already know. Everything comes from public Gerrit and
+          most recently, so a person who changed theirs is called by their current one. Everything comes from public Gerrit and
           git data. Code and method:
           <a target="_blank" rel="noopener" href="https://github.com/RByers/cosh/blob/main/docs/review-load.md">docs/review-load.md</a>.
         </p>

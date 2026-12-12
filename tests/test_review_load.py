@@ -223,9 +223,76 @@ class ComputeTest(unittest.TestCase):
         self.assertEqual(figures["a/b/"], [2, 1, 2, 1, 100, 20, 0])
         self.assertEqual(figures["a/"], [2, 1, 4, 2, 100, 20, 0])
         self.assertEqual(data["owners"]["all"], [2, 1, 5, 2, 100, 20, 0])
+        # Roster: all 5 owners sorted by current identity (rev@google.com -> rev@chromium.org),
+        # deep@x.org's 4-level path clamped to a/b/c/, and inherited empty when every listed dir has owners.
+        self.assertEqual(data["owners"]["people"],
+                         ["deep@x.org", "idle@x.org", "rev@chromium.org", "root@x.org", "two@x.org"])
+        self.assertEqual(data["owners"]["dirs"], {"a/": [1, 2], "a/b/c/": [0, 4]})
+        self.assertEqual(data["owners"]["inherited"], {})
+        # A listed directory with no OWNERS in it or below inherits from its nearest non-root ancestor
+        # (stopping before root OWNERS when a closer ancestor has owners), or root OWNERS otherwise.
+        roster = L.owner_roster(own, L.exact_identities(self.ddb, self.gdb, self.tdb),
+                                {"(root)/", "a/sub/", "z/"})
+        self.assertEqual(roster["inherited"], {
+            "(root)/": ["(root)/", [3]],
+            "a/sub/": ["a/", [1, 2]],
+            "z/": ["(root)/", [3]],
+        })
         self.assertEqual(L.half_by([5, 1, 1, 1]), 1)
         self.assertEqual(L.half_by([2, 2, 2, 2]), 2)
         self.assertEqual(L.half_by([]), 0)
+
+    def test_quarter_loads(self):
+        from cosh.owners import Owners
+        # Add host and written_at to comments so quarter_comments streams them.
+        self.ddb.executescript("""
+            DROP TABLE comments;
+            CREATE TABLE comments (
+                host TEXT DEFAULT 'chromium-review.googlesource.com',
+                change_number INTEGER, account_id INTEGER, written_at TEXT,
+                path TEXT, after_close INTEGER DEFAULT 0
+            );
+        """)
+        # CL 102 (owner 6): account 7 (rev@chromium.org) leaves 2 inline comments on a/b/c/x.cc
+        # plus 1 patchset-level cover note (anchored to a/b/c/x.cc -> 3 comments in a/, a/b/, a/b/c/).
+        # Account 8 (two@x.org) leaves only a bare /PATCHSET_LEVEL stamp (no inline -> 0 comments).
+        # Account 6 (the CL owner) replies inline (excluded).
+        self.ddb.executemany("INSERT INTO comments (change_number, account_id, written_at, path) VALUES (?,?,?,?)", [
+            (102, 7, "2026-08-01 10:00:00", "a/b/c/x.cc"),
+            (102, 7, "2026-08-01 10:05:00", "a/b/c/x.cc"),
+            (102, 7, "2026-08-01 10:06:00", "/PATCHSET_LEVEL"),
+            (102, 8, "2026-08-01 11:00:00", "/PATCHSET_LEVEL"),
+            (102, 6, "2026-08-01 12:00:00", "a/b/c/x.cc"),
+        ])
+        own = Owners({"a/OWNERS": "rev@google.com\n", "a/b/c/OWNERS": "set noparent\ntwo@x.org\n"})
+        qloads = {}
+        data, people, pdirs, aliases, prows = L.compute(self.gdb, self.ddb, self.tdb, lambda _: own, quarter_loads=qloads)
+        self.assertEqual(sorted(qloads), ["2026Q2", "2026Q3"])
+        self.assertEqual(qloads["2026Q2"], {
+            "v": 1, "quarter": "2026Q2", "people": ["rev@chromium.org"],
+            "dirs": ["", "a/", "a/b/", "a/b/c/"],
+            "rows": [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]],
+        })
+        # In Q3, commit 2 is split: rev owns a/ (reads a/b/) AND commented in a/b/c/ (reads a/b/c/ too);
+        # two@x.org owns a/b/c/ (reads a/b/c/, 0 comments).
+        self.assertEqual(qloads["2026Q3"], {
+            "v": 1, "quarter": "2026Q3", "people": ["rev@chromium.org", "two@x.org"],
+            "dirs": ["", "a/", "a/b/", "a/b/c/"],
+            "rows": [
+                [0, 1, 3, 1, 1, 0],
+                [0, 1, 3, 1, 1, 0],
+                [0, 1, 3, 1, 1, 0],
+                [0, 1, 3, 1, 1, 0],
+            ],
+        })
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as pout, \
+                tempfile.TemporaryDirectory() as qout:
+            open(os.path.join(qout, "2019Q1.json.gz"), "w").close()
+            L.write(out, data, people, pdirs, pout, aliases, prows, qout, qloads)
+            self.assertEqual(sorted(os.listdir(qout)), ["2026Q2.json.gz", "2026Q3.json.gz"])
+            with open(os.path.join(qout, "2026Q3.json.gz"), "rb") as f:
+                q3 = json.loads(gzip.decompress(f.read()))
+            self.assertEqual(q3, qloads["2026Q3"])
 
     def test_split(self):
         # Two owners of a/: narrow@ owns a/n too, broad@ only through a/. narrow@ approved first, so
@@ -363,7 +430,8 @@ class ProductionCodeTest(unittest.TestCase):
             CREATE TABLE changes (host TEXT DEFAULT 'chromium-review.googlesource.com', change_number INTEGER,
                                   created_at TEXT, updated_at TEXT, is_bot_owned INTEGER, status TEXT, owner_account INTEGER DEFAULT 1,
                                   project TEXT DEFAULT 'chromium/src', branch TEXT DEFAULT 'main');
-            CREATE TABLE comments (change_number INTEGER, account_id INTEGER, path TEXT, after_close INTEGER);
+            CREATE TABLE comments (host TEXT DEFAULT 'chromium-review.googlesource.com',
+                                   change_number INTEGER, account_id INTEGER, written_at TEXT, path TEXT, after_close INTEGER);
             INSERT INTO meta VALUES ('fetched_weeks', '["2026-W18", "2026-W44"]');
             INSERT INTO accounts (account_id, email) VALUES
                 (1, 'author@x.org'), (2, 'pure@x.org'), (3, 'rev@x.org'), (4, 'testown@x.org'), (5, 'new@x.org');
@@ -382,11 +450,17 @@ class ProductionCodeTest(unittest.TestCase):
             (103, 4, 1.0),   # pure-test CL turn: 1 h (excluded from prod)
         ])
 
+        d.executemany("INSERT INTO comments (change_number, account_id, written_at, path, after_close) VALUES (?,?,?,?,0)", [
+            (102, 3, "2026-08-03 08:30:00", "a/b/x.cc"),
+            (102, 3, "2026-08-03 08:35:00", "a/b/x_unittest.cc"),
+            (103, 4, "2026-08-03 09:30:00", "a/test/only_browsertest.cc"),
+        ])
         own = Owners({
             "a/b/OWNERS": "rev@x.org\npure@x.org\n",
             "a/test/OWNERS": "set noparent\ntestown@x.org\n*\n",
         })
-        data, people, pdirs, aliases, pmore = L.compute(g, d, t, lambda _sha: own)
+        qloads = {}
+        data, people, pdirs, aliases, pmore = L.compute(g, d, t, lambda _sha: own, quarter_loads=qloads)
         # All code: Q2 has 1 commit (30 lines), Q3 has 2 commits (130 + 100 = 230 lines).
         self.assertEqual(data["commits"], [1, 2])
         self.assertEqual(data["reviewed"], [1, 2])
@@ -408,9 +482,19 @@ class ProductionCodeTest(unittest.TestCase):
         # Listed owners in prod exclude a/test/OWNERS (testown@x.org), leaving only rev@x.org and pure@x.org (2).
         self.assertEqual(data["owners"]["all"][2], 3)
         self.assertEqual(data["owners"]["all"][4], 230)
+        self.assertEqual(data["owners"]["people"], ["pure@x.org", "rev@x.org", "testown@x.org"])
         self.assertEqual(prod["owners"]["all"][2], 2)
+        self.assertEqual(prod["owners"]["people"], ["pure@x.org", "rev@x.org"])
+        self.assertEqual(prod["owners"]["dirs"], {"a/b/": [0, 1]})
         # Non-committer commit 2 had 130 lines total (60 prod + 70 test), none with two prod owners.
         self.assertEqual(prod["owners"]["all"][4:], [60, 60, 0])
+        # Quarter load files: Q2 is pure production so "prod" is omitted; Q3 carries "prod" without test files/dirs.
+        self.assertNotIn("prod", qloads["2026Q2"])
+        self.assertEqual(qloads["2026Q3"]["people"], ["rev@x.org", "testown@x.org"])
+        self.assertEqual(qloads["2026Q3"]["prod"], {
+            "dirs": ["", "a/", "a/b/"],
+            "rows": [[0, 1, 1], [0, 1, 1], [0, 1, 1]],
+        })
 
         # Per-reviewer R2 payloads: pure@x.org reviewed no test files, so "prod" is omitted;
         # rev@x.org gets their 60 prod lines (down from 90); testown@x.org gets {} (no prod reviews).

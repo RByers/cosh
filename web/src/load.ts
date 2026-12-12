@@ -30,6 +30,17 @@ export interface Spread {
  * reviewed by an owner of the file, lines of changes by people not yet committers, those two owners approved]. */
 export type OwnFigures = [number, number, number, number, number, number, number];
 
+export interface OwnersRoster {
+  at: string;
+  all: OwnFigures;
+  /** Sorted exact-identity addresses of everyone listed in any OWNERS file. */
+  people?: string[];
+  /** 3-level-clamped directory ("a/", "a/b/c/") -> sorted indices into `people`. */
+  dirs?: Record<string, number[]>;
+  /** For a listed directory with no OWNERS in it or below: [fromDir, indices into `people`]. */
+  inherited?: Record<string, [string, number[]]>;
+}
+
 export interface Series {
   commits: number[];
   human: number[];
@@ -55,7 +66,7 @@ export interface ProdView extends Series {
   weekly?: Series;
   dirs: DirEntry[];
   others: OtherEntry[];
-  owners?: { at: string; all: OwnFigures } | null;
+  owners?: OwnersRoster | null;
 }
 
 export interface All extends Series {
@@ -71,8 +82,8 @@ export interface All extends Series {
   table_quarters: string[];
   dirs: DirEntry[];
   others: OtherEntry[];
-  /** Everything's OWNERS figures and the day of the OWNERS files read; null when they weren't. */
-  owners?: { at: string; all: OwnFigures } | null;
+  /** Everything's OWNERS figures, the day of the OWNERS files read, and the roster; null when unread. */
+  owners?: OwnersRoster | null;
   /** Same figures restricted to production code (test directories and test files removed). */
   prod?: ProdView | null;
 }
@@ -411,4 +422,246 @@ export const overallPct = (all: Pick<All, 'turns' | 'quarters' | 'table_quarters
 export function waitShade(v: number | null, typical: number | null): number {
   if (v === null || !typical || !(v > 0)) return 0;
   return Math.max(-1, Math.min(1, Math.log2(v / typical)));
+}
+
+// ---- Individual OWNERS review load and distribution
+
+export interface QuarterSlice {
+  /** "" for all of Chromium, then sorted 1-, 2- and 3-level directories. */
+  dirs: string[];
+  /** Parallel to `dirs`: flat triples [personIndex, clsReviewed, commentsAdded, ...]. */
+  rows: number[][];
+}
+
+/** <quarter>.json in review-load/quarters/v1/: one whole quarter's active reviewers and counts. */
+export interface QuarterLoadFile extends QuarterSlice {
+  v: 1;
+  quarter: string;
+  people: string[];
+  /** Production-code slice (omitted when identical to all code). */
+  prod?: QuarterSlice;
+}
+
+export type OwnerMetric = 'cls' | 'comments';
+export type OwnerSortKey = 'cls' | 'comments' | 'allCls' | 'allComments' | 'owner';
+
+export interface OwnerLoadEntry {
+  email: string;
+  /** CLs reviewed and comments added in the selected directory (or across Chromium when `dir` is ""). */
+  cls: number;
+  comments: number;
+  /** CLs reviewed and comments added across all of Chromium over the selected quarters. */
+  allCls: number;
+  allComments: number;
+  /** 3-level OWNERS directories listing this person. */
+  ownedDirs: string[];
+}
+
+export interface HistBin {
+  label: string;
+  lo: number;
+  hi: number;
+}
+
+export const HIST_BINS: readonly HistBin[] = [
+  { label: '0', lo: 0, hi: 0 },
+  { label: '1–2', lo: 1, hi: 2 },
+  { label: '3–5', lo: 3, hi: 5 },
+  { label: '6–10', lo: 6, hi: 10 },
+  { label: '11–25', lo: 11, hi: 25 },
+  { label: '26–50', lo: 26, hi: 50 },
+  { label: '51–100', lo: 51, hi: 100 },
+  { label: '101–250', lo: 101, hi: 250 },
+  { label: '251+', lo: 251, hi: Infinity },
+];
+
+export interface OwnerLoadView {
+  /** "" for all of Chromium, else the selected directory ("a/b/"). */
+  dir: string;
+  /** Non-null when `dir` had no OWNERS file of its own and fell back to `inheritedFrom`. */
+  inheritedFrom: string | null;
+  owners: OwnerLoadEntry[];
+  /** Owners with at least 1 CL reviewed in `dir` (or overall when `dir` is ""). */
+  activeOwners: number;
+  /** Fewest owners whose `metric` counts make up half the owners' total there. */
+  halfBy: number;
+  bins: readonly HistBin[];
+  counts: number[];
+  shares: number[];
+  allCounts: number[];
+  allShares: number[];
+  allTotal: number;
+}
+
+export function parseQuarterLoad(raw: unknown): QuarterLoadFile | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const f = raw as Partial<QuarterLoadFile>;
+  const hasSlice = (s: unknown): boolean => Boolean(
+    s && typeof s === 'object' && Array.isArray((s as QuarterSlice).dirs) &&
+    Array.isArray((s as QuarterSlice).rows) && (s as QuarterSlice).dirs.length === (s as QuarterSlice).rows.length,
+  );
+  if (f.v !== 1 || typeof f.quarter !== 'string' || !Array.isArray(f.people) || !hasSlice(f)) return null;
+  if (f.prod !== undefined && !hasSlice(f.prod)) return null;
+  return f as QuarterLoadFile;
+}
+
+/** How many of the largest values make up at least half the total (as cosh.review_load.half_by). */
+export function halfBy(values: readonly number[]): number {
+  let need = values.reduce((a, b) => a + b, 0) / 2;
+  let n = 0;
+  for (const v of [...values].sort((a, b) => b - a)) {
+    if (need <= 0) break;
+    need -= v;
+    n++;
+  }
+  return n;
+}
+
+export function histogramCounts(values: readonly number[], bins: readonly HistBin[] = HIST_BINS) {
+  const counts = Array.from({ length: bins.length }, () => 0);
+  for (const v of values) {
+    const i = bins.findIndex((b) => v >= b.lo && v <= b.hi);
+    if (i >= 0) counts[i]++;
+  }
+  const total = values.length;
+  return { counts, shares: counts.map((c) => (total ? c / total : 0)) };
+}
+
+/** Normalises a typed or picked directory against the known table and OWNERS directories: "" for all
+ * of Chromium, "a/b/" when known, or null when no directory matches. */
+export function resolveOwnerDir(raw: string, all: Pick<All, 'dirs' | 'owners'>): string | null {
+  const t = raw.trim().replace(/^\/+/, '');
+  if (!t) return '';
+  const d = t === '(root)' || t === '(root)/' ? '(root)/' : t.endsWith('/') ? t : `${t}/`;
+  if (all.dirs.some((e) => e[0] === d)) return d;
+  const own = all.owners;
+  if (own?.inherited && d in own.inherited) return d;
+  if (own?.dirs && Object.keys(own.dirs).some((k) => k === d || k.startsWith(d))) return d;
+  return null;
+}
+
+/** Sums `quarterFiles` for `roster` overall and (when `dir` is non-empty) in `dir`, returning the
+ * owners of `dir` and both histograms (`counts`/`shares` for `dir`, `allCounts`/`allShares` overall). */
+export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
+  quarterFiles: readonly QuarterLoadFile[], dir: string, metric: OwnerMetric, prod = false): OwnerLoadView | null {
+  const people = roster?.people;
+  if (!people?.length) return null;
+  const dirsMap = roster!.dirs ?? {};
+  const ownedByPerson: string[][] = Array.from({ length: people.length }, () => []);
+  for (const [d3, ixs] of Object.entries(dirsMap)) {
+    for (const idx of ixs) {
+      if (idx >= 0 && idx < people.length) ownedByPerson[idx].push(d3);
+    }
+  }
+  for (const ds of ownedByPerson) ds.sort();
+
+  const sumDir = (target: string) => {
+    const m = new Map<string, [number, number]>();
+    for (const qf of quarterFiles) {
+      const slice: QuarterSlice = prod && qf.prod ? qf.prod : qf;
+      const di = slice.dirs.indexOf(target);
+      if (di < 0) continue;
+      const flat = slice.rows[di];
+      for (let k = 0; k + 2 < flat.length; k += 3) {
+        const email = qf.people[flat[k]];
+        if (!email) continue;
+        const cur = m.get(email);
+        if (cur) {
+          cur[0] += flat[k + 1];
+          cur[1] += flat[k + 2];
+        } else {
+          m.set(email, [flat[k + 1], flat[k + 2]]);
+        }
+      }
+    }
+    return m;
+  };
+
+  const overall = sumDir('');
+  const inDir = dir ? sumDir(dir) : overall;
+
+  let indices: number[] = [];
+  let inheritedFrom: string | null = null;
+  if (!dir) {
+    indices = people.map((_, i) => i);
+  } else {
+    const set = new Set<number>();
+    for (const [d3, ixs] of Object.entries(dirsMap)) {
+      if (d3 === dir || d3.startsWith(dir)) {
+        for (const i of ixs) set.add(i);
+      }
+    }
+    if (set.size) {
+      indices = [...set].sort((a, b) => a - b);
+    } else if (roster!.inherited?.[dir]) {
+      [inheritedFrom, indices] = roster!.inherited[dir];
+    } else {
+      for (let anc = parentOf(dir); anc; anc = parentOf(anc)) {
+        if (dirsMap[anc]?.length) {
+          inheritedFrom = anc;
+          indices = [...dirsMap[anc]];
+          break;
+        }
+        if (roster!.inherited?.[anc]) {
+          [inheritedFrom, indices] = roster!.inherited[anc];
+          break;
+        }
+      }
+    }
+  }
+
+  const pick = (e: { cls: number; comments: number }) => (metric === 'cls' ? e.cls : e.comments);
+  const allValues = people.map((email) => {
+    const t = overall.get(email);
+    return metric === 'cls' ? (t?.[0] ?? 0) : (t?.[1] ?? 0);
+  });
+  const allHist = histogramCounts(allValues);
+
+  const owners: OwnerLoadEntry[] = indices
+    .filter((i) => i >= 0 && i < people.length)
+    .map((i) => {
+      const email = people[i];
+      const d = inDir.get(email);
+      const a = overall.get(email);
+      return {
+        email,
+        cls: d?.[0] ?? 0,
+        comments: d?.[1] ?? 0,
+        allCls: a?.[0] ?? 0,
+        allComments: a?.[1] ?? 0,
+        ownedDirs: ownedByPerson[i],
+      };
+    });
+
+  const values = owners.map(pick);
+  const hist = dir ? histogramCounts(values) : allHist;
+  return {
+    dir,
+    inheritedFrom,
+    owners,
+    activeOwners: owners.filter((o) => o.cls > 0).length,
+    halfBy: halfBy(values),
+    bins: HIST_BINS,
+    counts: hist.counts,
+    shares: hist.shares,
+    allCounts: allHist.counts,
+    allShares: allHist.shares,
+    allTotal: people.length,
+  };
+}
+
+export function sortOwnerLoad(entries: readonly OwnerLoadEntry[], key: OwnerSortKey, asc: boolean): OwnerLoadEntry[] {
+  const s = asc ? 1 : -1;
+  const cmpNum = (a: number, b: number) => (a - b) * s;
+  return [...entries].sort((a, b) => {
+    if (key === 'owner') return (a.email < b.email ? -1 : a.email > b.email ? 1 : 0) * s;
+    const primary = key === 'cls'
+      ? cmpNum(a.cls, b.cls) || cmpNum(a.comments, b.comments) || cmpNum(a.allCls, b.allCls)
+      : key === 'comments'
+        ? cmpNum(a.comments, b.comments) || cmpNum(a.cls, b.cls) || cmpNum(a.allComments, b.allComments)
+        : key === 'allCls'
+          ? cmpNum(a.allCls, b.allCls) || cmpNum(a.cls, b.cls) || cmpNum(a.allComments, b.allComments)
+          : cmpNum(a.allComments, b.allComments) || cmpNum(a.comments, b.comments) || cmpNum(a.allCls, b.allCls);
+    return primary || (a.email < b.email ? -1 : a.email > b.email ? 1 : 0);
+  });
 }

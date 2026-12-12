@@ -3097,6 +3097,69 @@ details.rf-method[open] > summary {
   color: #fff;
 }
 
+/* Owners' review load subsection: distribution histogram and sortable list of listed owners. */
+.rl-owner-load {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.rl-owner-load > h3 {
+  margin-top: 0;
+}
+
+.rl-own-controls {
+  margin-bottom: 12px;
+}
+
+button.rl-dir-pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+  cursor: pointer;
+}
+
+button.rl-dir-pick:hover,
+button.rl-dir-pick[aria-pressed='true'] {
+  text-decoration: underline;
+}
+
+button.rl-dir-pick:focus-visible,
+button.rl-sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+button.rl-sort {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button.rl-sort:hover {
+  color: var(--accent);
+}
+
+.rl-own-people th.rl-own-email {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.rl-own-people td.rl-own-dirs {
+  overflow-wrap: anywhere;
+}
+
 /* ---- Review Timezones (review-timezones.html) ---- */
 
 /* A region with no owner at work is dimmed; the author's own region, in the table of who reviews

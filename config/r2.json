@@ -4,6 +4,7 @@
   "prefixes": {
     "review-feedback/threads/v4": "review-threads",
     "review-feedback/people/v2": "feedback-people",
-    "review-load/people/v2": "review-load-people"
+    "review-load/people/v2": "review-load-people",
+    "review-load/quarters/v1": "review-load-quarters"
   }
 }

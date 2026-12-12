@@ -20,9 +20,10 @@ mid-2017), with two switches at the top:
   the fetched Gerrit weeks and main's history cover. The directory tables and
   per-reviewer R2 files stay on whole quarters.
 - **Code** (`#code=prod` in the URL; `#period=week&code=prod` with Weeks)
-  switches every chart, both directory tables and the reviewer overlay from
-  **All code** to **Production code**, removing changes to files in test
-  directories or with test file names (below, "Production code").
+  switches every chart, both directory tables, the owners' distribution and
+  list, and the reviewer overlay from **All code** to **Production code**,
+  removing changes to files in test directories or with test file names
+  (below, "Production code").
 
 1. **Commits landed per quarter / week**: every first-parent commit on `main`, and
    those excluding bots (no `Bot-Commit` footer, author not in
@@ -54,6 +55,14 @@ mid-2017), with two switches at the top:
    90th by default, or the median or 75th), shaded against all of
    Chromium's same percentile in that quarter (red: twice as long or more;
    green: half or less).
+6. **Who could share the load**: for the same directories and four quarters,
+   review concentration (`Half the review done by`), listed owners who
+   reviewed, the share of lines reviewed by an owner, and non-committers'
+   lines approved by two owners; followed by **Owners' review load**, a
+   distribution histogram and sortable table of every listed owner's CLs
+   reviewed and review comments added over any chosen range of whole
+   quarters, filterable to any directory by selecting it in the directory
+   table or typing its path.
 
 Typing an address adds that reviewer: a line on each quarterly chart (commits they
 reviewed, lines they reviewed, their turn-to-answer time, the hours CLs
@@ -284,7 +293,49 @@ lines, 48% of them approved by two owners (on production code alone: 1,512
 reviewers, 115 doing half; 1,108 of 1,352 listed owners active; 71% of lines
 reviewed by an owner; 795k non-committer lines, 46% approved by two owners).
 
-Nothing here is per person: no file names an owner or says what one did.
+### Owners' review load
+
+Below the directory table, "Owners' review load" lists the individuals in the
+current `OWNERS` snapshot (`owners.people` in `all.json`, named by their most
+recent address via `exact_identities`) so directory leads can see how review
+is spread across owners and identify who has spare capacity to step up:
+
+- **Time range**: presets (`Past quarter`, `Past year` — the default four
+  quarters, matching the table above — and `Past 2 years`) plus `From` and
+  `To` quarter selectors spanning every whole quarter since 2017Q3.
+- **Metrics**:
+  - **CLs reviewed**: reviewed commits landed in the chosen quarters that the
+    person approved (`Reviewed-by`), counted in a directory whenever
+    `split_lines` ("Who read what") credits them with reading changed lines
+    there. Over the default four quarters, the count of owners with at least
+    one CL reviewed matches `Owners who reviewed` in the directory table
+    above.
+  - **Comments added**: review comments written in the chosen quarters on
+    human-owned `chromium/src` `main` CLs (excluding comments on one's own
+    CLs and bot accounts), placed on today's directories as `cosh/paths.py`
+    places them: inline comments on their file, and patchset-level or
+    commit-message comments on the reviewer's own inline anchor on that CL.
+    Bare `LGTM` sign-offs without inline comments therefore don't inflate
+    comment counts.
+- **Directory filter**: selecting a directory name in the "Who could share
+  the load" table (or typing/picking one in the Directory field) narrows the
+  table and histogram to the people listed in an `OWNERS` file in that
+  directory or below (`owners.dirs`). When a listed directory has no `OWNERS`
+  file in it or below (194 of 755 directories on 2026Q3, such as
+  `base/containers/`), it falls back to the nearest ancestor `OWNERS` file
+  up to `set noparent` (`owners.inherited`, stopping before root `OWNERS`
+  when a closer ancestor has owners) and notes where those owners are
+  inherited from.
+- **Histogram**: share of owners across nine fixed bins (`0`, `1–2`, `3–5`,
+  `6–10`, `11–25`, `26–50`, `51–100`, `101–250`, `251+`), for either CLs
+  reviewed or comments added. When a directory is selected, its owners'
+  in-directory distribution is drawn beside the overall Chromium owners
+  distribution so directories of different sizes can be compared directly.
+- **In-directory vs All Chromium columns**: when filtered to a directory, the
+  table shows each owner's CLs reviewed and comments both **in that
+  directory** and across **All Chromium**, separating owners who did few
+  reviews there because they carry heavy review load elsewhere from active
+  owners with light overall load. Every column sorts ascending or descending.
 
 ## Data flow
 
@@ -292,7 +343,8 @@ Nothing here is per person: no file names an owner or says what one did.
 gerrit.sqlite + notedb/ ─┐
 reviews.sqlite ──────────┴─ review-timeline ─▶ review-timeline.sqlite ─┬─▶ balance-interdiff, balance-cl, …
 commits.sqlite, reviews.sqlite, OWNERS in shared/chromium ────────────┴─ review-load ─▶ web/public/review-load/all.json
-                                                                                     └▶ data/private/review-load-people/ ─ r2 publish ─▶ R2
+                                                                                     ├▶ data/private/review-load-people/ ───┬─ r2 publish ─▶ R2
+                                                                                     └▶ data/private/review-load-quarters/ ─┘
 ```
 
 - `python3 -m cosh.review_timeline` (`cosh/review_timeline.py`) writes
@@ -316,54 +368,63 @@ commits.sqlite, reviews.sqlite, OWNERS in shared/chromium ───────�
 - `nice -n 5 python3 -m cosh.review_load` (`cosh/review_load.py`) writes
   the page's files. `python3 -m cosh update` runs both.
 
-Published files: `all.json` in `web/public/review-load/` (committed), and
-the per-reviewer files, written gzipped to `data/private/review-load-people/`
-and uploaded, when deploying, by `python3 -m cosh.r2 publish review-load/people/v2` to the
-R2 bucket (`docs/r2.md`; until 2026-11-14 they were committed next to
-`all.json`). On localhost the page reads the local copies:
+Published files: `all.json` in `web/public/review-load/` (committed), the
+per-reviewer files in `data/private/review-load-people/`, and the per-quarter
+reviewer load files in `data/private/review-load-quarters/`, uploaded when
+deploying by `python3 -m cosh.r2 publish review-load/people/v2 review-load/quarters/v1`
+to the R2 bucket (`docs/r2.md`; until 2026-11-14 the per-reviewer files were
+committed next to `all.json`). On localhost the page reads the local copies:
 
 | File | Holds |
 |---|---|
-| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything and the day of the OWNERS files; and `prod`: the same series, `weekly` (sharing top-level `weeks`), `dirs`, `others` and `owners` restricted to production code |
+| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything, the day of the OWNERS files, and the roster (`people`, `dirs`, `inherited`); and `prod`: the same series, `weekly` (sharing top-level `weeks`), `dirs`, `others` and `owners` restricted to production code |
 | `<name>.json` | one reviewer, in one file (version 2), fetched in one request: `years`, by year, `{"q": {quarter number: [commits reviewed, lines reviewed, attention weekday hours, CLs counted in them, asked-to-answer hours (summed; the reviewer's working hours since 2026-11-16), answers]}}`; `dirs`, by quarter (the table's four), their 3-level directories `[directory, lines]` (until 2026-11-15 also attention hours and CLs); `turns`, by quarter, `[median working hours, turns]`; `rows`, by table row (`d:<dir>`, `o:<dir>` for its "Other", `o:` for what no listed directory covers), their turns over the four quarters `[50th, 75th, 90th percentile, turns]`; and `prod`, the same four fields restricted to production code (omitted when identical to all code, `{}` when the reviewer reviewed only test files) |
+| `<quarter>.json` | one whole quarter (`review-load/quarters/v1/<quarter>.json`, version 1): `people` (active exact-identity addresses), `dirs` (`""` for all of Chromium, then sorted 1-, 2- and 3-level directories), `rows` (parallel flat integer triples `[person_index, cls_reviewed, comments_added, ...]`), and `prod` (`{dirs, rows}` restricted to production code, omitted when identical to all code), independent of today's OWNERS snapshot so finished quarters never change |
 
 `<name>` is the address as typed, lower case, as the Feedback Index names its files
 (`cosh.review_feedback.file_name`). The bucket can't be listed, so a
-reviewer is found only by typing their address. Until 2026-11-14 a
+non-owner reviewer's detail is found only by typing their address, while the
+owners' subsection lists public `OWNERS` addresses (`docs/plan.md`, ground
+rule 3). Until 2026-11-14 a
 reviewer's data was one file per year and per table quarter
 (`review-load/people/v1/`, named by a salted hash), up to 14 requests of
-about 100 bytes each for one lookup. Nothing on the page lists
-or ranks people.
+about 100 bytes each for one lookup.
 
 ## Against the goals (`docs/goals.md`)
 
-- **A clean, constructive page (goal 1).** Four charts and two tables. The
-  page shows load and waits as aggregates; it lists and ranks nobody, and a
-  wait is described as time a change waited, not as a reviewer's fault.
-- **Figures about an individual (goal 2).** A reviewer's figures appear
-  only after their address is typed, and the page computes them from the
-  published files. The table compares like with like (their hours per
-  turn against everyone's in the same directory). The charts don't yet:
-  their lines and waits are drawn against all of Chromium's mean, whatever
-  directories they review in, and nothing has been measured about how
-  reproducible a reviewer's quarterly figures are.
+- **A clean, constructive page (goal 1).** Four trend charts, two directory
+  tables and an owners' distribution histogram and list. Waits are described
+  as time a change waited, not as a reviewer's fault, and the owners' table
+  pairs in-directory counts with all-Chromium counts and notes that people
+  sit in `OWNERS` files for varied roles, so leads can spot spare capacity
+  constructively rather than treat low counts in one directory as neglect.
+- **Figures about an individual (goal 2).** Identities use
+  `cosh.people.exact_identities`, naming each person by their most recent
+  address, and the page computes every range total and histogram bin directly
+  from the published quarterly files. A non-owner reviewer's figures appear
+  only after their address is typed. The directory table compares like with
+  like (a looked-up reviewer's hours per turn against everyone's in the same
+  directory). The trend charts don't yet: their lines and waits are drawn
+  against all of Chromium's spread, whatever directories they review in.
 - **Weekly update (goal 3).** The timeline step reads only CLs and listings
   that are new or changed, then redoes `cl_reviewers` and `cl_turns` for
-  those CLs and any whose working windows moved (22 s for a week of CLs); `review-load` takes 142 s and
-  2.9 GB (2026-12-11), computing both all-code and production-code views in one pass over the
-  38 quarters' OWNERS files (one quarter's at a time)
-  and the files of every commit with two or more approvers for the split among them. A new week
-  updates `all.json`'s rolling 104-week aggregate series; because per-reviewer files cover
-  only whole quarters, past quarterly figures don't move and no R2 reviewer file changes
-  until a quarter completes.
-- **Repository volume (goal 4).** `all.json` is 304 KB (112 KB gzipped) on 2026-12-11,
-  including the 104-week aggregate series, the OWNERS figures, and `prod`.
-  Per-reviewer files live in R2 (`review-load/people/v2/`, 3.8 MB gzipped across 6,345 files;
-  `prod` omitted for the 37% of reviewers with no test files): a completed
-  quarter rewrites only the files of reviewers active in it.
+  those CLs and any whose working windows moved (22 s for a week of CLs); `review-load` takes 172 s and
+  3.0 GB (2026-12-12), computing both all-code and production-code views in one pass over the
+  37 quarters' OWNERS files (one quarter's at a time), the files of every commit with two or more
+  approvers, and streaming `reviews.sqlite`'s comments in primary-key order. A new week updates
+  `all.json`'s rolling 104-week aggregate series; because per-reviewer and per-quarter R2 files
+  cover only whole quarters and `<quarter>.json` doesn't depend on today's OWNERS snapshot,
+  finished quarters never change and no R2 file changes until a quarter completes.
+- **Repository volume (goal 4).** `all.json` is 668 KB (204 KB gzipped) on 2026-12-12,
+  including the 104-week aggregate series, the OWNERS roster, and `prod`.
+  Per-reviewer files (`review-load/people/v2/`, 3.8 MB gzipped across 6,345 files; `prod`
+  omitted for the 37% of reviewers with no test files) and per-quarter files
+  (`review-load/quarters/v1/`, 6.6 MB gzipped across 37 files, 229 KB for 2026Q3) live in R2: a completed
+  quarter adds one new `<quarter>.json` object and rewrites only the per-reviewer files
+  of people active in it.
 - **Tokens (goal 5).** None: no model calls.
 - **Data flow (goal 6).** One shared store (`review-timeline.sqlite`), one
-  publish step, two published stores.
+  publish step, three published stores (`all.json` and two R2 prefixes).
 
 ## Not done yet
 

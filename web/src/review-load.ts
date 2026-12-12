@@ -9,6 +9,7 @@ import { weekMonday, weekSunday, weekTitle } from './data.ts';
 import { isPersonFile, looksLikeEmail, personFile } from './feedback.ts';
 import { fmtDay, fmtInt, fmtNum } from './format.ts';
 import {
+  buildOwnerLoad,
   buildPersonFromPayload,
   change,
   codeAll,
@@ -19,10 +20,12 @@ import {
   logShade,
   meanLines,
   overallPct,
+  parseQuarterLoad,
   PERIODS,
   quarterStartMs,
   readCodeHash,
   readPeriodHash,
+  resolveOwnerDir,
   reviewersPerCommit,
   ownRow,
   PCT_KEYS,
@@ -30,19 +33,23 @@ import {
   personSeries,
   quarterLabel,
   ratio,
+  sortOwnerLoad,
   totalLines,
   waitShade,
   type All,
   type Code,
   type DirRow,
+  type OwnerMetric,
+  type OwnerSortKey,
   type PctKey,
   type Period,
   type Person,
+  type QuarterLoadFile,
   type Series,
   type Spread,
   type PersonFile,
 } from './load.ts';
-import { LOAD_PEOPLE, r2Url } from './r2.ts';
+import { LOAD_PEOPLE, LOAD_QUARTERS, r2Url } from './r2.ts';
 import { fragment, msg, type Vars } from './text.ts';
 import { showDataSpan } from './data-span.ts';
 import { initAnchors } from './anchors.ts';
@@ -55,6 +62,7 @@ declare global {
       period: Period;
       code: Code;
       charts: Record<string, Chart>;
+      ownersChart: Chart | null;
     };
   }
 }
@@ -67,6 +75,8 @@ const DATA = 'review-load/';
 const MIN_TURNS = 5;
 /** The OWNERS table shows a share of non-committers' lines from this many. */
 const MIN_NEW_LINES = 1000;
+/** Rows shown initially in the individual OWNERS table before "Show all". */
+const OWNERS_PAGE_SIZE = 50;
 
 const state = {
   all: null as All | null,
@@ -78,9 +88,20 @@ const state = {
   ownersExpanded: new Set<string>(),
   /** The table's percentile. */
   pct: 'p90' as PctKey,
+  /** Owners' review load filters and sort state. */
+  ownerFrom: '',
+  ownerTo: '',
+  ownerDir: '',
+  ownerMetric: 'cls' as OwnerMetric,
+  ownerSort: 'cls' as OwnerSortKey,
+  ownerAsc: false,
+  ownerShowAll: false,
+  quarterCache: new Map<string, QuarterLoadFile | null>(),
+  ownerSeq: 0,
 };
 const charts: Record<string, Chart> = {};
-window.__rl = { all: null, person: null, period: state.period, code: state.code, charts };
+let ownersChart: Chart | null = null;
+window.__rl = { all: null, person: null, period: state.period, code: state.code, charts, ownersChart: null };
 
 const put = (target: Element, key: string, vars: Vars = {}) => target.replaceChildren(fragment(key, vars));
 
@@ -406,8 +427,11 @@ function heatCell(v: number, lo: number, hi: number): HTMLTableCellElement {
   return td;
 }
 
-/** A row with its directory cell: the name, indented, and the button that opens it (in `expanded`). */
-function dirHead(r: DirRow, expanded: Set<string>, rerender: () => void, span: number): HTMLTableRowElement {
+/** A row with its directory cell: the name, indented, and the button that opens it (in `expanded`).
+ * When `pickDir` is given (the OWNERS directory table), directory names are buttons that filter the
+ * owners' distribution and list below. */
+function dirHead(r: DirRow, expanded: Set<string>, rerender: () => void, span: number,
+  pickDir?: (path: string) => void): HTMLTableRowElement {
   const n = r.node;
   const tr = el('tr', undefined, `rf-dir-row rf-dir-${n ? n.kind : 'more'}`);
   tr.dataset.key = r.key;
@@ -431,9 +455,20 @@ function dirHead(r: DirRow, expanded: Set<string>, rerender: () => void, span: n
   } else {
     label.append(el('span', undefined, 'ar-toggle-space'));
   }
-  const s = el('span', name, n?.kind === 'dir' ? 'rf-dir-name' : 'rf-dir-group');
-  if (n?.kind === 'dir') s.title = n.path;
-  label.append(s);
+  if (pickDir && n?.kind === 'dir') {
+    const active = state.ownerDir === n.path;
+    if (active) tr.setAttribute('aria-selected', 'true');
+    const b = el('button', name, 'rf-dir-name rl-dir-pick');
+    b.type = 'button';
+    b.title = msg('own-dir-pick-title');
+    b.setAttribute('aria-pressed', String(active));
+    b.addEventListener('click', () => pickDir(n.path));
+    label.append(b);
+  } else {
+    const s = el('span', name, n?.kind === 'dir' ? 'rf-dir-name' : 'rf-dir-group');
+    if (n?.kind === 'dir') s.title = n.path;
+    label.append(s);
+  }
   th.append(label);
   tr.append(th);
   if (!n) {
@@ -495,9 +530,19 @@ function renderDirs() {
 const fmtShare = (a: number, b: number, min: number) =>
   (b >= min ? fmtNum(a / b, { style: 'percent', maximumFractionDigits: 0 }) : '');
 
+const hasOwnerRoster = (all: All | null): boolean => Boolean(all?.owners?.people?.length);
+
+function formatAtDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US',
+    { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+}
+
 function ownersRow(r: DirRow): HTMLTableRowElement {
   const n = r.node;
-  const tr = dirHead(r, state.ownersExpanded, renderOwners, 6);
+  const pick = hasOwnerRoster(curAll())
+    ? (path: string) => setOwnerDir(state.ownerDir === path ? '' : path)
+    : undefined;
+  const tr = dirHead(r, state.ownersExpanded, renderOwnersTable, 6, pick);
   if (!n) return tr;
   const o = n.own;
   const lines = totalLines(n);
@@ -511,21 +556,345 @@ function ownersRow(r: DirRow): HTMLTableRowElement {
   return tr;
 }
 
+function renderOwnersTable() {
+  const all = curAll()!;
+  if (!all.owners) return;
+  $('#rl-owners tbody').replaceChildren(...dirRows(dirTree(all, null), state.ownersExpanded, false).map(ownersRow));
+}
+
+function syncOwnerDatalist(all: All) {
+  const datalist = $('#rl-own-dir-list');
+  const bySize = [...all.dirs].sort((a, b) =>
+    b[1].slice(1).reduce((s, v) => s + v, 0) - a[1].slice(1).reduce((s, v) => s + v, 0));
+  datalist.replaceChildren(...bySize.map((d) => {
+    const opt = el('option');
+    opt.value = d[0];
+    return opt;
+  }));
+}
+
 function renderOwners() {
   const all = curAll()!;
   const section = $('#owners');
   section.hidden = !all.owners;
   if (!all.owners) return;
+  if (state.ownerDir && resolveOwnerDir(state.ownerDir, all) === null) {
+    state.ownerDir = '';
+    state.ownerShowAll = false;
+    if (state.ownerSort === 'allCls' || state.ownerSort === 'allComments') {
+      state.ownerSort = state.ownerSort === 'allCls' ? 'cls' : 'comments';
+    }
+    $<HTMLInputElement>('#rl-own-dir').value = '';
+    $<HTMLButtonElement>('#rl-own-dir-clear').hidden = true;
+    $('#rl-own-dir-status').replaceChildren();
+  }
+  syncOwnerDatalist(all);
   const tq = all.table_quarters.slice(1);
   const o = ownRow(all.owners.all);
   const lines = all.reviewed_lines.slice(-tq.length).reduce((a, b) => a + b, 0);
-  $('#rl-owners tbody').replaceChildren(...dirRows(dirTree(all, null), state.ownersExpanded, false).map(ownersRow));
+  renderOwnersTable();
   const pct = (a: number, b: number) => fmtNum(b ? a / b : 0, { style: 'percent', maximumFractionDigits: 0 });
   put($('#rl-owners-note'), 'owners-note', { from: quarterLabel(tq[0]), to: quarterLabel(tq.at(-1)!),
-    at: new Date(`${all.owners.at}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }),
+    at: formatAtDate(all.owners.at),
     reviewers: fmtInt(o.reviewers ?? 0), half: fmtInt(o.half ?? 0), listed: fmtInt(o.listed ?? 0), active: fmtInt(o.active ?? 0),
     idle: fmtInt((o.listed ?? 0) - (o.active ?? 0)), owner: pct(o.ownerLines, lines),
-    newLines: fmtBig(o.newLines), two: pct(o.newTwo, o.newLines), twoLines: fmtBig(o.newTwo), minNew: fmtInt(MIN_NEW_LINES) });
+    newLines: fmtBig(o.newLines), two: pct(o.newTwo, o.newLines), twoLines: fmtBig(o.newTwo),
+    minNew: fmtInt(MIN_NEW_LINES), roster: hasOwnerRoster(all) });
+  const sub = $('#rl-owner-load');
+  sub.hidden = !hasOwnerRoster(all);
+  if (hasOwnerRoster(all)) renderOwnerLoadView();
+}
+
+// ---- individual OWNERS review load & distribution
+
+function selectedOwnerQuarters(all: All): string[] {
+  const fi = Math.max(0, all.quarters.indexOf(state.ownerFrom));
+  const ti = all.quarters.indexOf(state.ownerTo);
+  const end = ti >= fi ? ti : all.quarters.length - 1;
+  return all.quarters.slice(fi, end + 1);
+}
+
+function syncOwnerPresets(all: All) {
+  const qs = selectedOwnerQuarters(all);
+  const endsAtLatest = qs.at(-1) === all.quarters.at(-1);
+  for (const input of document.querySelectorAll<HTMLInputElement>('#rl-own-preset input[name="rl-own-preset"]')) {
+    const n = Number(input.value);
+    const wantLen = Math.min(n, all.quarters.length);
+    input.checked = endsAtLatest && qs.length === wantLen;
+  }
+}
+
+function initOwnerControls(all: All) {
+  if (!hasOwnerRoster(all)) return;
+  const tq = all.table_quarters.slice(1);
+  state.ownerTo = all.quarters.at(-1)!;
+  state.ownerFrom = tq[0] ?? all.quarters[Math.max(0, all.quarters.length - 4)];
+  const fromSel = $<HTMLSelectElement>('#rl-own-from');
+  const toSel = $<HTMLSelectElement>('#rl-own-to');
+  const fillSelect = (sel: HTMLSelectElement, chosen: string) => {
+    sel.replaceChildren(...all.quarters.map((q) => {
+      const opt = el('option', quarterLabel(q));
+      opt.value = q;
+      opt.selected = q === chosen;
+      return opt;
+    }));
+  };
+  fillSelect(fromSel, state.ownerFrom);
+  fillSelect(toSel, state.ownerTo);
+  syncOwnerPresets(all);
+}
+
+async function ensureOwnerQuarters(): Promise<void> {
+  const all = curAll();
+  if (!all || !hasOwnerRoster(all)) return;
+  const qs = selectedOwnerQuarters(all);
+  const missing = qs.filter((q) => !state.quarterCache.has(q));
+  if (!missing.length) {
+    renderOwnerLoadView();
+    return;
+  }
+  const seq = ++state.ownerSeq;
+  document.body.dataset.ownersPending = '1';
+  if (!ownersChart) $('#rl-own-hist-note').textContent = msg('own-hist-loading');
+  const v = all.quarters.at(-1)!;
+  await Promise.all(missing.map(async (q) => {
+    try {
+      const raw = await getJson<unknown>(r2Url(LOAD_QUARTERS, `${q}.json`, v));
+      state.quarterCache.set(q, parseQuarterLoad(raw));
+    } catch {
+      state.quarterCache.set(q, null);
+    }
+  }));
+  if (seq !== state.ownerSeq) return;
+  delete document.body.dataset.ownersPending;
+  renderOwnerLoadView();
+}
+
+function setOwnerDir(dir: string) {
+  state.ownerDir = dir;
+  state.ownerShowAll = false;
+  if (!dir && (state.ownerSort === 'allCls' || state.ownerSort === 'allComments')) {
+    state.ownerSort = state.ownerSort === 'allCls' ? 'cls' : 'comments';
+  }
+  const input = $<HTMLInputElement>('#rl-own-dir');
+  input.value = dir;
+  $<HTMLButtonElement>('#rl-own-dir-clear').hidden = !dir;
+  $('#rl-own-dir-status').replaceChildren();
+  if (curAll()?.owners) renderOwnersTable();
+  renderOwnerLoadView();
+}
+
+function destroyOwnersChart() {
+  ownersChart?.destroy();
+  ownersChart = null;
+  if (window.__rl) window.__rl.ownersChart = null;
+}
+
+function renderOwnerLoadView() {
+  const all = curAll();
+  if (!all || !hasOwnerRoster(all)) return;
+  const qs = selectedOwnerQuarters(all);
+  const files = qs.flatMap((q) => {
+    const f = state.quarterCache.get(q);
+    return f ? [f] : [];
+  });
+  const view = buildOwnerLoad(all.owners, files, state.ownerDir, state.ownerMetric, isProd());
+  if (!view) return;
+
+  const filterEl = $('#rl-own-filter');
+  filterEl.hidden = !view.dir;
+  if (view.dir) {
+    put($('#rl-own-filter-name'), view.inheritedFrom ? 'own-filter-inherited' : 'own-filter-direct',
+      { dir: view.dir, n: fmtInt(view.owners.length), from: view.inheritedFrom ?? '' });
+  }
+
+  const t = theme();
+  const allLabel = msg('legend-own-all', { n: fmtInt(view.allTotal) });
+  const keys: Key[] = [];
+  const datasets: ChartDataset<'bar', number[]>[] = [];
+  if (view.dir) {
+    const dirLabel = msg('legend-own-dir', { dir: view.dir, n: fmtInt(view.owners.length) });
+    keys.push(
+      { label: dirLabel, color: withAlpha(t.series[0], 0.85), band: true },
+      { label: allLabel, color: withAlpha(t.series[2], 0.32), band: true },
+    );
+    datasets.push(
+      { label: dirLabel, data: view.shares, backgroundColor: withAlpha(t.series[0], 0.85),
+        borderColor: t.series[0], borderWidth: 1 },
+      { label: allLabel, data: view.allShares, backgroundColor: withAlpha(t.series[2], 0.32),
+        borderColor: withAlpha(t.series[2], 0.75), borderWidth: 1 },
+    );
+  } else {
+    keys.push({ label: allLabel, color: withAlpha(t.series[0], 0.85), band: true });
+    datasets.push({ label: allLabel, data: view.allShares, backgroundColor: withAlpha(t.series[0], 0.85),
+      borderColor: t.series[0], borderWidth: 1 });
+  }
+  legend($('#rl-own-hist-legend'), keys);
+
+  destroyOwnersChart();
+  ownersChart = new Chart<'bar', number[], string>($<HTMLCanvasElement>('#rl-own-hist'), {
+    type: 'bar',
+    data: { labels: view.bins.map((b) => b.label), datasets },
+    options: {
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      font: { family: t.font },
+      scales: {
+        x: { ...axis(t, msg(state.ownerMetric === 'cls' ? 'axis-own-cls' : 'axis-own-comments')),
+          grid: { display: false } },
+        y: { ...axis(t, msg('axis-own-share')), beginAtZero: true,
+          ticks: { color: t.text, font: { family: t.font },
+            callback: (v) => fmtNum(Number(v), { style: 'percent', maximumFractionDigits: 0 }) } },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const isDir = Boolean(view.dir) && ctx.datasetIndex === 0;
+              const n = (isDir ? view.counts : view.allCounts)[ctx.dataIndex] ?? 0;
+              const total = isDir ? view.owners.length : view.allTotal;
+              const share = (isDir ? view.shares : view.allShares)[ctx.dataIndex] ?? 0;
+              return `${ctx.dataset.label}: ${msg('tip-own-bin', {
+                n: fmtInt(n),
+                total: fmtInt(total),
+                pct: fmtNum(share, { style: 'percent', maximumFractionDigits: 1 }),
+              })}`;
+            },
+          },
+        },
+      },
+    },
+  });
+  window.__rl!.ownersChart = ownersChart;
+
+  put($('#rl-own-hist-note'), 'own-hist-note', {
+    metric: state.ownerMetric,
+    from: quarterLabel(qs[0]),
+    to: quarterLabel(qs.at(-1)!),
+    dir: view.dir,
+    inherited: view.inheritedFrom ?? '',
+    n: fmtInt(view.owners.length),
+    allN: fmtInt(view.allTotal),
+    active: fmtInt(view.activeOwners),
+    zero: fmtInt(view.counts[0] ?? 0),
+    half: fmtInt(view.halfBy),
+  });
+
+  renderOwnerTable(view);
+}
+
+function renderOwnerTable(view: NonNullable<ReturnType<typeof buildOwnerLoad>>) {
+  const all = curAll()!;
+  const head = $('#rl-own-people-head');
+  const sortTh = (label: string, key: OwnerSortKey, cls = '', title?: string, rowSpan?: number) => {
+    const th = el('th', undefined, cls || undefined);
+    th.setAttribute('scope', 'col');
+    if (rowSpan) th.rowSpan = rowSpan;
+    const active = state.ownerSort === key;
+    th.setAttribute('aria-sort', active ? (state.ownerAsc ? 'ascending' : 'descending') : 'none');
+    const btn = el('button', `${label}${active ? (state.ownerAsc ? ' ↑' : ' ↓') : ''}`, 'rl-sort');
+    btn.type = 'button';
+    if (title) btn.title = title;
+    btn.addEventListener('click', () => {
+      if (state.ownerSort === key) state.ownerAsc = !state.ownerAsc;
+      else {
+        state.ownerSort = key;
+        state.ownerAsc = key === 'owner';
+      }
+      renderOwnerTable(view);
+    });
+    th.append(btn);
+    return th;
+  };
+
+  if (view.dir) {
+    const tr1 = el('tr');
+    const g1 = el('th', msg('col-own-in-dir', { dir: view.dir }), 'rl-group');
+    g1.setAttribute('scope', 'colgroup');
+    g1.colSpan = 2;
+    const g2 = el('th', msg('col-own-all-chromium'), 'rl-group');
+    g2.setAttribute('scope', 'colgroup');
+    g2.colSpan = 2;
+    tr1.append(sortTh(msg('col-owner'), 'owner', '', undefined, 2), g1, g2);
+    const tr2 = el('tr');
+    tr2.append(
+      sortTh(msg('col-own-cls'), 'cls', 'num rl-group', msg('title-own-cls')),
+      sortTh(msg('col-own-comments'), 'comments', 'num', msg('title-own-comments')),
+      sortTh(msg('col-own-cls'), 'allCls', 'num rl-group', msg('title-own-all-cls')),
+      sortTh(msg('col-own-comments'), 'allComments', 'num', msg('title-own-all-comments')),
+    );
+    head.replaceChildren(tr1, tr2);
+  } else {
+    const tr = el('tr');
+    const dirsTh = el('th', msg('col-own-dirs'));
+    dirsTh.setAttribute('scope', 'col');
+    dirsTh.title = msg('title-own-dirs');
+    tr.append(
+      sortTh(msg('col-owner'), 'owner'),
+      sortTh(msg('col-own-cls'), 'cls', 'num', msg('title-own-all-cls')),
+      sortTh(msg('col-own-comments'), 'comments', 'num', msg('title-own-all-comments')),
+      dirsTh,
+    );
+    head.replaceChildren(tr);
+  }
+
+  const sorted = sortOwnerLoad(view.owners, state.ownerSort, state.ownerAsc);
+  const shown = state.ownerShowAll || sorted.length <= OWNERS_PAGE_SIZE ? sorted : sorted.slice(0, OWNERS_PAGE_SIZE);
+  const tbody = $('#rl-own-people tbody');
+  tbody.replaceChildren(...shown.map((entry) => {
+    const tr = el('tr');
+    const th = el('th', entry.email, 'rl-own-email');
+    th.setAttribute('scope', 'row');
+    tr.append(th);
+    if (view.dir) {
+      tr.append(
+        el('td', fmtInt(entry.cls), 'num rl-group'),
+        el('td', fmtInt(entry.comments), 'num'),
+        el('td', fmtInt(entry.allCls), 'num rl-group'),
+        el('td', fmtInt(entry.allComments), 'num'),
+      );
+    } else {
+      const dirsTd = el('td', undefined, 'rl-own-dirs');
+      const ds = entry.ownedDirs.length ? entry.ownedDirs : [msg('own-dirs-root')];
+      if (entry.ownedDirs.length > 3) dirsTd.title = entry.ownedDirs.join(', ');
+      ds.slice(0, 3).forEach((d, idx) => {
+        if (idx) dirsTd.append(document.createTextNode(', '));
+        if (entry.ownedDirs.length && resolveOwnerDir(d, all)) {
+          const b = el('button', d, 'rf-dir-name rl-dir-pick');
+          b.type = 'button';
+          b.title = msg('own-dir-pick-title');
+          b.addEventListener('click', () => setOwnerDir(d));
+          dirsTd.append(b);
+        } else {
+          dirsTd.append(el('span', d, 'rf-dir-name'));
+        }
+      });
+      if (ds.length > 3) {
+        dirsTd.append(document.createTextNode(' '), el('span', msg('own-dirs-extra', { n: fmtInt(ds.length - 3) }), 'muted'));
+      }
+      tr.append(
+        el('td', fmtInt(entry.cls), 'num'),
+        el('td', fmtInt(entry.comments), 'num'),
+        dirsTd,
+      );
+    }
+    return tr;
+  }));
+
+  const moreBtn = $<HTMLButtonElement>('#rl-own-more');
+  const hiddenCount = sorted.length - shown.length;
+  moreBtn.hidden = hiddenCount <= 0;
+  if (hiddenCount > 0) {
+    put(moreBtn, 'own-more', { n: fmtInt(sorted.length) });
+  }
+
+  put($('#rl-own-people-note'), 'own-people-note', {
+    dir: view.dir,
+    inherited: view.inheritedFrom ?? '',
+    at: formatAtDate(all.owners!.at),
+  });
 }
 
 function renderFindDone() {
@@ -670,11 +1039,89 @@ function init() {
     state.pct = v;
     if (state.all) renderDirs();
   });
-  void getJson<All>(`${DATA}all.json`).then((a) => {
+
+  $('#rl-own-preset').addEventListener('change', (e) => {
+    const all = state.all;
+    if (!all) return;
+    const n = Number((e.target as HTMLInputElement).value);
+    if (!Number.isFinite(n) || n < 1) return;
+    state.ownerTo = all.quarters.at(-1)!;
+    state.ownerFrom = all.quarters[Math.max(0, all.quarters.length - n)];
+    $<HTMLSelectElement>('#rl-own-from').value = state.ownerFrom;
+    $<HTMLSelectElement>('#rl-own-to').value = state.ownerTo;
+    void ensureOwnerQuarters();
+  });
+
+  const onQuarterChange = (which: 'from' | 'to') => {
+    const all = state.all;
+    if (!all) return;
+    const fromSel = $<HTMLSelectElement>('#rl-own-from');
+    const toSel = $<HTMLSelectElement>('#rl-own-to');
+    let fi = all.quarters.indexOf(fromSel.value);
+    let ti = all.quarters.indexOf(toSel.value);
+    if (fi < 0 || ti < 0) return;
+    if (fi > ti) {
+      if (which === 'from') ti = fi;
+      else fi = ti;
+    }
+    state.ownerFrom = all.quarters[fi];
+    state.ownerTo = all.quarters[ti];
+    fromSel.value = state.ownerFrom;
+    toSel.value = state.ownerTo;
+    syncOwnerPresets(all);
+    void ensureOwnerQuarters();
+  };
+  $('#rl-own-from').addEventListener('change', () => onQuarterChange('from'));
+  $('#rl-own-to').addEventListener('change', () => onQuarterChange('to'));
+
+  $('#rl-own-metric').addEventListener('change', (e) => {
+    const v = (e.target as HTMLInputElement).value as OwnerMetric;
+    if (v !== 'cls' && v !== 'comments') return;
+    state.ownerMetric = v;
+    if (state.ownerSort === 'cls' || state.ownerSort === 'comments') state.ownerSort = v;
+    renderOwnerLoadView();
+  });
+
+  const dirInput = $<HTMLInputElement>('#rl-own-dir');
+  const onDirInput = () => {
+    const all = curAll();
+    if (!all) return;
+    const raw = dirInput.value.trim();
+    $<HTMLButtonElement>('#rl-own-dir-clear').hidden = !raw;
+    const resolved = resolveOwnerDir(raw, all);
+    if (resolved === null) {
+      put($('#rl-own-dir-status'), 'own-dir-unknown', { dir: raw });
+      return;
+    }
+    $('#rl-own-dir-status').replaceChildren();
+    if (resolved !== state.ownerDir) {
+      state.ownerDir = resolved;
+      state.ownerShowAll = false;
+      if (!resolved && (state.ownerSort === 'allCls' || state.ownerSort === 'allComments')) {
+        state.ownerSort = state.ownerSort === 'allCls' ? 'cls' : 'comments';
+      }
+      if (all.owners) renderOwnersTable();
+      renderOwnerLoadView();
+    }
+  };
+  dirInput.addEventListener('change', onDirInput);
+  dirInput.addEventListener('input', onDirInput);
+  $('#rl-own-dir-clear').addEventListener('click', () => setOwnerDir(''));
+  $('#rl-own-filter-clear').addEventListener('click', () => setOwnerDir(''));
+  $('#rl-own-more').addEventListener('click', () => {
+    state.ownerShowAll = true;
+    renderOwnerLoadView();
+  });
+
+  void getJson<All>(`${DATA}all.json`).then(async (a) => {
     state.all = a;
     window.__rl!.all = a;
-    if (a) showDataSpan(a.data_span);
+    if (a) {
+      showDataSpan(a.data_span);
+      initOwnerControls(a);
+    }
     render();
+    if (a && hasOwnerRoster(curAll())) await ensureOwnerQuarters();
   }).catch(() => {}).finally(() => {
     document.body.dataset.ready = '1';
   });

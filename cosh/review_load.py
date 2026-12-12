@@ -5,21 +5,27 @@ for them, and where.
 Offline: reads commits.sqlite, reviews.sqlite and review-timeline.sqlite,
 read-only, and fetches nothing. No comment text is read.
 
-  nice -n 5 python3 -m cosh.review_load [--out DIR] [--people-out DIR] [--no-people]
+  nice -n 5 python3 -m cosh.review_load [--out DIR] [--people-out DIR] [--quarters-out DIR] [--no-people]
 
 Writes web/public/review-load/all.json (committed): every quarter's figures,
-the directory and OWNERS tables, the two-year weekly series, and `prod` (the
-same restricted to production code, leaving out test directories and test
-files). Under data/private/review-load-people/, gzipped,
-which `python3 -m cosh.r2 publish` uploads to the R2 bucket (docs/r2.md),
-one file per reviewer, <name>.json.gz:
+Writes web/public/review-load/all.json (committed): every quarter's figures,
+the directory and OWNERS tables (with the OWNERS roster), the two-year weekly
+series, and `prod` (the same restricted to production code, leaving out test
+directories and test files). Under data/private/review-load-people/ and
+data/private/review-load-quarters/, gzipped, which `python3 -m cosh.r2 publish`
+uploads to the R2 bucket (docs/r2.md):
+- review-load-people/<name>.json.gz: one file per reviewer,
   {"v": 2, "years": {year: {"q": {quarter of the year: figures}}},
    "dirs": {quarter: their directories, for the table's four quarters},
    "prod": {...}}   # omitted when identical to all code; {} when test-only
-and {"see": <name>} for each other address of a reviewer, so typing any of
-them finds them. <name> is the Feedback Index's (cosh.review_feedback.file_name:
-the address as typed, lower case). The bucket can't be listed, so the page
-finds a person only when their address is typed.
+  and {"see": <name>} for each other address of a reviewer, so typing any of
+  them finds them. <name> is the Feedback Index's (cosh.review_feedback.file_name:
+  the address as typed, lower case). The bucket can't be listed, so the page
+  finds a person only when their address is typed.
+- review-load-quarters/<quarter>.json.gz: one file per whole quarter, each
+  active reviewer's CLs reviewed and review comments added, overall and per
+  1-, 2- and 3-level directory (plus `prod` when test files exist), for the
+  owners' distribution and table.
 
  Attention-set figures start in 2021Q1. Whole quarters from 2017Q3, plus the
 last two years (104 whole weeks) in `all.json`'s `weekly` for the page's
@@ -55,7 +61,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 from . import commits as C
-from . import data_span, owners, r2, review_timeline, store
+from . import data_span, owners, paths, r2, review_timeline, store
 from .people import exact_identities, is_bot_email
 from .review_feedback import file_name
 from . import work_hours
@@ -250,13 +256,15 @@ def load_commits(gdb, start, end, ids, with_cid=False):
     return landed, reviewed
 
 
-def commit_dir_lines(gdb, ids, detail=(), track_ids=()):
+def commit_dir_lines(gdb, ids, detail=(), track_ids=(), current=None):
     """({commit_id: {3-level directory: lines}}, the same for production files
     only, {commit_id: {(directory then, directory today, is_test): lines}} for
     `detail`, and the subset of `track_ids | ids` whose changed files are all
     test files), in today's directories, a renamed file counted by the lines
     changed."""
-    current, moved = C.current_paths(gdb), C.moved_lines(gdb)
+    own_current = current is None
+    current = C.current_paths(gdb) if own_current else current
+    moved = C.moved_lines(gdb)
     dirs, full, test_pids, same = {}, {}, set(), {}     # `same`: one copy of each directory and tuple
     for pid, p in gdb.execute("SELECT path_id, path FROM paths"):
         now = current.get(p, p)
@@ -267,7 +275,9 @@ def commit_dir_lines(gdb, ids, detail=(), track_ids=()):
         dirs[pid] = same.setdefault(d3, d3)
         triple = (os.path.dirname(p), os.path.dirname(now), is_t)
         full[pid] = same.setdefault(triple, triple)
-    del current, same
+    if own_current:
+        del current
+    del same
     watch = set(ids) | set(track_ids)
     has_prod, has_test = set(), set()
     out, out_prod = defaultdict(lambda: defaultdict(int)), defaultdict(lambda: defaultdict(int))
@@ -336,6 +346,87 @@ def comment_dirs(ddb, emails, ids, numbers):
         if n in numbers and emails.get(acct):
             out[n][ids.find(emails[acct])].add(os.path.dirname(path))
     return out
+
+
+def quarter_comments(ddb, emails, ids, qi, current, levels_of):
+    """Streams reviewer comments one CL at a time (primary-key order):
+    ([quarter_idx -> {dir_level_or_empty: {person: comments}}] for all code,
+    and the same for production files only). Inline comments sit on their own
+    file (mapped to today's path via `current`); patchset-level and
+    commit-message comments go to the reviewer's own inline anchor on that CL,
+    so bare LGTM stamps without inline comments don't count (cosh/paths.py)."""
+    out = [defaultdict(lambda: defaultdict(int)) for _ in range(len(qi))]
+    out_prod = [defaultdict(lambda: defaultdict(int)) for _ in range(len(qi))]
+    cols = {r[1] for r in ddb.execute("PRAGMA table_info(comments)")}
+    if not {"host", "written_at"} <= cols:
+        return out, out_prod
+    acct_cols = {r[1] for r in ddb.execute("PRAGMA table_info(accounts)")}
+    bots = {a for (a,) in ddb.execute("SELECT account_id FROM accounts WHERE is_bot != 0")} \
+        if "is_bot" in acct_cols else set()
+    who_cache = {}
+
+    def person_of(acct):
+        if acct not in who_cache:
+            e = None if acct in bots else emails.get(acct)
+            who_cache[acct] = ids.find(e) if e and not is_bot_email(e) else None
+        return who_cache[acct]
+
+    cur_key = None
+    per_p, inline = defaultdict(list), defaultdict(lambda: defaultdict(int))
+
+    def flush():
+        for p, items in per_p.items():
+            anc = paths.anchor(inline.get(p, {}))
+            for w, path in items:
+                placed = paths.place(path, anc)
+                if placed is None or not w or len(w) < 7:
+                    continue
+                m = w[5:7]
+                if not m.isdigit():
+                    continue
+                i = qi.get(f"{w[:4]}Q{(int(m) - 1) // 3 + 1}")
+                if i is None:
+                    continue
+                now = current.get(placed, placed)
+                is_t = is_test_path(placed) or (now != placed and is_test_path(now))
+                d3 = C.dir_of(now, 3)
+                lvs = levels_of(d3)
+                qmap = out[i]
+                qmap[""][p] += 1
+                for lv in lvs:
+                    qmap[lv][p] += 1
+                if not is_t:
+                    pmap = out_prod[i]
+                    pmap[""][p] += 1
+                    for lv in lvs:
+                        pmap[lv][p] += 1
+        per_p.clear()
+        inline.clear()
+
+    sql = ("SELECT c.host, c.change_number, c.owner_account, x.account_id, x.written_at, x.path "
+           "FROM changes c CROSS JOIN comments x ON x.host = c.host AND x.change_number = c.change_number "
+           "WHERE c.project = 'chromium/src' AND c.branch = 'main' AND c.is_bot_owned = 0 "
+           "ORDER BY c.host, c.change_number")
+    owner_p = None
+    for host, cl, owner_acct, acct, w, path in ddb.execute(sql):
+        key = (host, cl)
+        if key != cur_key:
+            if cur_key is not None:
+                flush()
+            cur_key = key
+            owner_e = emails.get(owner_acct)
+            owner_p = ids.find(owner_e) if owner_e else None
+        if acct == owner_acct:
+            continue
+        p = person_of(acct)
+        if p is None or p == owner_p:
+            continue
+        per_p[p].append((w, path))
+        if paths.is_file(path):
+            inline[p][path] += 1
+    if cur_key is not None:
+        flush()
+    return out, out_prod
 
 
 def committer_since(tdb, emails, ids, reviewed):
@@ -425,11 +516,13 @@ def owner_figures(commits, files, reads, own, ids, since, prod=False):
 class _ViewAcc:
     """Accumulates one code scope ('all' or 'prod') across the single pass in `compute`."""
 
-    def __init__(self, qs, qi, q_end, ws, ws_ts, w_start, w_end, att_start, table_qs, ti):
+    def __init__(self, qs, qi, q_end, ws, ws_ts, w_start, w_end, att_start, table_qs, ti, levels_of=None):
         self.qs, self.qi, self.q_end = qs, qi, q_end
         self.ws, self.ws_ts, self.w_start, self.w_end = ws, ws_ts, w_start, w_end
         self.att_start, self.table_qs, self.ti = att_start, table_qs, ti
+        self.levels_of = levels_of
         nq, nw = len(qs), len(ws)
+        self.q_cls = [defaultdict(lambda: defaultdict(int)) for _ in qs] if levels_of is not None else None
         self.n_commits, self.n_human = [0] * nq, [0] * nq
         self.wn_commits, self.wn_human = [0] * nw, [0] * nw
         self.rev_lines, self.rev_commits = [0] * nq, [0] * nq
@@ -487,6 +580,11 @@ class _ViewAcc:
                 x = self.per[p][q]
                 x[0] += 1
                 x[1] += mlines
+                if self.q_cls is not None:
+                    qc = self.q_cls[i]
+                    qc[""][p] += 1
+                    for lv in {lv for d3, ln in mine.items() if ln for lv in self.levels_of(d3)}:
+                        qc[lv][p] += 1
                 if q in self.ti:
                     for d, n in mine.items():
                         if n:
@@ -543,7 +641,7 @@ class _ViewAcc:
         if wi is not None and self.ws_ts[wi] >= self.att_start:
             self.w_turn_h[wi].append(h)
 
-    def finish(self, own, own_at, include_weeks=True):
+    def finish(self, own, own_at, include_weeks=True, roster=None):
         def row(k):
             t = self.row_t.get(k, [[] for _ in range(self.ntq)])
             return [weighted_pcts(x) for x in t], [round(sum(w for _, w in x), 2) for x in t], weighted_pcts(sum(t, []))
@@ -572,7 +670,8 @@ class _ViewAcc:
             weekly=weekly,
             dirs=[[d, self.tree[d], *row(f"d:{d}"), *([own[d]] if d in own else [])] for d in sorted(self.listed)],
             others=[[d, *row(f"o:{d}")] for d in sorted(self.parents)],
-            owners=(dict(at=datetime.fromtimestamp(own_at, timezone.utc).strftime("%Y-%m-%d"), all=own[""])
+            owners=(dict(at=datetime.fromtimestamp(own_at, timezone.utc).strftime("%Y-%m-%d"), all=own[""],
+                         **(roster or {}))
                     if own else None),
         )
         people = {}
@@ -594,10 +693,54 @@ class _ViewAcc:
         return view, people, person_dirs, person_more
 
 
-def compute(gdb, ddb, tdb, owners_at=None):
+def owner_roster(own, ids, listed_dirs, prod=False):
+    """Who is listed in OWNERS (sorted exact identities), which 3-level
+    directories' OWNERS files list them (`dirs`: {dir: [person_idx]}), and for
+    any `listed_dirs` directory with none in it or below, the owners it
+    inherits from above (`inherited`: {dir: [from_dir, [person_idx]]}, stopping
+    before root OWNERS when a closer ancestor has owners). With `prod`, OWNERS
+    files inside test directories are left out, matching `owner_figures`."""
+    kept = {d: addrs for d, (addrs, _, _) in own.direct.items()
+            if not (prod and d and is_test_path(f"{d}/OWNERS"))}
+    people = sorted({ids.find(e) for addrs in kept.values() for e in addrs})
+    idx = {p: i for i, p in enumerate(people)}
+    by_d3 = defaultdict(set)
+    for d, addrs in kept.items():
+        if d and addrs:
+            by_d3[C.dir_of(d + "/x", 3)] |= {idx[ids.find(e)] for e in addrs}
+    dirs = {d3: sorted(ixs) for d3, ixs in sorted(by_d3.items()) if ixs}
+    inherited = {}
+    for ld in sorted(listed_dirs):
+        if any(d3.startswith(ld) for d3 in dirs):
+            continue
+        if ld == "(root)/":
+            ixs = sorted({idx[ids.find(e)] for e in kept.get("", ())})
+            if ixs:
+                inherited[ld] = ["(root)/", ixs]
+            continue
+        found, from_dir, cur_d = set(), None, ld.rstrip("/")
+        while True:
+            _, noparent, _ = own.direct.get(cur_d, (frozenset(), False, False))
+            addrs = kept.get(cur_d, frozenset())
+            if not cur_d and found:
+                break
+            if addrs:
+                found |= {idx[ids.find(e)] for e in addrs}
+                if from_dir is None:
+                    from_dir = f"{cur_d}/" if cur_d else "(root)/"
+            if not cur_d or noparent:
+                break
+            cur_d = os.path.dirname(cur_d)
+        if found and from_dir:
+            inherited[ld] = [from_dir, sorted(found)]
+    return dict(people=people, dirs=dirs, inherited=inherited)
+
+
+def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None):
     """`owners_at(sha)` gives the cosh.owners.Owners of that commit's tree;
     without it the OWNERS figures are left out, and every reviewer of a
-    commit is taken to have read all of it."""
+    commit is taken to have read all of it. When `quarter_loads` (a dict) is
+    passed, fills {quarter: QuarterLoadFile} for each whole quarter."""
     end = data_end(ddb, gdb)
     last = last_whole_quarter(end)
     qs = quarters(FIRST_QUARTER, last)
@@ -619,10 +762,15 @@ def compute(gdb, ddb, tdb, owners_at=None):
           f", {len(landed):,} commits, {len(reviewed):,} reviewed", flush=True)
     table_commits = {cid: c for cid, c in reviewed.items() if quarter(c["at"]) in table_qs[1:]} if owners_at else {}
     split = {cid for cid, c in reviewed.items() if len(c["reviewers"]) > 1}
+    current = C.current_paths(gdb)
     dir_lines, dir_lines_prod, file_lines, pure_test = commit_dir_lines(
         gdb, reviewed.keys(), split | table_commits.keys(),
-        {cid for cid, _, _ in landed})
+        {cid for cid, _, _ in landed}, current=current)
     emails = ids.accounts          # with the addresses found for accounts Gerrit shows without one
+    levels_of = functools.lru_cache(maxsize=None)(lambda d: tuple(dir_levels(d)))
+    q_comm_all, q_comm_prod = (quarter_comments(ddb, emails, ids, qi, current, levels_of)
+                               if quarter_loads is not None else (None, None))
+    del current
     # Who read which files of a commit with two or more reviewers: OWNERS as they stood at the end of
     # its quarter, the reviewers' approvals and the directories they commented on.
     numbers = {reviewed[cid]["n"] for cid in split} - {None}
@@ -659,8 +807,9 @@ def compute(gdb, ddb, tdb, owners_at=None):
         return split_lines(c["reviewers"], {(k[0], k): v for k, v in fl.items()}, owns,
                            approved.get(c["n"], {}), commented.get(c["n"], {}))
 
-    acc_all = _ViewAcc(qs, qi, q_end, ws, ws_ts, w_start, w_end, att_start, table_qs, ti)
-    acc_prod = _ViewAcc(qs, qi, q_end, ws, ws_ts, w_start, w_end, att_start, table_qs, ti)
+    q_levels = levels_of if quarter_loads is not None else None
+    acc_all = _ViewAcc(qs, qi, q_end, ws, ws_ts, w_start, w_end, att_start, table_qs, ti, levels_of=q_levels)
+    acc_prod = _ViewAcc(qs, qi, q_end, ws, ws_ts, w_start, w_end, att_start, table_qs, ti, levels_of=q_levels)
     for cid, at, human in landed:
         acc_all.add_landed(at, human)
         if cid not in pure_test:
@@ -750,15 +899,17 @@ def compute(gdb, ddb, tdb, owners_at=None):
         acc_prod.add_turn(n, p, h)
 
     # OWNERS as they stood at the last quarter's last commit, so the figures move only with a new quarter.
-    own_all, own_prod, own_at = {}, {}, None
+    own_all, own_prod, own_at, roster_all, roster_prod = {}, {}, None, None, None
     if owners_at:
         o = quarter_owners(last)
         latest, own_at = o["own"], o["at"]
         since = committer_since(tdb, emails, ids, reviewed)
         own_all = owner_figures(table_commits, table_files_all, table_reads_all, latest, ids, since)
         own_prod = owner_figures(table_commits_prod, table_files_prod, table_reads_prod, latest, ids, since, prod=True)
-    view_all, people, person_dirs, person_more = acc_all.finish(own_all, own_at, include_weeks=True)
-    view_prod, prod_people, prod_pdirs, prod_pmore = acc_prod.finish(own_prod, own_at, include_weeks=False)
+        roster_all = owner_roster(latest, ids, acc_all.listed)
+        roster_prod = owner_roster(latest, ids, acc_prod.listed, prod=True)
+    view_all, people, person_dirs, person_more = acc_all.finish(own_all, own_at, include_weeks=True, roster=roster_all)
+    view_prod, prod_people, prod_pdirs, prod_pmore = acc_prod.finish(own_prod, own_at, include_weeks=False, roster=roster_prod)
     data = dict(
         # cosh.data_span: Gerrit's first week to the end of the newest quarter or week published
         data_span=data_span.of_data(end=max(q_end, w_end), ddb=ddb, cdb=gdb),
@@ -767,6 +918,29 @@ def compute(gdb, ddb, tdb, owners_at=None):
         **view_all,
         prod=view_prod,
     )
+
+    if quarter_loads is not None:
+        def pack_slice(cd, md, p_idx):
+            sdirs = sorted(set(cd) | set(md))
+            srows = []
+            for d in sdirs:
+                dc, dm = cd.get(d, {}), md.get(d, {})
+                flat = []
+                for p in sorted(set(dc) | set(dm), key=p_idx.__getitem__):
+                    flat.extend((p_idx[p], dc.get(p, 0), dm.get(p, 0)))
+                srows.append(flat)
+            return sdirs, srows
+
+        for i, q in enumerate(qs):
+            cd_a, md_a = acc_all.q_cls[i], q_comm_all[i]
+            cd_p, md_p = acc_prod.q_cls[i], q_comm_prod[i]
+            q_people = sorted({p for src in (cd_a, md_a, cd_p, md_p) for d in src for p in src[d]})
+            p_idx = {p: k for k, p in enumerate(q_people)}
+            all_dirs, rows = pack_slice(cd_a, md_a, p_idx)
+            prod_dirs, prod_rows = pack_slice(cd_p, md_p, p_idx)
+            extra = {"prod": dict(dirs=prod_dirs, rows=prod_rows)} if (prod_dirs, prod_rows) != (all_dirs, rows) else {}
+            quarter_loads[q] = dict(v=1, quarter=q, people=q_people, dirs=all_dirs, rows=rows, **extra)
+            acc_all.q_cls[i] = acc_prod.q_cls[i] = q_comm_all[i] = q_comm_prod[i] = None
 
     def payload(p, ppl, pds, pm):
         ds = {q: byp[p] for q, byp in sorted(pds.items()) if byp.get(p)}
@@ -787,12 +961,13 @@ def dumps(x):
     return json.dumps(x, separators=(",", ":"), ensure_ascii=False, sort_keys=True)
 
 
-def write(out, data, people, person_dirs, people_out=None, aliases=None, person_more=None, write_people=True):
-    """Writes all.json to out and (when `write_people`) the per-reviewer files,
-    gzipped, to people_out, with a {"see": name} file for each other address of a
-    reviewer (`aliases`: address -> identity), removing the ones no longer
-    written. Unchanged files keep their bytes, so the R2 sync uploads only what
-    changed."""
+def write(out, data, people, person_dirs, people_out=None, aliases=None, person_more=None,
+          quarters_out=None, quarter_loads=None, write_people=True, data_dir=None):
+    """Writes all.json to out and (when `write_people`) the per-reviewer files
+    (gzipped) to people_out with a {"see": name} stub per alias, and (when
+    `quarter_loads` is given) the per-quarter reviewer load files (gzipped) to
+    quarters_out, removing files no longer written. Unchanged files keep their
+    bytes, so the R2 sync uploads only what changed."""
     os.makedirs(out, exist_ok=True)
     for name in os.listdir(out):       # per-reviewer folders from before they moved to R2
         if re.fullmatch(r"\d{4}|dirs", name):
@@ -801,9 +976,9 @@ def write(out, data, people, person_dirs, people_out=None, aliases=None, person_
         f.write(dumps(data))
     if not write_people:
         return 0
-    if people_out is None:
-        r2.hold()
-    pout = people_out or r2.local_dir("review-load-people")
+    if people_out is None or (quarter_loads is not None and quarters_out is None):
+        r2.hold(data_dir)
+    pout = people_out or r2.local_dir("review-load-people", data_dir)
     keep = set()
     person_more = person_more or {}
     for p in sorted(set(people) | {p for byp in person_dirs.values() for p, rows in byp.items() if rows} | set(person_more)):
@@ -819,6 +994,15 @@ def write(out, data, people, person_dirs, people_out=None, aliases=None, person_
             keep.add(path)
     os.makedirs(pout, exist_ok=True)
     r2.prune(pout, keep)
+    if quarter_loads is not None:
+        qout = quarters_out or r2.local_dir("review-load-quarters", data_dir)
+        qkeep = set()
+        for q, payload in sorted(quarter_loads.items()):
+            path = os.path.join(qout, f"{q}.json.gz")
+            r2.write_gz(path, dumps(payload))
+            qkeep.add(path)
+        os.makedirs(qout, exist_ok=True)
+        r2.prune(qout, qkeep)
     return len(keep)
 
 
@@ -828,22 +1012,27 @@ def main(argv=None):
     ap.add_argument("--data-dir", default=store.DATA_DIR, help="stores directory (default: $COSH_DATA_DIR or data/private)")
     ap.add_argument("--out", default=OUT, help="all.json (committed)")
     ap.add_argument("--people-out", help="the per-reviewer files, published to R2 (default <data>/review-load-people)")
+    ap.add_argument("--quarters-out",
+                    help="the per-quarter load files, published to R2 (default <data>/review-load-quarters)")
     ap.add_argument("--no-people", action="store_true", help="write all.json only")
     args = ap.parse_args(argv)
     ro = lambda p: sqlite3.connect(f"file:{p}?mode=ro", uri=True)   # noqa: E731
     tpath = os.environ.get("COSH_REVIEW_TIMELINE") or os.path.join(args.data_dir, review_timeline.FILE)
+    quarter_loads = None if args.no_people else {}
     data, people, person_dirs, aliases, person_more = compute(
         ro(C.db_path(args.data_dir)), ro(os.path.join(args.data_dir, store.DERIVED_FILE)), review_timeline.open_ro(tpath),
-        lambda sha: owners.Owners(owners.read(C.repo_path(), sha)))
+        lambda sha: owners.Owners(owners.read(C.repo_path(), sha)), quarter_loads=quarter_loads)
     files = write(args.out, data, people, person_dirs, args.people_out, aliases, person_more,
-                  write_people=not args.no_people)
+                  args.quarters_out, quarter_loads, write_people=not args.no_people, data_dir=args.data_dir)
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 * 1024)
     if args.no_people:
         print(f"review-load: wrote all.json ({len(data['dirs']):,} directories) to {args.out} "
               f"({time.monotonic() - t0:.1f} s, {rss:.2f} GB)", flush=True)
     else:
-        print(f"review-load: wrote all.json ({len(data['dirs']):,} directories) to {args.out} and {files:,} files of "
-              f"{len(people):,} reviewers to {args.people_out or r2.local_dir('review-load-people')} "
+        print(f"review-load: wrote all.json ({len(data['dirs']):,} directories) to {args.out}, {files:,} files of "
+              f"{len(people):,} reviewers to {args.people_out or r2.local_dir('review-load-people', args.data_dir)}, "
+              f"and {len(quarter_loads):,} quarter files to "
+              f"{args.quarters_out or r2.local_dir('review-load-quarters', args.data_dir)} "
               f"({time.monotonic() - t0:.1f} s, {rss:.2f} GB)", flush=True)
 
 

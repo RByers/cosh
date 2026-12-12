@@ -1943,6 +1943,64 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.equal(L.buildPersonFromPayload(pView, {}), null);
   const built = L.buildPersonFromPayload(pView, { years: { 2026: { q: { 3: [2, 180, 10, 2, 4, 2] } } }, dirs: { '2026Q3': [['a/', 180]] } });
   assert.deepEqual(built ? [...built.quarters.get('2026Q3')!] : null, [2, 180, 10, 2, 4, 2]);
+
+  // Individual OWNERS review load: directory resolution, multi-quarter sums, direct vs inherited owners,
+  // histogram bins, sorting, and production-code slice.
+  const roster: import('../src/load.ts').OwnersRoster = {
+    at: '2026-09-30',
+    all: [10, 3, 5, 3, 6400, 2400, 1600],
+    people: ['alice@x.org', 'bob@x.org', 'carol@x.org', 'dave@x.org', 'erin@x.org'],
+    dirs: { 'a/': [0, 1], 'a/b/': [2] },
+    inherited: { 'z/': ['(root)/', [3, 4]] },
+  };
+  const ownAll = { dirs: owned.dirs.concat([['z/', [0, 20], [null], [0], null]]), owners: roster };
+  assert.equal(L.resolveOwnerDir('', ownAll), '');
+  assert.equal(L.resolveOwnerDir('//a/b', ownAll), 'a/b/');
+  assert.equal(L.resolveOwnerDir('z/', ownAll), 'z/');
+  assert.equal(L.resolveOwnerDir('nope', ownAll), null);
+  assert.equal(L.parseQuarterLoad({ v: 2 }), null);
+  assert.equal(L.parseQuarterLoad({ v: 1, quarter: '2026Q2', people: [], dirs: [], rows: [], prod: { dirs: [''], rows: [] } }), null);
+  const q1 = L.parseQuarterLoad({
+    v: 1, quarter: '2026Q2', people: ['alice@x.org', 'bob@x.org', 'dave@x.org'],
+    dirs: ['', 'a/', 'a/b/'],
+    rows: [[0, 10, 25, 1, 2, 1, 2, 30, 60], [0, 10, 25, 1, 2, 1], [0, 4, 10]],
+    prod: { dirs: ['', 'a/'], rows: [[0, 6, 15, 2, 20, 40], [0, 6, 15]] },
+  })!;
+  const q2 = L.parseQuarterLoad({
+    v: 1, quarter: '2026Q3', people: ['alice@x.org', 'carol@x.org', 'dave@x.org'],
+    dirs: ['', 'a/', 'a/b/'],
+    rows: [[0, 5, 15, 1, 1, 4, 2, 20, 40], [0, 5, 15, 1, 1, 4], [1, 1, 4]],
+  })!;
+  // Overall: 5 owners -> alice (15, 40), bob (2, 1), carol (1, 4), dave (50, 100), erin (0, 0).
+  const allView = L.buildOwnerLoad(roster, [q1, q2], '', 'cls')!;
+  assert.equal(allView.activeOwners, 4);
+  assert.equal(allView.halfBy, 1); // dave alone has 50 of 68 CLs
+  // Bins for [15, 2, 1, 50, 0]: 0->1, 1-2->2, 11-25->1, 26-50->1.
+  assert.deepEqual(allView.counts, [1, 2, 0, 0, 1, 1, 0, 0, 0]);
+  // Production slice (`prod=true`): q1 uses q1.prod (alice 6, bob 0, dave 20), q2 falls back to q2 (alice 5, carol 1, dave 20).
+  const prodOwnView = L.buildOwnerLoad(roster, [q1, q2], 'a/', 'cls', true)!;
+  assert.deepEqual(prodOwnView.owners.map((o) => [o.email, o.cls, o.allCls]), [
+    ['alice@x.org', 11, 11], ['bob@x.org', 0, 0], ['carol@x.org', 1, 1],
+  ]);
+  // Filtered to a/: owners listed in a/ or below are alice (0), bob (1), carol (2); dave is excluded,
+  // while baseline allCounts still holds all 5 owners.
+  const aView = L.buildOwnerLoad(roster, [q1, q2], 'a/', 'cls')!;
+  assert.equal(aView.inheritedFrom, null);
+  assert.deepEqual(aView.owners.map((o) => [o.email, o.cls, o.comments, o.allCls]), [
+    ['alice@x.org', 15, 40, 15], ['bob@x.org', 2, 1, 2], ['carol@x.org', 1, 4, 1],
+  ]);
+  assert.deepEqual(aView.counts, [0, 2, 0, 0, 1, 0, 0, 0, 0]);
+  assert.deepEqual(aView.allCounts, [1, 2, 0, 0, 1, 1, 0, 0, 0]);
+  // Filtered to z/ (no OWNERS of its own -> inherited from (root)/: dave and erin; dave has 0 in z/
+  // but 50 across Chromium, erin has 0 everywhere).
+  const zView = L.buildOwnerLoad(roster, [q1, q2], 'z/', 'comments')!;
+  assert.equal(zView.inheritedFrom, '(root)/');
+  assert.deepEqual(zView.owners.map((o) => [o.email, o.cls, o.comments, o.allCls, o.allComments]), [
+    ['dave@x.org', 0, 0, 50, 100], ['erin@x.org', 0, 0, 0, 0],
+  ]);
+  // Ascending sort by in-dir CLs puts erin (0 in z/, 0 overall) before dave (0 in z/, 50 overall).
+  assert.deepEqual(L.sortOwnerLoad(zView.owners, 'cls', true).map((o) => o.email), ['erin@x.org', 'dave@x.org']);
+  assert.deepEqual(L.sortOwnerLoad(zView.owners, 'allCls', false).map((o) => o.email), ['dave@x.org', 'erin@x.org']);
 });
 
 test('feedback index download: URLs and the Markdown of threads', async () => {
@@ -1961,8 +2019,12 @@ test('feedback index download: URLs and the Markdown of threads', async () => {
   const k = 'a~2bb@x.org';
   assert.equal(R.r2Url(R.LOAD_PEOPLE, `${k}.json`, '2026Q3', 'cosh.rbyers.ca'),
     `https://cosh-data.rbyers.ca/review-load/people/v2/${k}.json?v=2026Q3`);
+  assert.equal(R.r2Url(R.LOAD_QUARTERS, '2026Q3.json', '2026Q3', 'cosh.rbyers.ca'),
+    'https://cosh-data.rbyers.ca/review-load/quarters/v1/2026Q3.json?v=2026Q3');
+  assert.equal(R.r2Url(R.LOAD_QUARTERS, '2026Q3.json', '2026Q3', 'localhost'),
+    'r2/review-load/quarters/v1/2026Q3.json?v=2026Q3');
   assert.equal(R.r2Url(R.FEEDBACK_PEOPLE, `${k}.json`, 20400, '127.0.0.1'), `r2/review-feedback/people/v2/${k}.json?v=20400`);
-  for (const bad of [`../${k}.json`, `u/${k}.json`, `2026H3/${k}.json`, '2026H1/x/y@z.json', 'abc.json', `${k}.json.gz`, 'A@b.json'])
+  for (const bad of [`../${k}.json`, `u/${k}.json`, `2026H3/${k}.json`, '2026H1/x/y@z.json', 'abc.json', `${k}.json.gz`, 'A@b.json', '2026Q5.json', '../2026Q3.json'])
     assert.throws(() => R.r2Url(R.FEEDBACK_PEOPLE, bad, 1, 'localhost'), bad);
   const file: import('../src/feedback.ts').ThreadFile = {
     v: 5, half: '2026H1', people: ['Rev Iewer', 'Own Er'], reviewers: [null, null],

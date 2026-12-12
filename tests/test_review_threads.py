@@ -119,7 +119,8 @@ class R2Test(unittest.TestCase):
     def test_config_and_local_dirs(self):
         c = r2.config()
         self.assertTrue(c["public_base"].startswith("https://") and c["public_base"].endswith("/"))
-        self.assertEqual(sorted(c["prefixes"].values()), ["feedback-people", "review-load-people", "review-threads"])
+        self.assertEqual(sorted(c["prefixes"].values()),
+                         ["feedback-people", "review-load-people", "review-load-quarters", "review-threads"])
         self.assertEqual(r2.local_dir("feedback-people", "/d"), "/d/feedback-people")
         self.assertRaises(ValueError, r2.local_dir, "../x", "/d")
 
