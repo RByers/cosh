@@ -1820,6 +1820,14 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.equal(L.quarterStartMs('2025Q4'), Date.UTC(2025, 9, 1));
   assert.deepEqual(['', '#period=week', '#period=weeks', '#period=quarter', '#dirs'].map(L.readPeriodHash),
     ['quarter', 'week', 'week', 'quarter', null]);
+  assert.deepEqual(['', '#code=prod', '#code=production', '#code=all', '#period=week&code=prod', '#dirs'].map(L.readCodeHash),
+    ['all', 'prod', 'prod', 'all', 'prod', null]);
+  assert.deepEqual([
+    L.formatLoadHash('quarter', 'all'),
+    L.formatLoadHash('week', 'all'),
+    L.formatLoadHash('quarter', 'prod'),
+    L.formatLoadHash('week', 'prod'),
+  ], ['', '#period=week', '#code=prod', '#period=week&code=prod']);
   assert.deepEqual(L.yearsOf(['2025Q4', '2026Q1', '2026Q2']), ['2025', '2026']);
   assert.deepEqual(L.meanLines({ reviewed_lines: [100, 0], reviewers: [4, 0] }), [25, null]);
   assert.deepEqual(L.reviewersPerCommit({ reviewed: [4, 0], reviewed_lines: [240, 0],
@@ -1888,6 +1896,53 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.equal(flat.get('d:a/')!.own, null);
   // Shade: half the typical wait or less is fully green, twice or more fully red.
   assert.deepEqual([L.waitShade(10, 20), L.waitShade(20, 20), L.waitShade(80, 20), L.waitShade(null, 20), L.waitShade(5, null)], [-1, 0, 1, 0, 0]);
+  // Production-code projection overlays `prod` while preserving shared quarters, table_quarters and weekly.weeks.
+  const baseAll = {
+    quarters: ['2026Q2', '2026Q3'], attention_from: '2026Q2', min_dir_lines: 100, table_quarters: ['2026Q2', '2026Q3'],
+    commits: [10, 20], human: [8, 16], reviewed: [6, 12], reviewed_lines: [600, 1200], reviewers: [3, 4],
+    reviewers_per_commit: { lines: [500, 1000], reviews: [7, 14], multi: [1, 2], every: [700, 1400] },
+    reviewer_lines: { p10: [10, 20], p25: [20, 40], p50: [50, 100], p75: [80, 160], p90: [120, 240], mean: [60, 120], n: [3, 4] },
+    reply: { p10: [1, 1], p25: [2, 2], p50: [3, 3], p75: [4, 4], p90: [5, 5], mean: [3, 3], n: [6, 12] },
+    turns: { p10: [1, 1], p25: [2, 2], p50: [3, 3], p75: [4, 4], p90: [5, 5], mean: [3, 3], n: [6, 12] },
+    weekly: {
+      weeks: ['2026-W38', '2026-W39'], commits: [4, 6], human: [3, 5], reviewed: [2, 4], reviewed_lines: [200, 400], reviewers: [2, 3],
+      reviewers_per_commit: { lines: [180, 360], reviews: [2, 5], multi: [0, 1], every: [200, 450] },
+      reviewer_lines: { p10: [10, 10], p25: [20, 20], p50: [50, 80], p75: [80, 120], p90: [100, 150], mean: [60, 90], n: [2, 3] },
+      reply: { p10: [1, 1], p25: [2, 2], p50: [3, 3], p75: [4, 4], p90: [5, 5], mean: [3, 3], n: [2, 4] },
+      turns: { p10: [1, 1], p25: [2, 2], p50: [3, 3], p75: [4, 4], p90: [5, 5], mean: [3, 3], n: [2, 4] },
+    },
+    dirs: [['a/', [100, 400], [[2, 3, 5]], [4], [2, 3, 5]], ['a/test/', [50, 200], [[1, 2, 3]], [2], [1, 2, 3]]] as D[],
+    others: [],
+  };
+  const withProd: import('../src/load.ts').All = {
+    ...baseAll,
+    prod: {
+      commits: [8, 14], human: [6, 11], reviewed: [5, 8], reviewed_lines: [350, 700], reviewers: [3, 3],
+      reviewers_per_commit: { lines: [300, 600], reviews: [6, 9], multi: [1, 1], every: [400, 800] },
+      reviewer_lines: { p10: [10, 15], p25: [15, 30], p50: [35, 65], p75: [60, 110], p90: [90, 170], mean: [40, 75], n: [3, 3] },
+      reply: { p10: [1, 1], p25: [2, 2], p50: [3.2, 3.4], p75: [4, 4.5], p90: [5, 5.5], mean: [3.1, 3.3], n: [5, 9] },
+      turns: { p10: [1, 1], p25: [2, 2], p50: [3.1, 3.3], p75: [4, 4.2], p90: [5, 5.4], mean: [3.1, 3.2], n: [5, 9] },
+      weekly: {
+        commits: [3, 4], human: [2, 3], reviewed: [2, 3], reviewed_lines: [120, 240], reviewers: [2, 2],
+        reviewers_per_commit: { lines: [110, 220], reviews: [2, 3], multi: [0, 0], every: [120, 240] },
+        reviewer_lines: { p10: [10, 10], p25: [20, 20], p50: [40, 60], p75: [60, 90], p90: [80, 120], mean: [45, 70], n: [2, 2] },
+        reply: { p10: [1, 1], p25: [2, 2], p50: [3, 3.5], p75: [4, 4], p90: [5, 5], mean: [3, 3.2], n: [2, 3] },
+        turns: { p10: [1, 1], p25: [2, 2], p50: [3, 3.5], p75: [4, 4], p90: [5, 5], mean: [3, 3.2], n: [2, 3] },
+      },
+      dirs: [['a/', [50, 200], [[2, 3, 5]], [2], [2, 3, 5]]] as D[],
+      others: [],
+    },
+  };
+  assert.equal(L.codeAll(withProd, 'all'), withProd);
+  const pView = L.codeAll(withProd, 'prod');
+  assert.deepEqual(pView.quarters, ['2026Q2', '2026Q3']);
+  assert.deepEqual(pView.reviewed_lines, [350, 700]);
+  assert.deepEqual(pView.weekly?.weeks, ['2026-W38', '2026-W39']);
+  assert.deepEqual(pView.weekly?.reviewed_lines, [120, 240]);
+  assert.deepEqual(pView.dirs.map((d) => d[0]), ['a/']);
+  assert.equal(L.buildPersonFromPayload(pView, {}), null);
+  const built = L.buildPersonFromPayload(pView, { years: { 2026: { q: { 3: [2, 180, 10, 2, 4, 2] } } }, dirs: { '2026Q3': [['a/', 180]] } });
+  assert.deepEqual(built ? [...built.quarters.get('2026Q3')!] : null, [2, 180, 10, 2, 4, 2]);
 });
 
 test('feedback index download: URLs and the Markdown of threads', async () => {

@@ -7,12 +7,15 @@ read-only, and fetches nothing. No comment text is read.
 
   nice -n 5 python3 -m cosh.review_load [--out DIR] [--people-out DIR] [--no-people]
 
-Writes web/public/review-load/all.json (committed): every quarter's figures
-and the directory table. Under data/private/review-load-people/, gzipped,
+Writes web/public/review-load/all.json (committed): every quarter's figures,
+the directory and OWNERS tables, the two-year weekly series, and `prod` (the
+same restricted to production code, leaving out test directories and test
+files). Under data/private/review-load-people/, gzipped,
 which `python3 -m cosh.r2 publish` uploads to the R2 bucket (docs/r2.md),
 one file per reviewer, <name>.json.gz:
   {"v": 2, "years": {year: {"q": {quarter of the year: figures}}},
-   "dirs": {quarter: their directories, for the table's four quarters}}
+   "dirs": {quarter: their directories, for the table's four quarters},
+   "prod": {...}}   # omitted when identical to all code; {} when test-only
 and {"see": <name>} for each other address of a reviewer, so typing any of
 them finds them. <name> is the Feedback Index's (cosh.review_feedback.file_name:
 the address as typed, lower case). The bucket can't be listed, so the page
@@ -66,6 +69,39 @@ WEEKS = 104                    # two years of whole weeks, for the weekly charts
 MIN_DIR_LINES = 5_000          # a directory is listed with this many reviewed lines in the table's quarters
 MECH_FILES, MECH_REP_FILES, MECH_REP = 100, 10, 0.8      # as commits.mechanical
 WEEK = 7 * 86400
+
+_HIT_TEST_RE = re.compile(r"hit[_-]?test(?:ing|s)?", re.I)
+_SUBWORD_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z]|[^A-Za-z]|$)|[A-Z]?[a-z]+")
+_NON_TEST_WORDS = frozenset({
+    "attest", "attested", "attester", "attesting", "attestation", "attestations",
+    "contest", "contested", "contesting", "contests",
+    "protest", "protested", "protesting", "protests",
+    "detest", "detested", "testament", "testaments",
+    "latest", "fastest", "shortest", "nearest", "tightest", "strictest",
+    "greatest", "brightest", "lightest", "whitest", "cutest", "mutest",
+    "bytestream", "bytestreams", "bytestring", "bytestrings", "bytestr",
+    "readablebytestream", "clearwebsitestorage", "clearwebsitestoragedialog",
+    "websitestorage", "getlightestimate", "lightestimate",
+    "instantiatestreaming", "remotestreams", "remotestream",
+    "hittest", "hittesting", "hittests", "hittestsource",
+})
+
+
+def is_test_path(path):
+    """True when a directory or file name in `path` carries the word 'test'
+    (including compounds such as unittest, browsertest, javatests, testdata,
+    web_tests, and CamelCase *Test), excluding non-test words that contain
+    those letters (hit_test, attestation, latest, bytestream)."""
+    if "test" not in path.lower():
+        return False
+    cleaned = _HIT_TEST_RE.sub("", path)
+    if "test" not in cleaned.lower():
+        return False
+    for w in _SUBWORD_RE.findall(cleaned):
+        wl = w.lower()
+        if "test" in wl and wl not in _NON_TEST_WORDS:
+            return True
+    return False
 
 
 def quarter(t):
@@ -193,9 +229,9 @@ def dir_levels(d):
     return ["/".join(parts[:i]) + "/" for i in range(1, len(parts) + 1)]
 
 
-def load_commits(gdb, start, end, ids):
-    """(every commit's (landed_at, by a person), the reviewed commits
-    {commit_id: dict(at, n, reviewers)}) of [start, end)."""
+def load_commits(gdb, start, end, ids, with_cid=False):
+    """(every commit's (landed_at, by a person) — or (commit_id, landed_at, by a person)
+    when `with_cid` — and the reviewed commits {commit_id: dict(at, n, reviewers)}) of [start, end)."""
     rep = dict(gdb.execute("SELECT commit_id, ratio FROM repetition"))
     landed, reviewed = [], {}
     for cid, email, at, n, bot, rb, revert, files, lsc in gdb.execute(
@@ -203,7 +239,7 @@ def load_commits(gdb, start, end, ids):
             "is_revert OR reverts_sha IS NOT NULL, files, is_lsc FROM commits "
             "WHERE commit_id > 0 AND landed_at >= ? AND landed_at < ?", (start, end)):
         human = not bot and not is_bot_email(email)
-        landed.append((at, human))
+        landed.append((cid, at, human) if with_cid else (at, human))
         if not human or revert or lsc or not rb or files >= MECH_FILES \
                 or (files >= MECH_REP_FILES and (rep.get(cid) or 0) >= MECH_REP):
             continue
@@ -214,28 +250,42 @@ def load_commits(gdb, start, end, ids):
     return landed, reviewed
 
 
-def commit_dir_lines(gdb, ids, detail=()):
-    """{commit_id: {3-level directory: lines}} of the commits in `ids`, in
-    today's directories, a renamed file counted by the lines changed; and,
-    for the commits in `detail`, {commit_id: {(file's directory as the
-    commit named it, its directory today): lines}}."""
+def commit_dir_lines(gdb, ids, detail=(), track_ids=()):
+    """({commit_id: {3-level directory: lines}}, the same for production files
+    only, {commit_id: {(directory then, directory today, is_test): lines}} for
+    `detail`, and the subset of `track_ids | ids` whose changed files are all
+    test files), in today's directories, a renamed file counted by the lines
+    changed."""
     current, moved = C.current_paths(gdb), C.moved_lines(gdb)
-    dirs, full, same = {}, {}, {}     # `same`: one copy of each directory and pair (1.6M paths, far fewer directories)
+    dirs, full, test_pids, same = {}, {}, set(), {}     # `same`: one copy of each directory and tuple
     for pid, p in gdb.execute("SELECT path_id, path FROM paths"):
         now = current.get(p, p)
+        is_t = is_test_path(p) or (now != p and is_test_path(now))
+        if is_t:
+            test_pids.add(pid)
         d3 = C.dir_of(now, 3)
         dirs[pid] = same.setdefault(d3, d3)
-        pair = (os.path.dirname(p), os.path.dirname(now))
-        full[pid] = same.setdefault(pair, pair)
+        triple = (os.path.dirname(p), os.path.dirname(now), is_t)
+        full[pid] = same.setdefault(triple, triple)
     del current, same
-    out, files = defaultdict(lambda: defaultdict(int)), defaultdict(lambda: defaultdict(int))
+    watch = set(ids) | set(track_ids)
+    has_prod, has_test = set(), set()
+    out, out_prod = defaultdict(lambda: defaultdict(int)), defaultdict(lambda: defaultdict(int))
+    files = defaultdict(lambda: defaultdict(int))
     for cid, pid, ins, dels in gdb.execute("SELECT commit_id, path_id, ins, dels FROM commit_files WHERE commit_id > 0"):
-        if cid in ids:
-            ins, dels = moved.get((cid, pid), (ins, dels))
-            out[cid][dirs[pid]] += max(ins, 0) + max(dels, 0)
-            if cid in detail:
-                files[cid][full[pid]] += max(ins, 0) + max(dels, 0)
-    return out, files
+        if cid in watch:
+            is_t = pid in test_pids
+            (has_test if is_t else has_prod).add(cid)
+            if cid in ids:
+                ins, dels = moved.get((cid, pid), (ins, dels))
+                ln = max(ins, 0) + max(dels, 0)
+                d3 = dirs[pid]
+                out[cid][d3] += ln
+                if not is_t:
+                    out_prod[cid][d3] += ln
+                if cid in detail:
+                    files[cid][full[pid]] += ln
+    return out, out_prod, files, has_test - has_prod
 
 
 def dir3(d):
@@ -316,7 +366,7 @@ def half_by(lines):
     return n
 
 
-def owner_figures(commits, files, reads, own, ids, since):
+def owner_figures(commits, files, reads, own, ids, since, prod=False):
     """Who reviewed `commits` (the table's four quarters), against the OWNERS
     files `own`: per directory level and "" for everything,
     [reviewers, how many of them did half the review, people listed in an
@@ -324,7 +374,8 @@ def owner_figures(commits, files, reads, own, ids, since):
     reviewed by an owner of the file, lines of changes by people not yet
     committers (two approvals needed), those lines that two owners approved].
     `files`: {commit: {(directory then, directory today): lines}}; `reads`:
-    {commit: {reviewer: {directory today: lines they read}}} (split_lines)."""
+    {commit: {reviewer: {directory today: lines they read}}} (split_lines).
+    With `prod`, OWNERS files inside test directories are left out of `listed`."""
     people = {}
 
     def owns(p, d):
@@ -351,6 +402,8 @@ def owner_figures(commits, files, reads, own, ids, since):
                 s[2] += n * (sum(owns(p, d) for p in c["reviewers"]) >= 2)
     listed = defaultdict(set)
     for d, (addresses, _, _) in own.direct.items():
+        if prod and d and is_test_path(f"{d}/OWNERS"):
+            continue
         who = {ids.find(e) for e in addresses}
         listed[""] |= who
         if d:
@@ -363,8 +416,182 @@ def owner_figures(commits, files, reads, own, ids, since):
                 tree_by[level][p] += n
             for k in range(3):
                 tree[level][k] += sums[d3][k]
-    return {level: [len(ps), half_by(ps.values()), len(listed[level]), len(listed[level] & ps.keys()), *tree[level]]
-            for level, ps in tree_by.items()}
+    out = {level: [len(ps), half_by(ps.values()), len(listed[level]), len(listed[level] & ps.keys()), *tree[level]]
+           for level, ps in tree_by.items()}
+    out.setdefault("", [0, 0, len(listed[""]), 0, 0, 0, 0])
+    return out
+
+
+class _ViewAcc:
+    """Accumulates one code scope ('all' or 'prod') across the single pass in `compute`."""
+
+    def __init__(self, qs, qi, q_end, ws, ws_ts, w_start, w_end, att_start, table_qs, ti):
+        self.qs, self.qi, self.q_end = qs, qi, q_end
+        self.ws, self.ws_ts, self.w_start, self.w_end = ws, ws_ts, w_start, w_end
+        self.att_start, self.table_qs, self.ti = att_start, table_qs, ti
+        nq, nw = len(qs), len(ws)
+        self.n_commits, self.n_human = [0] * nq, [0] * nq
+        self.wn_commits, self.wn_human = [0] * nw, [0] * nw
+        self.rev_lines, self.rev_commits = [0] * nq, [0] * nq
+        self.commit_lines, self.reviews, self.multi, self.every = [0] * nq, [0] * nq, [0] * nq, [0] * nq
+        self.w_rev_lines, self.w_rev_commits = [0] * nw, [0] * nw
+        self.w_commit_lines, self.w_reviews, self.w_multi, self.w_every = [0] * nw, [0] * nw, [0] * nw, [0] * nw
+        self.w_people = [defaultdict(int) for _ in ws]
+        self.per = defaultdict(lambda: defaultdict(lambda: [0, 0, 0.0, 0, 0.0, 0]))
+        self.people_q = [set() for _ in qs]
+        self.dirs = defaultdict(lambda: [0] * len(table_qs))
+        self.pdirs = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
+        self.by_cl = {}
+        self.reply_h, self.w_reply_h = [[] for _ in qs], [[] for _ in ws]
+        self.turn_h, self.w_turn_h = [[] for _ in qs], [[] for _ in ws]
+        self.pturns = defaultdict(lambda: defaultdict(list))
+        self.ntq = len(table_qs) - 1
+        self.row_t = defaultdict(lambda: [[] for _ in range(self.ntq)])
+        self.prow_t = defaultdict(lambda: defaultdict(list))
+        self.tree = defaultdict(lambda: [0] * len(table_qs))
+        self.listed, self.parents, self.rows_of = set(), set(), None
+
+    def add_landed(self, at, human):
+        if at < self.q_end:
+            i = self.qi[quarter(at)]
+            self.n_commits[i] += 1
+            self.n_human[i] += human
+        if self.w_start <= at < self.w_end:
+            wi = (at - self.w_start) // WEEK
+            self.wn_commits[wi] += 1
+            self.wn_human[wi] += human
+
+    def add_reviewed(self, n_cl, q, i, wi, dl, reviewers, got):
+        lines = sum(dl.values())
+        if n_cl is not None:
+            self.by_cl[n_cl] = dict(q=q, wi=wi, lines=lines, dirs=dl)
+        nr = len(reviewers)
+        if i is not None:
+            self.rev_commits[i] += 1
+            self.commit_lines[i] += lines
+            self.reviews[i] += nr
+            self.multi[i] += nr > 1
+            self.every[i] += lines * nr
+        if wi is not None:
+            self.w_rev_commits[wi] += 1
+            self.w_commit_lines[wi] += lines
+            self.w_reviews[wi] += nr
+            self.w_multi[wi] += nr > 1
+            self.w_every[wi] += lines * nr
+        for p in reviewers:
+            mine = got.get(p, {})
+            mlines = sum(mine.values())
+            if i is not None:
+                self.rev_lines[i] += mlines
+                self.people_q[i].add(p)
+                x = self.per[p][q]
+                x[0] += 1
+                x[1] += mlines
+                if q in self.ti:
+                    for d, n in mine.items():
+                        if n:
+                            self.dirs[d][self.ti[q]] += n
+                            if q != self.table_qs[0]:
+                                self.pdirs[q][p][d] += n
+            if wi is not None:
+                self.w_rev_lines[wi] += mlines
+                self.w_people[wi][p] += mlines
+
+    def build_tree(self):
+        for d, v in self.dirs.items():
+            for level in dir_levels(d):
+                for j in range(len(self.table_qs)):
+                    self.tree[level][j] += v[j]
+        self.listed = {d for d, v in self.tree.items() if sum(v[1:]) >= MIN_DIR_LINES}
+        self.parents = {dir_levels(d)[-2] for d in self.listed if len(dir_levels(d)) > 1} & self.listed
+        self.rows_of = functools.lru_cache(maxsize=None)(lambda d: table_rows(d, self.listed, self.parents))
+
+    def add_reply(self, n_cl, p, asked, wd, h):
+        c = self.by_cl.get(n_cl)
+        if c is None:
+            return
+        q, wi = c["q"], c["wi"]
+        if q in self.qi:
+            x = self.per[p][q]
+            if asked is not None and q >= ATTENTION_FROM:
+                x[2] += wd
+                x[3] += 1
+                if h is not None:
+                    self.reply_h[self.qi[q]].append(h)
+                    x[4] += h
+                    x[5] += 1
+        if wi is not None and self.ws_ts[wi] >= self.att_start and h is not None:
+            self.w_reply_h[wi].append(h)
+
+    def add_turn(self, n_cl, p, h):
+        c = self.by_cl.get(n_cl)
+        if c is None or c["q"] < ATTENTION_FROM:
+            return
+        q, wi = c["q"], c["wi"]
+        if q in self.qi:
+            self.turn_h[self.qi[q]].append(h)
+            self.pturns[p][q].append(h)
+            if q in self.ti and q != self.table_qs[0] and c["lines"]:
+                ws_row = defaultdict(float)
+                for d, ln in c["dirs"].items():
+                    for k in self.rows_of(d) if ln else ():
+                        ws_row[k] += ln / c["lines"]
+                for k, w in ws_row.items():
+                    if k != "o:":
+                        self.row_t[k][self.ti[q] - 1].append((h, w))
+                    self.prow_t[p][k].append((h, w))
+        if wi is not None and self.ws_ts[wi] >= self.att_start:
+            self.w_turn_h[wi].append(h)
+
+    def finish(self, own, own_at, include_weeks=True):
+        def row(k):
+            t = self.row_t.get(k, [[] for _ in range(self.ntq)])
+            return [weighted_pcts(x) for x in t], [round(sum(w for _, w in x), 2) for x in t], weighted_pcts(sum(t, []))
+        w_att = [t >= self.att_start for t in self.ws_ts]
+        weekly = dict(
+            **({"weeks": self.ws} if include_weeks else {}),
+            commits=self.wn_commits, human=self.wn_human,
+            reviewed=self.w_rev_commits, reviewed_lines=self.w_rev_lines,
+            reviewers=[len(d) for d in self.w_people],
+            reviewers_per_commit=dict(lines=self.w_commit_lines, reviews=self.w_reviews,
+                                      multi=self.w_multi, every=self.w_every),
+            reviewer_lines=spread([list(d.values()) for d in self.w_people]),
+            reply=spread(self.w_reply_h, w_att),
+            turns=spread(self.w_turn_h, w_att),
+        )
+        view = dict(
+            commits=self.n_commits, human=self.n_human,
+            reviewed=self.rev_commits, reviewed_lines=self.rev_lines,
+            reviewers=[len(s) for s in self.people_q],
+            reviewers_per_commit=dict(lines=self.commit_lines, reviews=self.reviews,
+                                      multi=self.multi, every=self.every),
+            reviewer_lines=spread([[byq[q][1] for byq in self.per.values() if q in byq and byq[q][0]]
+                                   for q in self.qs]),
+            reply=spread(self.reply_h, [q >= ATTENTION_FROM for q in self.qs]),
+            turns=spread(self.turn_h, [q >= ATTENTION_FROM for q in self.qs]),
+            weekly=weekly,
+            dirs=[[d, self.tree[d], *row(f"d:{d}"), *([own[d]] if d in own else [])] for d in sorted(self.listed)],
+            others=[[d, *row(f"o:{d}")] for d in sorted(self.parents)],
+            owners=(dict(at=datetime.fromtimestamp(own_at, timezone.utc).strftime("%Y-%m-%d"), all=own[""])
+                    if own else None),
+        )
+        people = {}
+        for p, byq in self.per.items():
+            years = defaultdict(dict)
+            for q, x in byq.items():
+                if x[0] or x[3]:
+                    years[q[:4]][q[5]] = [x[0], x[1], r1(x[2]), x[3], r1(x[4]), x[5]]
+            if years:
+                people[p] = dict(years)
+        person_dirs = {q: {p: sorted([d, v] for d, v in ds.items() if v) for p, ds in byp.items()}
+                       for q, byp in self.pdirs.items()}
+        person_more = defaultdict(dict)
+        for p, byq in self.pturns.items():
+            person_more[p]["turns"] = {q: [r1(statistics.median(t)), len(t)] for q, t in sorted(byq.items())}
+        for p, rs in self.prow_t.items():
+            person_more[p]["rows"] = {k: [*weighted_pcts(x), round(sum(w for _, w in x), 2)]
+                                      for k, x in sorted(rs.items())}
+        return view, people, person_dirs, person_more
 
 
 def compute(gdb, ddb, tdb, owners_at=None):
@@ -377,23 +604,24 @@ def compute(gdb, ddb, tdb, owners_at=None):
     if not qs:
         raise SystemExit(f"no whole quarter from {FIRST_QUARTER} in the data (it ends {quarter(end)})")
     qi = {q: i for i, q in enumerate(qs)}
-    nq = len(qs)
     q_start, q_end = quarter_start(qs[0]), quarter_start(next_quarter(last))
     w_end = week_floor(end)
     w_start = max(w_end - WEEKS * WEEK, week_ceil(q_start))
     ws_ts = list(range(w_start, w_end, WEEK)) if w_start < w_end else []
     ws = [iso_week(t) for t in ws_ts]
-    nw = len(ws)
     att_start = quarter_start(ATTENTION_FROM)
     table_qs = qs[-(TABLE_QUARTERS + 1):]
     ti = {q: i for i, q in enumerate(table_qs)}
     ids = exact_identities(ddb, gdb, tdb)
-    landed, reviewed = load_commits(gdb, q_start, max(q_end, w_end), ids)
+    hi = max(q_end, w_end)
+    landed, reviewed = load_commits(gdb, q_start, hi, ids, with_cid=True)
     print(f"review-load: {qs[0]}..{last}" + (f" ({ws[0]}..{ws[-1]})" if ws else "") +
           f", {len(landed):,} commits, {len(reviewed):,} reviewed", flush=True)
     table_commits = {cid: c for cid, c in reviewed.items() if quarter(c["at"]) in table_qs[1:]} if owners_at else {}
     split = {cid for cid, c in reviewed.items() if len(c["reviewers"]) > 1}
-    dir_lines, file_lines = commit_dir_lines(gdb, reviewed.keys(), split | table_commits.keys())
+    dir_lines, dir_lines_prod, file_lines, pure_test = commit_dir_lines(
+        gdb, reviewed.keys(), split | table_commits.keys(),
+        {cid for cid, _, _ in landed})
     emails = ids.accounts          # with the addresses found for accounts Gerrit shows without one
     # Who read which files of a commit with two or more reviewers: OWNERS as they stood at the end of
     # its quarter, the reviewers' approvals and the directories they commented on.
@@ -420,10 +648,8 @@ def compute(gdb, ddb, tdb, owners_at=None):
             o["memo"][d] = (frozenset(ids.find(e) for e in addresses), anyone)
         return o["memo"][d]
 
-    def reads(cid, c):
-        """{reviewer: {(directory then, directory today): lines they read}}; each commit is read once, and
-        its files are dropped after unless the OWNERS figures need them."""
-        fl = file_lines.get(cid, {}) if cid in table_commits else file_lines.pop(cid, {})
+    def reads(c, fl):
+        """{reviewer: {(directory then, directory today, is_test): lines they read}}."""
         if len(c["reviewers"]) == 1:
             return {c["reviewers"][0]: fl}
 
@@ -433,208 +659,125 @@ def compute(gdb, ddb, tdb, owners_at=None):
         return split_lines(c["reviewers"], {(k[0], k): v for k, v in fl.items()}, owns,
                            approved.get(c["n"], {}), commented.get(c["n"], {}))
 
-    n_commits, n_human = [0] * nq, [0] * nq
-    wn_commits, wn_human = [0] * nw, [0] * nw
-    for at, human in landed:
-        if at < q_end:
-            i = qi[quarter(at)]
-            n_commits[i] += 1
-            n_human[i] += human
-        if w_start <= at < w_end:
-            wi = (at - w_start) // WEEK
-            wn_commits[wi] += 1
-            wn_human[wi] += human
-    # Git: lines reviewed, per quarter (and recent week), person and directory.
-    rev_lines, rev_commits = [0] * nq, [0] * nq
-    commit_lines, reviews, multi = [0] * nq, [0] * nq, [0] * nq   # reviewed commits' own lines, reviewers, 2+ reviewers
-    every = [0] * nq                                              # lines if every reviewer had read every file
-    w_rev_lines, w_rev_commits = [0] * nw, [0] * nw
-    w_commit_lines, w_reviews, w_multi, w_every = [0] * nw, [0] * nw, [0] * nw, [0] * nw
-    w_people = [defaultdict(int) for _ in ws]
-    table_reads = {}                                              # table commit -> reviewer -> directory today -> lines
-    per = defaultdict(lambda: defaultdict(lambda: [0, 0, 0.0, 0, 0.0, 0]))   # person -> quarter -> figures
-    people_q = [set() for _ in qs]
-    dirs = defaultdict(lambda: [0] * len(table_qs))           # 3-level directory -> lines per table quarter
-    pdirs = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))  # quarter -> person -> directory -> lines
-    by_cl = {}
+    acc_all = _ViewAcc(qs, qi, q_end, ws, ws_ts, w_start, w_end, att_start, table_qs, ti)
+    acc_prod = _ViewAcc(qs, qi, q_end, ws, ws_ts, w_start, w_end, att_start, table_qs, ti)
+    for cid, at, human in landed:
+        acc_all.add_landed(at, human)
+        if cid not in pure_test:
+            acc_prod.add_landed(at, human)
+
+    table_files_all, table_files_prod = {}, {}
+    table_reads_all, table_reads_prod = {}, {}
+    table_commits_prod = {}
     for cid, c in sorted(reviewed.items(), key=lambda x: (x[1]["at"], x[0])):
         q = quarter(c["at"])
+        c["q"] = q
         i = qi.get(q)
         wi = (c["at"] - w_start) // WEEK if w_start <= c["at"] < w_end else None
-        dl = dir_lines.get(cid, {})
-        lines = sum(dl.values())
-        c["lines"], c["q"], c["wi"], c["dirs"] = lines, q, wi, dl
-        if c["n"] is not None:
-            by_cl[c["n"]] = c
-        if i is not None:
-            rev_commits[i] += 1
-            commit_lines[i] += lines
-            reviews[i] += len(c["reviewers"])
-            multi[i] += len(c["reviewers"]) > 1
-            every[i] += lines * len(c["reviewers"])
-        if wi is not None:
-            w_rev_commits[wi] += 1
-            w_commit_lines[wi] += lines
-            w_reviews[wi] += len(c["reviewers"])
-            w_multi[wi] += len(c["reviewers"]) > 1
-            w_every[wi] += lines * len(c["reviewers"])
-        r = reads(cid, c) if cid in split or cid in table_commits else None
+        dl_all = dir_lines.pop(cid, {})
+        dl_prod = dir_lines_prod.pop(cid, {})
+        is_prod_commit = cid not in pure_test
+        fl = file_lines.pop(cid, {}) if cid in split or cid in table_commits else None
+        r = reads(c, fl) if fl is not None else None
         if cid in split:
-            got = {}
-            for p, fl in r.items():
-                g = got[p] = defaultdict(int)
-                for (_, d), v in fl.items():
-                    g[dir3(d)] += v
+            has_files = bool(fl)
+            got_all, got_prod, prod_rs = {}, {}, []
+            for p in c["reviewers"]:
+                pfl = r.get(p, {})
+                ga = got_all[p] = defaultdict(int)
+                gp = defaultdict(int)
+                read_prod = not has_files
+                for (_, d_now, is_t), v in pfl.items():
+                    d3 = dir3(d_now)
+                    ga[d3] += v
+                    if not is_t:
+                        gp[d3] += v
+                        read_prod = True
+                if read_prod:
+                    prod_rs.append(p)
+                    got_prod[p] = gp
         else:
-            got = {c["reviewers"][0]: dl}
+            got_all = {c["reviewers"][0]: dl_all}
+            got_prod = {c["reviewers"][0]: dl_prod}
+            prod_rs = c["reviewers"]
         if cid in table_commits:
-            table_reads[cid] = {p: {d: v for (_, d), v in fl.items()} for p, fl in r.items()}
-        for p in c["reviewers"]:
-            mine = got.get(p, {})
-            mlines = sum(mine.values())
-            if i is not None:
-                rev_lines[i] += mlines
-                people_q[i].add(p)
-                x = per[p][q]
-                x[0] += 1
-                x[1] += mlines
-                if q in ti:
-                    for d, n in mine.items():
-                        if n:
-                            dirs[d][ti[q]] += n
-                            if q != table_qs[0]:
-                                pdirs[q][p][d] += n
-            if wi is not None:
-                w_rev_lines[wi] += mlines
-                w_people[wi][p] += mlines
-    # The directory tree: every level's lines; listed with MIN_DIR_LINES in the table's four quarters.
-    tree = defaultdict(lambda: [0] * len(table_qs))
-    for d, v in dirs.items():
-        for level in dir_levels(d):
-            for j in range(len(table_qs)):
-                tree[level][j] += v[j]
-    listed = {d for d, v in tree.items() if sum(v[1:]) >= MIN_DIR_LINES}
-    parents = {dir_levels(d)[-2] for d in listed if len(dir_levels(d)) > 1} & listed
-    rows_of = functools.lru_cache(maxsize=None)(lambda d: table_rows(d, listed, parents))
-    # Gerrit: the same commits' CLs.
+            tfa = table_files_all[cid] = defaultdict(int)
+            for (d_then, d_now, _), v in fl.items():
+                tfa[(d_then, d_now)] += v
+            tra = table_reads_all[cid] = {}
+            for p, pfl in r.items():
+                pa = tra[p] = defaultdict(int)
+                for (_, d_now, _), v in pfl.items():
+                    pa[d_now] += v
+            if is_prod_commit:
+                table_commits_prod[cid] = c
+                tfp = table_files_prod[cid] = defaultdict(int)
+                for (d_then, d_now, is_t), v in fl.items():
+                    if not is_t:
+                        tfp[(d_then, d_now)] += v
+                trp = table_reads_prod[cid] = {}
+                for p in prod_rs:
+                    pp = trp[p] = defaultdict(int)
+                    for (_, d_now, is_t), v in r.get(p, {}).items():
+                        if not is_t:
+                            pp[d_now] += v
+        acc_all.add_reviewed(c["n"], q, i, wi, dl_all, c["reviewers"], got_all)
+        if is_prod_commit:
+            acc_prod.add_reviewed(c["n"], q, i, wi, dl_prod, prod_rs, got_prod)
+
+    acc_all.build_tree()
+    acc_prod.build_tree()
+    # Gerrit: the same commits' CLs (by_cl of acc_prod is a subset of acc_all's).
     merged = {n for (n,) in ddb.execute(
-        "SELECT change_number FROM changes WHERE is_bot_owned = 0 AND status = 'MERGED'") if n in by_cl}
-    reply_h, w_reply_h = [[] for _ in qs], [[] for _ in ws]
+        "SELECT change_number FROM changes WHERE is_bot_owned = 0 AND status = 'MERGED'") if n in acc_all.by_cl}
     window_at = reviewer_windows(tdb)
     for n, acct, asked, responded, wd in tdb.execute(
             "SELECT change_number, account_id, asked_at, responded_at, attention_weekday_h FROM cl_reviewers"):
-        c = by_cl.get(n)
+        c = acc_all.by_cl.get(n)
         if c is None or n not in merged or not emails.get(acct):
             continue
-        q, wi, p = c["q"], c["wi"], ids.find(emails[acct])
-        w = window_at(acct, asked) if asked is not None and q >= ATTENTION_FROM else None
+        p = ids.find(emails[acct])
+        w = window_at(acct, asked) if asked is not None and c["q"] >= ATTENTION_FROM else None
         h = (work_hours.work_seconds(asked, responded, w) / 3600
              if w is not None and responded is not None and responded >= asked else None)
-        if q in qi:
-            x = per[p][q]
-            if asked is not None and q >= ATTENTION_FROM:
-                x[2] += wd
-                x[3] += 1
-                if h is not None:
-                    reply_h[qi[q]].append(h)
-                    x[4] += h
-                    x[5] += 1
-        if wi is not None and ws_ts[wi] >= att_start and h is not None:
-            w_reply_h[wi].append(h)
-    # Reviewers' turns: every one per quarter (and recent week); in the table, per row and quarter,
-    # weighted by the CL's share of lines there.
-    turn_h, w_turn_h = [[] for _ in qs], [[] for _ in ws]
-    pturns = defaultdict(lambda: defaultdict(list))                       # person -> quarter -> hours
-    ntq = len(table_qs) - 1
-    row_t = defaultdict(lambda: [[] for _ in range(ntq)])                 # row -> table quarter -> [(hours, weight)]
-    prow_t = defaultdict(lambda: defaultdict(list))                       # person -> row -> [(hours, weight)]
+        acc_all.add_reply(n, p, asked, wd, h)
+        acc_prod.add_reply(n, p, asked, wd, h)
     for n, acct, h in tdb.execute("SELECT change_number, account_id, work_h FROM cl_turns WHERE work_h IS NOT NULL"):
-        c = by_cl.get(n)
-        if c is None or n not in merged or not emails.get(acct) or c["q"] < ATTENTION_FROM:
+        if n not in merged or n not in acc_all.by_cl or not emails.get(acct):
             continue
-        q, wi, p = c["q"], c["wi"], ids.find(emails[acct])
-        if q in qi:
-            turn_h[qi[q]].append(h)
-            pturns[p][q].append(h)
-            if q in ti and q != table_qs[0] and c["lines"]:
-                ws_row = defaultdict(float)
-                for d, ln in c["dirs"].items():
-                    for k in rows_of(d) if ln else ():
-                        ws_row[k] += ln / c["lines"]
-                for k, w in ws_row.items():
-                    if k != "o:":
-                        row_t[k][ti[q] - 1].append((h, w))
-                    prow_t[p][k].append((h, w))
-        if wi is not None and ws_ts[wi] >= att_start:
-            w_turn_h[wi].append(h)
+        p = ids.find(emails[acct])
+        acc_all.add_turn(n, p, h)
+        acc_prod.add_turn(n, p, h)
 
-    def row(k):
-        """A table row's percentiles per quarter, its turns per quarter, and its percentiles over the four."""
-        t = row_t.get(k, [[] for _ in range(ntq)])
-        return [weighted_pcts(x) for x in t], [round(sum(w for _, w in x), 2) for x in t], weighted_pcts(sum(t, []))
     # OWNERS as they stood at the last quarter's last commit, so the figures move only with a new quarter.
-    own, own_at = {}, None
+    own_all, own_prod, own_at = {}, {}, None
     if owners_at:
         o = quarter_owners(last)
         latest, own_at = o["own"], o["at"]
-        own = owner_figures(table_commits, file_lines, table_reads, latest, ids,
-                            committer_since(tdb, emails, ids, reviewed))
-    w_att = [t >= att_start for t in ws_ts]
-    weekly = dict(
-        weeks=ws, commits=wn_commits, human=wn_human,
-        reviewed=w_rev_commits, reviewed_lines=w_rev_lines, reviewers=[len(d) for d in w_people],
-        reviewers_per_commit=dict(lines=w_commit_lines, reviews=w_reviews, multi=w_multi, every=w_every),
-        reviewer_lines=spread([list(d.values()) for d in w_people]),
-        reply=spread(w_reply_h, w_att),
-        turns=spread(w_turn_h, w_att),
-    )
+        since = committer_since(tdb, emails, ids, reviewed)
+        own_all = owner_figures(table_commits, table_files_all, table_reads_all, latest, ids, since)
+        own_prod = owner_figures(table_commits_prod, table_files_prod, table_reads_prod, latest, ids, since, prod=True)
+    view_all, people, person_dirs, person_more = acc_all.finish(own_all, own_at, include_weeks=True)
+    view_prod, prod_people, prod_pdirs, prod_pmore = acc_prod.finish(own_prod, own_at, include_weeks=False)
     data = dict(
-        # cosh.data_span: Gerrit's first week to the end of the newest whole quarter or week published
+        # cosh.data_span: Gerrit's first week to the end of the newest quarter or week published
         data_span=data_span.of_data(end=max(q_end, w_end), ddb=ddb, cdb=gdb),
         quarters=qs, attention_from=ATTENTION_FROM, min_dir_lines=MIN_DIR_LINES,
-        commits=n_commits, human=n_human,
-        reviewed=rev_commits, reviewed_lines=rev_lines, reviewers=[len(s) for s in people_q],
-        # Reviewers per reviewed commit: its lines once, its reviewers, the commits with two or more, and
-        # the lines reviewed had every reviewer read every file (reviewed_lines splits them: split_lines).
-        reviewers_per_commit=dict(lines=commit_lines, reviews=reviews, multi=multi, every=every),
-        # Lines reviewed per reviewer: the spread over the people who reviewed anything in the quarter.
-        reviewer_lines=spread([[byq[q][1] for byq in per.values() if q in byq and byq[q][0]] for q in qs]),
-        # A reviewer's turn to first answer and every turn's hours, in the reviewer's working hours
-        # (work_windows): their spread per quarter.
-        reply=spread(reply_h, [q >= ATTENTION_FROM for q in qs]),
-        # Reviewers' turns: percentiles, mean and count per quarter.
-        turns=spread(turn_h, [q >= ATTENTION_FROM for q in qs]),
-        weekly=weekly,
         table_quarters=table_qs,
-        # [directory, lines reviewed per table quarter (5), its turns' [50th, 75th, 90th percentile] hours per
-        #  quarter (the last 4; null without turns), turns per quarter, the percentiles over the four quarters,
-        #  with OWNERS: owner_figures' seven over the last 4]
-        dirs=[[d, tree[d], *row(f"d:{d}"), *([own[d]] if d in own else [])] for d in sorted(listed)],
-        # Each listed directory with listed children: its "Other" row's [directory, percentiles per quarter,
-        # turns per quarter, percentiles over the four].
-        others=[[d, *row(f"o:{d}")] for d in sorted(parents)],
-        # The OWNERS figures of everything, and the day of the OWNERS files read.
-        owners=dict(at=datetime.fromtimestamp(own_at, timezone.utc).strftime("%Y-%m-%d"), all=own[""]) if own else None,
+        **view_all,
+        prod=view_prod,
     )
-    people = {}
-    for p, byq in per.items():
-        years = defaultdict(dict)
-        for q, x in byq.items():
-            if x[0] or x[3]:
-                # [commits reviewed, lines reviewed, attention weekday hours, CLs counted in them,
-                #  asked-to-answer hours (the reviewer's working hours), answers]
-                years[q[:4]][q[5]] = [x[0], x[1], r1(x[2]), x[3], r1(x[4]), x[5]]
-        if years:
-            people[p] = years
-    person_dirs = {q: {p: sorted([d, v] for d, v in ds.items() if v) for p, ds in byp.items()}
-                   for q, byp in pdirs.items()}
-    # Each reviewer's turns: {quarter: [median hours, turns]}; and their table rows over the four
-    # quarters: {row key: [50th, 75th, 90th percentile, turns]}.
-    person_more = defaultdict(dict)
-    for p, byq in pturns.items():
-        person_more[p]["turns"] = {q: [r1(statistics.median(t)), len(t)] for q, t in sorted(byq.items())}
-    for p, rs in prow_t.items():
-        person_more[p]["rows"] = {k: [*weighted_pcts(x), round(sum(w for _, w in x), 2)] for k, x in sorted(rs.items())}
+
+    def payload(p, ppl, pds, pm):
+        ds = {q: byp[p] for q, byp in sorted(pds.items()) if byp.get(p)}
+        return dict(years={y: dict(q=q) for y, q in ppl.get(p, {}).items()}, dirs=ds, **pm.get(p, {}))
+
+    all_p_set = set(people) | {p for byp in person_dirs.values() for p, rows in byp.items() if rows} | set(person_more)
+    for p in all_p_set:
+        pa = payload(p, people, person_dirs, person_more)
+        pp = payload(p, prod_people, prod_pdirs, prod_pmore)
+        if pp != pa:
+            person_more[p]["prod"] = (pp if (pp["years"] or pp["dirs"] or "turns" in pp or "rows" in pp) else {})
     # Each reviewer's other addresses, for the page's lookup stubs (never in all.json).
     aliases = {e: p for p, es in ids.groups().items() if p in people for e in es if e != p}
     return data, people, person_dirs, aliases, dict(person_more)
@@ -648,8 +791,8 @@ def write(out, data, people, person_dirs, people_out=None, aliases=None, person_
     """Writes all.json to out and (when `write_people`) the per-reviewer files,
     gzipped, to people_out, with a {"see": name} file for each other address of a
     reviewer (`aliases`: address -> identity), removing the ones no longer
-    written. Unchanged files keep
-    their bytes, so the R2 sync uploads only what changed."""
+    written. Unchanged files keep their bytes, so the R2 sync uploads only what
+    changed."""
     os.makedirs(out, exist_ok=True)
     for name in os.listdir(out):       # per-reviewer folders from before they moved to R2
         if re.fullmatch(r"\d{4}|dirs", name):

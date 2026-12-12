@@ -9,15 +9,19 @@ import { weekMonday, weekSunday, weekTitle } from './data.ts';
 import { isPersonFile, looksLikeEmail, personFile } from './feedback.ts';
 import { fmtDay, fmtInt, fmtNum } from './format.ts';
 import {
-  buildPerson,
+  buildPersonFromPayload,
   change,
+  codeAll,
+  CODES,
   dirRows,
   dirTree,
+  formatLoadHash,
   logShade,
   meanLines,
   overallPct,
   PERIODS,
   quarterStartMs,
+  readCodeHash,
   readPeriodHash,
   reviewersPerCommit,
   ownRow,
@@ -28,17 +32,15 @@ import {
   ratio,
   totalLines,
   waitShade,
-  yearsOf,
   type All,
+  type Code,
   type DirRow,
   type PctKey,
   type Period,
   type Person,
   type Series,
   type Spread,
-  type PersonDir,
   type PersonFile,
-  type PersonYear,
 } from './load.ts';
 import { LOAD_PEOPLE, r2Url } from './r2.ts';
 import { fragment, msg, type Vars } from './text.ts';
@@ -47,7 +49,13 @@ import { initAnchors } from './anchors.ts';
 
 declare global {
   interface Window {
-    __rl?: { all: All | null; person: Person | null; period: Period; charts: Record<string, Chart> };
+    __rl?: {
+      all: All | null;
+      person: Person | null;
+      period: Period;
+      code: Code;
+      charts: Record<string, Chart>;
+    };
   }
 }
 
@@ -63,14 +71,16 @@ const MIN_NEW_LINES = 1000;
 const state = {
   all: null as All | null,
   person: null as Person | null,
+  personBundle: null as { all: Person; prod: Person | null } | null,
   period: (readPeriodHash(location.hash) ?? 'quarter') as Period,
+  code: (readCodeHash(location.hash) ?? 'all') as Code,
   expanded: new Set<string>(),
   ownersExpanded: new Set<string>(),
   /** The table's percentile. */
   pct: 'p90' as PctKey,
 };
 const charts: Record<string, Chart> = {};
-window.__rl = { all: null, person: null, period: state.period, charts };
+window.__rl = { all: null, person: null, period: state.period, code: state.code, charts };
 
 const put = (target: Element, key: string, vars: Vars = {}) => target.replaceChildren(fragment(key, vars));
 
@@ -146,6 +156,14 @@ interface View {
 }
 
 const hasWeekly = (all: All | null): boolean => Boolean(all?.weekly && all.weekly.weeks.length > 0);
+const hasProd = (all: All | null): boolean => Boolean(all?.prod);
+const isProd = (): boolean => state.code === 'prod' && hasProd(state.all);
+const curAll = (): All | null => (state.all ? codeAll(state.all, isProd() ? 'prod' : 'all') : null);
+
+function syncActivePerson() {
+  state.person = !state.personBundle ? null : isProd() ? state.personBundle.prod : state.personBundle.all;
+  window.__rl!.person = state.person;
+}
 
 function activeView(all: All): View {
   if (state.period === 'week' && hasWeekly(all)) {
@@ -225,7 +243,7 @@ function draw(name: string, v: View, datasets: Line[], t: Theme,
 }
 
 function renderCommits() {
-  const all = state.all!;
+  const all = curAll()!;
   const v = activeView(all);
   const { s, i, you: p } = v;
   const t = theme();
@@ -242,7 +260,7 @@ function renderCommits() {
   draw('commits', v, datasets, t, scales, (val) => fmtInt(val));
   const yoy = i >= v.yoyStep ? change(s.human[i], s.human[i - v.yoyStep]) : null;
   put($('#rl-commits-note'), 'commits-note', { from: v.from, to: v.to, last: v.last, unit: v.unit,
-    n: fmtInt(s.commits[i]), human: fmtInt(s.human[i]), you: !!p,
+    n: fmtInt(s.commits[i]), human: fmtInt(s.human[i]), you: !!p, prod: isProd(),
     change: ok(yoy) ? `${fmtNum(Math.abs(yoy), { style: 'percent', maximumFractionDigits: 0 })} ${msg(yoy >= 0 ? 'more' : 'fewer')}` : '' });
 }
 
@@ -277,7 +295,7 @@ function fanWithYou(sp: Spread, t: Theme, you: (number | null)[] | null, youKey:
 }
 
 function renderLines() {
-  const all = state.all!;
+  const all = curAll()!;
   const v = activeView(all);
   const { s: ser, i, you: p } = v;
   const t = theme();
@@ -307,13 +325,13 @@ function renderLines() {
     yoy: fmtChange(hasYoy ? change(s.p50[i], s.p50[i - v.yoyStep]) : null),
     mean: lines(mean[i]),
     meanYoy: fmtChange(hasYoy ? change(mean[i], mean[i - v.yoyStep]) : null),
-    you: !!p });
+    you: !!p, prod: isProd() });
 }
 
 /** Methodology: reviewers per changed line, as estimated and had every reviewer read every file (the
  * bounds on lines reviewed), and reviewers per commit. */
 function renderSplit() {
-  const v = activeView(state.all!);
+  const v = activeView(curAll()!);
   const t = theme();
   const { s, i } = v;
   const r = reviewersPerCommit(s);
@@ -334,7 +352,7 @@ function renderSplit() {
 }
 
 function renderReply() {
-  const all = state.all!;
+  const all = curAll()!;
   const v = activeView(all);
   const { s: ser, i, you: p } = v;
   const t = theme();
@@ -351,7 +369,7 @@ function renderReply() {
 
 /** Reviewer response time: every turn's working hours (the reviewer's). */
 function renderTurns() {
-  const all = state.all!;
+  const all = curAll()!;
   const v = activeView(all);
   const { s: ser, i, you: p } = v;
   const t = theme();
@@ -446,7 +464,7 @@ function dirRow(r: DirRow, typical: (number | null)[], you: boolean, lo: number,
 }
 
 function renderDirs() {
-  const all = state.all!;
+  const all = curAll()!;
   const p = state.person;
   const tq = all.table_quarters.slice(1);
   const head = $('#rl-dirs-quarters');
@@ -494,7 +512,7 @@ function ownersRow(r: DirRow): HTMLTableRowElement {
 }
 
 function renderOwners() {
-  const all = state.all!;
+  const all = curAll()!;
   const section = $('#owners');
   section.hidden = !all.owners;
   if (!all.owners) return;
@@ -511,20 +529,32 @@ function renderOwners() {
 }
 
 function renderFindDone() {
+  if (!state.personBundle || !state.all) return;
+  const all = curAll()!;
   const found = state.person;
-  if (!found || !state.all) return;
+  if (!found) {
+    put($('#rl-find-note'), 'find-none-prod', { from: quarterLabel(all.quarters[0]), to: quarterLabel(all.quarters.at(-1)!) });
+    return;
+  }
   const qs = [...found.quarters.keys()];
   const total = (j: number) => [...found.quarters.values()].reduce((a, v) => a + v[j], 0);
   put($('#rl-find-note'), 'find-done', { n: fmtInt(qs.length), from: quarterLabel(qs[0]), to: quarterLabel(qs.at(-1)!),
-    commits: fmtInt(total(0)), lines: fmtInt(total(1)), weekly: activeView(state.all).weekly });
+    commits: fmtInt(total(0)), lines: fmtInt(total(1)), weekly: activeView(all).weekly, prod: isProd() });
 }
 
 function renderCharts() {
   if (!state.all) return;
-  const v = activeView(state.all);
-  $('#rl-filters').hidden = !hasWeekly(state.all);
-  const radio = document.querySelector<HTMLInputElement>(`#rl-period input[value="${v.weekly ? 'week' : 'quarter'}"]`);
-  if (radio) radio.checked = true;
+  syncActivePerson();
+  const hw = hasWeekly(state.all);
+  const hp = hasProd(state.all);
+  const v = activeView(curAll()!);
+  $('#rl-filters').hidden = !hw && !hp;
+  $('#rl-period').hidden = !hw;
+  $('#rl-code').hidden = !hp;
+  const periodRadio = document.querySelector<HTMLInputElement>(`#rl-period input[value="${v.weekly ? 'week' : 'quarter'}"]`);
+  if (periodRadio) periodRadio.checked = true;
+  const codeRadio = document.querySelector<HTMLInputElement>(`#rl-code input[value="${isProd() ? 'prod' : 'all'}"]`);
+  if (codeRadio) codeRadio.checked = true;
   $('#rl-att-sentence').hidden = v.weekly && v.attFrom === 0;
   renderCommits();
   renderLines();
@@ -536,6 +566,7 @@ function renderCharts() {
 
 function render() {
   if (!state.all) return;
+  syncActivePerson();
   renderCharts();
   renderDirs();
   renderOwners();
@@ -554,8 +585,6 @@ async function lookup(raw: string) {
   }
   put(note, 'find-loading');
   try {
-    const years = yearsOf(all.quarters);
-    const tq = all.table_quarters.slice(1);
     // The per-reviewer files live in the R2 bucket, one per reviewer; they change only when a
     // quarter completes, so the newest quarter names their copies.
     const v = all.quarters.at(-1)!;
@@ -563,15 +592,15 @@ async function lookup(raw: string) {
     // Another address of the reviewer points at their file (cosh/review_load.py).
     if (f && 'see' in f) f = isPersonFile(f.see) ? await getJson<PersonFile>(r2Url(LOAD_PEOPLE, `${f.see}.json`, v)) : null;
     if (f && 'see' in f) f = null;
-    const found = f ? buildPerson(all,
-      new Map(years.flatMap((y) => (f.years?.[y] ? [[y, f.years[y]] as [string, PersonYear]] : []))),
-      new Map(tq.flatMap((q) => (f.dirs?.[q] ? [[q, f.dirs[q]] as [string, PersonDir[]]] : []))), f.turns, f.rows) : null;
-    if (!found) {
+    const foundAll = f ? buildPersonFromPayload(all, f) : null;
+    if (!foundAll) {
       put(note, 'find-none', range);
       return;
     }
-    state.person = found;
-    window.__rl!.person = found;
+    const prodAll = codeAll(all, 'prod');
+    const foundProd = f && 'prod' in f ? buildPersonFromPayload(prodAll, f.prod) : buildPersonFromPayload(prodAll, f);
+    state.personBundle = { all: foundAll, prod: foundProd };
+    syncActivePerson();
     state.expanded = new Set();
     render();
     document.body.dataset.person = '1';
@@ -582,15 +611,24 @@ async function lookup(raw: string) {
 
 // ---- wiring
 
+function syncUrl() {
+  const hash = formatLoadHash(state.period, state.code);
+  const url = hash || location.pathname + location.search;
+  if (location.hash !== hash) history.replaceState(null, '', url);
+}
+
 function setPeriod(next: Period, writeUrl: boolean) {
   state.period = next;
   window.__rl!.period = next;
-  if (writeUrl) {
-    const hash = next === 'week' ? '#period=week' : '';
-    const url = hash || location.pathname + location.search;
-    if (location.hash !== hash) history.replaceState(null, '', url);
-  }
+  if (writeUrl) syncUrl();
   renderCharts();
+}
+
+function setCode(next: Code, writeUrl: boolean) {
+  state.code = next;
+  window.__rl!.code = next;
+  if (writeUrl) syncUrl();
+  render();
 }
 
 function init() {
@@ -605,9 +643,26 @@ function init() {
     if (!PERIODS.includes(v)) return;
     setPeriod(v, true);
   });
+  $('#rl-code').addEventListener('change', (e) => {
+    const v = (e.target as HTMLInputElement).value as Code;
+    if (!CODES.includes(v)) return;
+    setCode(v, true);
+  });
   addEventListener('hashchange', () => {
     const p = readPeriodHash(location.hash);
-    if (p && p !== state.period) setPeriod(p, false);
+    const c = readCodeHash(location.hash);
+    const codeChanged = Boolean(c && c !== state.code);
+    const periodChanged = Boolean(p && p !== state.period);
+    if (p) {
+      state.period = p;
+      window.__rl!.period = p;
+    }
+    if (c) {
+      state.code = c;
+      window.__rl!.code = c;
+    }
+    if (codeChanged) render();
+    else if (periodChanged) renderCharts();
   });
   $('#rl-pct').addEventListener('change', (e) => {
     const v = (e.target as HTMLInputElement).value as PctKey;

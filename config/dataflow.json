@@ -1337,9 +1337,9 @@
       "tier": "published",
       "tracked_in_git": true,
       "rebuildable": true,
-      "size": "176 KB (65 KB gzipped)",
+      "size": "304 KB (112 KB gzipped)",
       "size_as_of": "2026-12-11",
-      "purpose": "Every whole quarter since 2017Q3 and the last 104 whole weeks (commits, reviewed lines, reviewers, waits), the directory table and OWNERS figures.",
+      "purpose": "Every whole quarter since 2017Q3 and the last 104 whole weeks (commits, lines, waits), and the directory and OWNERS tables, for all code and production code (`prod`).",
       "notes": "Weekly series updates with each fetched week; the quarterly figures and per-reviewer files change only when a quarter completes."
     },
     {
@@ -1350,9 +1350,9 @@
       "tier": "derived",
       "tracked_in_git": false,
       "rebuildable": true,
-      "size": "2.8 MB gzipped in 5,116 files: one per reviewer",
-      "size_as_of": "2026-11-14",
-      "files": "<name>.json.gz, one per reviewer: years, by year, the reviewer's quarters (commits and lines reviewed, weekday attention-set hours and the CLs counted, the reviewer's working hours from asked to first answer), dirs, by the table's four quarters, their lines per 3-level directory, turns, by quarter, their turns' median and count, and rows, their turns' percentiles per table row; <name> is the Feedback Index's (the normalised e-mail address).",
+      "size": "3.8 MB gzipped in 6,345 files: 5,614 reviewers and 731 alias stubs",
+      "size_as_of": "2026-12-11",
+      "files": "<name>.json.gz, one per reviewer: years, by year, the reviewer's quarters (commits and lines reviewed, weekday attention-set hours and the CLs counted, the reviewer's working hours from asked to first answer), dirs, by the table's four quarters, their lines per 3-level directory, turns, by quarter, their turns' median and count, rows, their turns' percentiles per table row, and `prod` (the same restricted to production code, omitted when identical to all code and `{}` when test-only); <name> is the Feedback Index's (the normalised e-mail address).",
       "purpose": "The local copy of what Review Load fetches from R2 about one reviewer, so the upload sends only files that changed; served under r2/ when the page runs on localhost.",
       "notes": "Was committed under web/public/review-load/ until 2026-11-14, then in R2 as one file per year and per table quarter, named by a hash, until the same day. A reviewer's file changes only when a quarter completes.",
       "withheld": "File names are people's addresses: reachable only by typing one (ground rule 5), so no samples are listed."
@@ -1365,9 +1365,9 @@
       "tier": "published",
       "tracked_in_git": false,
       "rebuildable": true,
-      "size": "2.8 MB, 5,116 objects (stored gzipped)",
-      "size_as_of": "2026-11-14",
-      "files": "review-load/people/v2/<name>.json, one per reviewer (and a {\"see\": name} stub per other address), in the R2 bucket `cosh`, served gzipped at https://cosh-data.rbyers.ca/ (docs/r2.md); <name> is the e-mail address as typed, lower case (no domains merged).",
+      "size": "3.8 MB, 6,345 objects (stored gzipped)",
+      "size_as_of": "2026-12-11",
+      "files": "review-load/people/v2/<name>.json, one per reviewer with all-code and optional `prod` figures (and a {\"see\": name} stub per other address), in the R2 bucket `cosh`, served gzipped at https://cosh-data.rbyers.ca/ (docs/r2.md); <name> is the e-mail address as typed, lower case (no domains merged).",
       "purpose": "One reviewer's figures, drawn over the page's charts and in the directory table's Yours columns once their address is typed.",
       "notes": "v2 is the format (one file per reviewer, named by address, since 2026-11-14; v1 was one file per year and per table quarter, named by a hash): new quarters and added fields stay under it; a change the published page can't read goes to v3 (config/r2.json, docs/r2.md).",
       "withheld": "File names are people's addresses: reachable only by typing one (ground rule 5), so no samples are listed."
@@ -2349,7 +2349,7 @@
         "cosh/people.py",
         "cosh/review_feedback.py"
       ],
-      "purpose": "Writes Review Load's files: quarterly and two-year weekly commits, lines reviewed and waits, the directory and OWNERS tables, and per-reviewer files.",
+      "purpose": "Writes Review Load's files: quarterly and two-year weekly commits, lines reviewed and waits, the directory and OWNERS tables, and per-reviewer files (all and `prod`).",
       "inputs": [
         "shared/chromium",
         "data/private/commits.sqlite",
@@ -2364,7 +2364,7 @@
       "network": false,
       "lock": "data/private/r2.lock",
       "incremental": "Rewrites all.json (including the rolling 104-week aggregate series); writes each per-reviewer file only if it changed and removes those no longer written. Per-reviewer files cover whole quarters only, so they change when a quarter completes, not with each week.",
-      "duration": "140 s, 2.0 GB of memory (2026-12-11)",
+      "duration": "142 s, 2.9 GB of memory (2026-12-11)",
       "token_cost": null,
       "cost_source": "docs/review-load.md",
       "refresh": "routine",
@@ -2652,7 +2652,7 @@
       ],
       "path": "web/review-load.html",
       "title": "Review Load",
-      "purpose": "How much review lands on reviewers, how long changes wait for them and in which directories; type an address to overlay one reviewer.",
+      "purpose": "How much review lands on reviewers, how long changes wait for them and in which directories (for all code or production code); type an address to overlay one reviewer.",
       "entry_script": "web/src/review-load.ts",
       "reads": [
         "web/public/review-load/all.json",

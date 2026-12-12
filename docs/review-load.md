@@ -13,10 +13,16 @@ it is. Decisions are logged in `docs/plan.md`.
 ## What the page shows
 
 Whole quarters from 2017Q3 (Gerrit and `Reviewed-by` footers start
-mid-2017), with a **Timeframe** switch (`#period=week` in the URL) that draws
-every time-series chart over the last two years (104 whole weeks) up to the
-newest whole week that both the fetched Gerrit weeks and main's history cover.
-The directory tables and per-reviewer R2 files stay on whole quarters.
+mid-2017), with two switches at the top:
+
+- **Timeframe** (`#period=week` in the URL) draws every time-series chart over
+  the last two years (104 whole weeks) up to the newest whole week that both
+  the fetched Gerrit weeks and main's history cover. The directory tables and
+  per-reviewer R2 files stay on whole quarters.
+- **Code** (`#code=prod` in the URL; `#period=week&code=prod` with Weeks)
+  switches every chart, both directory tables and the reviewer overlay from
+  **All code** to **Production code**, removing changes to files in test
+  directories or with test file names (below, "Production code").
 
 1. **Commits landed per quarter / week**: every first-parent commit on `main`, and
    those excluding bots (no `Bot-Commit` footer, author not in
@@ -153,6 +159,35 @@ quarterly so the per-reviewer R2 files don't change each week.
   their attention, turns and answers count. Each other
   address of a reviewer gets a `{"see": <name>}` file, so typing any of
   them finds them.
+- **Production code** (`is_test_path` in `cosh/review_load.py`): removes changes
+  to files whose path (as committed or as named today) has a directory or file
+  name carrying the word `test` (case-insensitive, including compounds and
+  CamelCase tokens such as `test/`, `tests/`, `testing/`, `web_tests/`,
+  `javatests/`, `testdata/`, `*_unittest.cc`, `*_browsertest.cc` and
+  `*Test.java`), while exempting non-test English words that merely contain
+  those letters (`hit_test` / `hittest`, `attest*`, `contest*`, `protest*`,
+  `detest*`, `testament*`, `latest` and `…est` superlatives, `bytestream` /
+  `bytestring`, `websitestorage`, `lightestimate`, `instantiatestreaming`,
+  `remotestream`; `hit_test_*_unittest.cc` still matches `_unittest`). Commits
+  whose changed files are all test files (~14–15% of reviewed commits, flat from
+  2021 through 2026Q4) drop out of commit counts and review waits.
+  Commits touching both production and test files (which rose from ~40% of
+  reviewed commits in 2018–2025 to 53% in 2026Q3 and 58% in 2026Q4) stay in
+  commit counts and review waits, with only their production files and lines
+  counted: `split_lines` runs on the full commit first so an approver added
+  solely for a test directory isn't treated as a non-owner reviewer of its
+  production files, and only approvers credited with at least one production
+  file count as reviewing the commit's production code. `OWNERS` files inside
+  test directories are left out of `listed` owners in the production view, which
+  also removes wildcard `*` test trees (`chrome/test/` 964k lines,
+  `third_party/blink/web_tests/` 699k lines) from the owner-review and
+  two-owner shares. Measured on 2026-12-11: in 2026Q3, production code halves
+  median lines reviewed per reviewer (`2,034` → `1,085`, mean `6,446` → `3,570`,
+  across `1,222` vs `1,270` active reviewers), trims listed directories over
+  2025Q4..2026Q3 from `755` to `516`, nudges median response time from `1.14 h`
+  to `1.19 h` (pure-test CLs turn around fastest at `0.74 h` median), and halves
+  non-committers' lines needing two approvals (`1.41M` → `795k`, `46.2%`
+  approved by two owners vs `48.3%`).
 
 ## Who read what
 
@@ -241,11 +276,13 @@ any committer could.
   owners of the file approved. The second of those approvals didn't have to
   come from an owner.
 
-On 2026-11-15, for 2025Q4 .. 2026Q3: 1,550 reviewers, 122 of whom did half
-the review; 1,123 of 1,386 listed owners reviewed something; 72% of lines
+On 2026-12-11, for 2025Q4 .. 2026Q3: 1,550 reviewers, 122 of whom did half
+the review; 1,124 of 1,386 listed owners reviewed something; 72% of lines
 were reviewed by an owner of the file (66% before lines were split among
 a change's reviewers, "Who read what"); non-committers' changes came to 1.41M
-lines, 48% of them approved by two owners.
+lines, 48% of them approved by two owners (on production code alone: 1,512
+reviewers, 115 doing half; 1,108 of 1,352 listed owners active; 71% of lines
+reviewed by an owner; 795k non-committer lines, 46% approved by two owners).
 
 Nothing here is per person: no file names an owner or says what one did.
 
@@ -287,8 +324,8 @@ R2 bucket (`docs/r2.md`; until 2026-11-14 they were committed next to
 
 | File | Holds |
 |---|---|
-| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything and the day of the OWNERS files |
-| `<name>.json` | one reviewer, in one file (version 2), fetched in one request: `years`, by year, `{"q": {quarter number: [commits reviewed, lines reviewed, attention weekday hours, CLs counted in them, asked-to-answer hours (summed; the reviewer's working hours since 2026-11-16), answers]}}`; `dirs`, by quarter (the table's four), their 3-level directories `[directory, lines]` (until 2026-11-15 also attention hours and CLs); `turns`, by quarter, `[median working hours, turns]`; and `rows`, by table row (`d:<dir>`, `o:<dir>` for its "Other", `o:` for what no listed directory covers), their turns over the four quarters `[50th, 75th, 90th percentile, turns]` |
+| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything and the day of the OWNERS files; and `prod`: the same series, `weekly` (sharing top-level `weeks`), `dirs`, `others` and `owners` restricted to production code |
+| `<name>.json` | one reviewer, in one file (version 2), fetched in one request: `years`, by year, `{"q": {quarter number: [commits reviewed, lines reviewed, attention weekday hours, CLs counted in them, asked-to-answer hours (summed; the reviewer's working hours since 2026-11-16), answers]}}`; `dirs`, by quarter (the table's four), their 3-level directories `[directory, lines]` (until 2026-11-15 also attention hours and CLs); `turns`, by quarter, `[median working hours, turns]`; `rows`, by table row (`d:<dir>`, `o:<dir>` for its "Other", `o:` for what no listed directory covers), their turns over the four quarters `[50th, 75th, 90th percentile, turns]`; and `prod`, the same four fields restricted to production code (omitted when identical to all code, `{}` when the reviewer reviewed only test files) |
 
 `<name>` is the address as typed, lower case, as the Feedback Index names its files
 (`cosh.review_feedback.file_name`). The bucket can't be listed, so a
@@ -300,7 +337,7 @@ or ranks people.
 
 ## Against the goals (`docs/goals.md`)
 
-- **A clean, constructive page (goal 1).** Four charts and one table. The
+- **A clean, constructive page (goal 1).** Four charts and two tables. The
   page shows load and waits as aggregates; it lists and ranks nobody, and a
   wait is described as time a change waited, not as a reviewer's fault.
 - **Figures about an individual (goal 2).** A reviewer's figures appear
@@ -312,15 +349,17 @@ or ranks people.
   reproducible a reviewer's quarterly figures are.
 - **Weekly update (goal 3).** The timeline step reads only CLs and listings
   that are new or changed, then redoes `cl_reviewers` and `cl_turns` for
-  those CLs and any whose working windows moved (22 s for a week of CLs); `review-load` takes 140 s and
-  2.0 GB (2026-12-11), about half of it reading 38 quarters' OWNERS files (one quarter's at a time)
+  those CLs and any whose working windows moved (22 s for a week of CLs); `review-load` takes 142 s and
+  2.9 GB (2026-12-11), computing both all-code and production-code views in one pass over the
+  38 quarters' OWNERS files (one quarter's at a time)
   and the files of every commit with two or more approvers for the split among them. A new week
   updates `all.json`'s rolling 104-week aggregate series; because per-reviewer files cover
   only whole quarters, past quarterly figures don't move and no R2 reviewer file changes
   until a quarter completes.
-- **Repository volume (goal 4).** `all.json` is 176 KB (65 KB gzipped) on 2026-12-11,
-  including the 104-week aggregate series (~17 KB raw, ~6 KB gzipped) and the OWNERS figures.
-  Per-reviewer files live in R2 (`review-load/people/v2/`, about 2.9 MB gzipped): a completed
+- **Repository volume (goal 4).** `all.json` is 304 KB (112 KB gzipped) on 2026-12-11,
+  including the 104-week aggregate series, the OWNERS figures, and `prod`.
+  Per-reviewer files live in R2 (`review-load/people/v2/`, 3.8 MB gzipped across 6,345 files;
+  `prod` omitted for the 37% of reviewers with no test files): a completed
   quarter rewrites only the files of reviewers active in it.
 - **Tokens (goal 5).** None: no model calls.
 - **Data flow (goal 6).** One shared store (`review-timeline.sqlite`), one

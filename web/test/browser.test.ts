@@ -4106,11 +4106,40 @@ const loadAll = {
     [1, 3, 10], [3, 1, 6, 2, 1750, 400, 100]]],
   others: [['a/', [[6, 14, 50], [6, 14, 50], [6, 14, 50], [14, 35, 100]], [10, 10, 10, 10], [8, 20, 60]]],
   owners: { at: '2026-09-30', all: [10, 3, 12, 6, 6400, 2400, 1600] },
+  prod: {
+    commits: [85, 92, 100, 110, 125], human: [68, 72, 76, 80, 100], reviewed: [60, 64, 68, 72, 85],
+    reviewed_lines: [3800, 4300, 4800, 4800, 6400], reviewers: [10, 10, 10, 9, 9],
+    reviewers_per_commit: { lines: [2200, 2400, 2700, 2700, 3800], reviews: [88, 94, 100, 106, 125], multi: [28, 30, 32, 34, 40],
+      every: [4400, 4900, 5400, 5400, 7500] },
+    reviewer_lines: { p10: [8, 8, 8, 8, 12], p25: [30, 35, 40, 45, 55], p50: [110, 135, 160, 160, 190],
+      p75: [320, 370, 420, 420, 480], p90: [1100, 1200, 1300, 1350, 1600], mean: [380, 430, 480, 533, 711], n: [10, 10, 10, 9, 9] },
+    reply: { p10: [null, 0.1, 0.1, 0.2, 0.2], p25: [null, 1.1, 1.1, 1.1, 1.6], p50: [null, 3.2, 3.2, 4.2, 4.2], p75: [null, 15, 14, 16, 18],
+      p90: [null, 41, 39, 43, 46], mean: [null, 16.5, 15.5, 17.5, 18.5], n: [0, 54, 63, 63, 81] },
+    turns: { p10: [null, 1, 1, 1, 1], p25: [null, 2, 2, 2, 3], p50: [null, 4.2, 4.2, 5.2, 6.2], p75: [null, 10, 11, 12, 15],
+      p90: [null, 31, 33, 35, 42], mean: [null, 12.5, 13.5, 14.5, 16.5], n: [0, 72, 76, 81, 90] },
+    weekly: {
+      commits: [8, 10, 12, 16], human: [7, 8, 10, 13], reviewed: [6, 7, 8, 12],
+      reviewed_lines: [380, 430, 540, 810], reviewers: [4, 5, 5, 5],
+      reviewers_per_commit: { lines: [270, 320, 400, 540], reviews: [8, 9, 11, 17], multi: [1, 2, 3, 5],
+        every: [430, 510, 640, 960] },
+      reviewer_lines: { p10: [12, 12, 18, 24], p25: [30, 35, 45, 55], p50: [65, 80, 90, 110],
+        p75: [140, 160, 190, 240], p90: [220, 250, 280, 380], mean: [95, 86, 108, 162], n: [4, 5, 5, 5] },
+      reply: { p10: [null, 0.2, 0.2, 0.3], p25: [null, 0.9, 1.1, 1.3], p50: [null, 2.2, 2.7, 3.2],
+        p75: [null, 8, 9, 10.5], p90: [null, 21, 23, 26], mean: [null, 7.2, 8.2, 9.2], n: [0, 9, 11, 13] },
+      turns: { p10: [null, 0.5, 0.5, 1], p25: [null, 1.6, 1.6, 2.1], p50: [null, 3.2, 3.7, 4.2],
+        p75: [null, 7.2, 8.2, 9.2], p90: [null, 19, 21, 25], mean: [null, 6.2, 7.2, 8.2], n: [0, 12, 14, 18] },
+    },
+    dirs: [['a/', [500, 600, 650, 700, 1400], [[5, 12, 42], [5, 12, 42], [6, 13, 44], [12, 30, 92]], [18, 18, 18, 18],
+      [7, 15, 52], [7, 2, 4, 4, 2680, 1200, 900]]],
+    others: [],
+    owners: { at: '2026-09-30', all: [9, 3, 9, 5, 2680, 1200, 900] },
+  },
 };
 
 async function loadPage(hash = ''): Promise<{ page: Page; errors: string[]; requests: string[] }> {
   const { personFile } = await import('../src/feedback.ts');
   const k = personFile('rev@chromium.org');
+  const tOnly = personFile('testonly@chromium.org');
   const page = await browser.newPage();
   await page.setViewport({ width: 1100, height: 900 });
   const errors: string[] = [];
@@ -4128,7 +4157,16 @@ async function loadPage(hash = ''): Promise<{ page: Page; errors: string[]; requ
     else if (path === `/r2/review-load/people/v2/${k}.json`) json({ v: 2,
       years: { 2026: { q: { 2: [5, 900, 60, 6, 48, 6], 3: [9, 3000, 400, 8, 80, 8] } } },
       dirs: { '2026Q3': [['a/b/', 2000], ['q/r/', 1000]] },
-      turns: { '2026Q2': [7, 6], '2026Q3': [9, 8] }, rows: { 'd:a/': [8, 20, 70, 6], 'o:': [3, 4, 5, 2] } });
+      turns: { '2026Q2': [7, 6], '2026Q3': [9, 8] }, rows: { 'd:a/': [8, 20, 70, 6], 'o:': [3, 4, 5, 2] },
+      prod: {
+        years: { 2026: { q: { 2: [4, 500, 45, 5, 35, 5], 3: [6, 1400, 260, 6, 48, 6] } } },
+        dirs: { '2026Q3': [['a/', 1400]] },
+        turns: { '2026Q2': [7.5, 5], '2026Q3': [9.5, 6] }, rows: { 'd:a/': [9, 22, 74, 5] },
+      } });
+    else if (path === `/r2/review-load/people/v2/${tOnly}.json`) json({ v: 2,
+      years: { 2026: { q: { 3: [3, 800, 20, 3, 6, 3] } } },
+      dirs: { '2026Q3': [['z/', 800]] },
+      prod: {} });
     else void r.respond({ status: 404, body: 'not found' });
   });
   await page.goto(baseUrl + 'review-load.html' + hash, { waitUntil: 'load' });
@@ -4293,6 +4331,58 @@ test('review load: weekly timeframe switches every time-series chart, syncs #per
   assert.equal(await page.evaluate(() => window.__rl!.charts.commits.data.datasets.length), 3);
   await page.click('#rl-period input[value="week"]');
   assert.equal(new URL(page.url()).hash, '#period=week');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('review load: production code filter updates charts, tables, reviewer overlay, and URL hash', async () => {
+  const { page, errors, requests } = await loadPage('#period=week&code=prod');
+  assert.equal(await page.$eval('#rl-period input[value="week"]', (i) => (i as HTMLInputElement).checked), true);
+  assert.equal(await page.$eval('#rl-code input[value="prod"]', (i) => (i as HTMLInputElement).checked), true);
+  const norm = (sel: string) => page.$eval(sel, (e) => e.textContent!.replace(/\s+/g, ' '));
+  assert.match(await norm('#rl-commits-note'), /touching production code.*16 commits landed, 13 of them excluding bots/);
+  assert.match(await norm('#rl-lines-note'), /Test directories and test files are left out\. In the week of 21 Sept? 2026, across 5 reviewers, the median reviewer reviewed 110 lines/);
+  // Directory table and OWNERS table drop z/ and show production-only lines (a/ has 3.35K lines).
+  assert.deepEqual((await loadRows(page)).map((r) => [r[0], r[1], r[9]]), [['a/', '3.4K', '92']]);
+  assert.match(await norm('#rl-owners-note'), /3 of 9 reviewers.*5 of 9 across Chromium.*came to 1\.2K lines, and two owners approved 75% of them/);
+
+  // Switch to Quarters while staying on Production code (#code=prod), then look up a reviewer.
+  await page.click('#rl-period input[value="quarter"]');
+  assert.equal(new URL(page.url()).hash, '#code=prod');
+  assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets[4].data), [110, 135, 160, 160, 190]);
+  await page.type('#rl-email', 'rev@google.com');
+  await page.click('#rl-find button');
+  await page.waitForFunction(() => !/Looking/.test(document.querySelector('#rl-find-note')!.textContent ?? ''));
+  assert.match(await norm('#rl-find-note'), /Showing your production-code reviews in 2 quarters.*10 commits and 1,900 lines reviewed\./);
+  assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets.at(-1)!.data), [null, null, null, 500, 1400]);
+  assert.deepEqual((await loadRows(page)).map((r) => [r[0], r[10], r[11]]), [['a/', '1.4K', '74']]);
+
+  // Toggling to All code updates the reviewer's overlay without making a second R2 request.
+  const beforeReqs = requests.length;
+  await page.click('#rl-code input[value="all"]');
+  assert.equal(new URL(page.url()).hash, '');
+  assert.equal(requests.length, beforeReqs);
+  assert.match(await norm('#rl-find-note'), /Showing your reviews in 2 quarters.*14 commits and 3,900 lines reviewed\./);
+  assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets.at(-1)!.data), [null, null, null, 900, 3000]);
+
+  // A reviewer who only ever reviewed test files shows find-none-prod under Production code and restores under All code.
+  await page.click('#rl-code input[value="prod"]');
+  await page.click('#rl-email', { count: 3 });
+  await page.keyboard.press('Backspace');
+  await page.type('#rl-email', 'testonly@chromium.org');
+  await page.click('#rl-find button');
+  await page.waitForFunction(() => !/Looking/.test(document.querySelector('#rl-find-note')!.textContent ?? ''));
+  assert.match(await norm('#rl-find-note'), /No production-code reviews by that address between Q3 2025 and Q3 2026\. Switch to All code/);
+  assert.equal(await page.evaluate(() => window.__rl!.charts.commits.data.datasets.length), 2);
+  await page.click('#rl-code input[value="all"]');
+  assert.match(await norm('#rl-find-note'), /3 commits and 800 lines reviewed/);
+  assert.equal(await page.evaluate(() => window.__rl!.charts.commits.data.datasets.length), 3);
+  // Fits a narrow phone in dark mode with both filter controls shown.
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+  await page.setViewport({ width: 360, height: 800 });
+  await page.click('#rl-code input[value="prod"]');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 0, `horizontal overflow ${overflow}px`);
   assert.deepEqual(errors, []);
   await page.close();
 });

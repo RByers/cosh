@@ -50,6 +50,14 @@ export interface Weekly extends Series {
   weeks: string[];
 }
 
+/** Production-code slice of `All` (omitting shared metadata like `quarters`, `table_quarters` and `weekly.weeks`). */
+export interface ProdView extends Series {
+  weekly?: Series;
+  dirs: DirEntry[];
+  others: OtherEntry[];
+  owners?: { at: string; all: OwnFigures } | null;
+}
+
 export interface All extends Series {
   /** The dates the data covers (cosh.data_span). */
   data_span?: DataSpan;
@@ -65,10 +73,14 @@ export interface All extends Series {
   others: OtherEntry[];
   /** Everything's OWNERS figures and the day of the OWNERS files read; null when they weren't. */
   owners?: { at: string; all: OwnFigures } | null;
+  /** Same figures restricted to production code (test directories and test files removed). */
+  prod?: ProdView | null;
 }
 
 export const PERIODS = ['quarter', 'week'] as const;
 export type Period = (typeof PERIODS)[number];
+export const CODES = ['all', 'prod'] as const;
+export type Code = (typeof CODES)[number];
 
 /** A reviewer's quarter: [commits reviewed, lines reviewed, weekday hours in the attention set, changes in it,
  * the reviewer's working hours from asked to first answer (summed), answers]. */
@@ -81,16 +93,23 @@ export interface PersonYear {
 export type PersonDir = [string, number];
 /** A reviewer's figures in a table row over the four quarters: [50th, 75th, 90th percentile, turns]. */
 export type PersonRow = [number, number, number, number];
-/** <name>.json (cosh/review_load.py): one reviewer's years, and their directories in the table's
- * quarters. */
-export interface PersonFile {
-  v: 2;
-  years: Record<string, PersonYear>;
-  dirs: Record<string, PersonDir[]>;
+/** One code scope's figures for a reviewer (`PersonFile` at top level, or `PersonFile.prod`). */
+export interface PersonPayload {
+  years?: Record<string, PersonYear>;
+  dirs?: Record<string, PersonDir[]>;
   /** By quarter ("2026Q3"): [median working hours of their turns, turns]. */
   turns?: Record<string, [number, number]>;
   /** By table row key ("d:a/b/", "o:a/", "o:"). */
   rows?: Record<string, PersonRow>;
+}
+/** <name>.json (cosh/review_load.py): one reviewer's years, and their directories in the table's
+ * quarters. `prod` is omitted when identical to the top-level all-code figures, and `{}` when the
+ * reviewer reviewed only test files. */
+export interface PersonFile extends PersonPayload {
+  v: 2;
+  years: Record<string, PersonYear>;
+  dirs: Record<string, PersonDir[]>;
+  prod?: PersonPayload;
 }
 
 export interface Person {
@@ -119,8 +138,52 @@ export function readPeriodHash(hash: string): Period | null {
   return p === 'week' || p === 'weeks' ? 'week' : 'quarter';
 }
 
+/** Parses `#code=prod` / `#code=all` from `location.hash`; null for a bare section anchor (`#dirs`). */
+export function readCodeHash(hash: string): Code | null {
+  const raw = hash.replace(/^#/, '');
+  if (!raw) return 'all';
+  if (!raw.includes('=')) return null;
+  const c = new URLSearchParams(raw).get('code');
+  return c === 'prod' || c === 'production' ? 'prod' : 'all';
+}
+
+/** Formats non-default `period` and `code` into a URL hash (`""`, `"#period=week"`, `"#code=prod"`, `"#period=week&code=prod"`). */
+export function formatLoadHash(period: Period, code: Code): string {
+  const params = new URLSearchParams();
+  if (period === 'week') params.set('period', 'week');
+  if (code === 'prod') params.set('code', 'prod');
+  const s = params.toString();
+  return s ? `#${s}` : '';
+}
+
+/** Projects `All` onto the chosen code scope (`'all'` or `'prod'`), sharing `quarters`, `table_quarters` and `weekly.weeks`. */
+export function codeAll(all: All, code: Code): All {
+  if (code !== 'prod' || !all.prod) return all;
+  const p = all.prod;
+  return {
+    ...all,
+    ...p,
+    weekly: all.weekly && p.weekly ? { weeks: all.weekly.weeks, ...p.weekly } : undefined,
+    prod: all.prod,
+  };
+}
+
 /** The years `quarters` span, oldest first. */
 export const yearsOf = (quarters: string[]) => [...new Set(quarters.map((q) => q.slice(0, 4)))];
+
+/** Builds a `Person` from a `PersonPayload` (`PersonFile` or `PersonFile.prod`). */
+export function buildPersonFromPayload(all: Pick<All, 'quarters' | 'table_quarters'>, f: PersonPayload | null | undefined): Person | null {
+  if (!f) return null;
+  const years = yearsOf(all.quarters);
+  const tq = all.table_quarters.slice(1);
+  return buildPerson(
+    all,
+    new Map(years.flatMap((y) => (f.years?.[y] ? [[y, f.years[y]] as [string, PersonYear]] : []))),
+    new Map(tq.flatMap((q) => (f.dirs?.[q] ? [[q, f.dirs[q]] as [string, PersonDir[]]] : []))),
+    f.turns,
+    f.rows,
+  );
+}
 
 /** A reviewer's files, merged; null when none of the years has one. */
 export function buildPerson(all: Pick<All, 'quarters' | 'table_quarters'>, years: Map<string, PersonYear>,

@@ -65,17 +65,25 @@
         <template data-msg="find-none">No reviews by that address<span data-if="from"> between
           <slot name="from"></slot> and <slot name="to"></slot></span>.
           Try the address you use in Gerrit; chromium.org and google.com addresses are the same here.</template>
+        <template data-msg="find-none-prod">No production-code reviews by that address<span data-if="from"> between
+          <slot name="from"></slot> and <slot name="to"></slot></span>.
+          Switch to All code to include test files.</template>
         <template data-msg="find-error">Couldn't load the data: <slot name="error"></slot></template>
-        <template data-msg="find-done">Showing your reviews in <slot name="n"></slot> quarters, from
+        <template data-msg="find-done">Showing your<span data-if="prod"> production-code</span> reviews in <slot name="n"></slot> quarters, from
           <slot name="from"></slot> to <slot name="to"></slot>: <slot name="commits"></slot> commits and
           <slot name="lines"></slot> lines reviewed. <span data-if="!weekly">Your figures are the red lines and the Yours columns.</span><span data-if="weekly">Your figures are in the directory table's Yours columns (switch to Quarters to add them to the charts).</span></template>
       </section>
 
-      <div class="filters" id="rl-filters" hidden>
-        <fieldset id="rl-period" class="segmented">
+      <div class="filters rl-filters" id="rl-filters" hidden>
+        <fieldset id="rl-period" class="segmented" hidden>
           <legend>Timeframe <span class="legend-note">(for the charts; the directory tables show four quarters)</span></legend>
           <label><input type="radio" name="rl-period" value="quarter" checked />Quarters</label>
           <label><input type="radio" name="rl-period" value="week" />Weeks (past 2 years)</label>
+        </fieldset>
+        <fieldset id="rl-code" class="segmented" hidden>
+          <legend>Code <span class="legend-note">(production leaves out test directories and files)</span></legend>
+          <label><input type="radio" name="rl-code" value="all" checked />All code</label>
+          <label><input type="radio" name="rl-code" value="prod" />Production code</label>
         </fieldset>
       </div>
 
@@ -90,7 +98,7 @@
         </div>
         <p id="rl-commits-note" class="note"></p>
         <template data-msg="commits-note">
-          Every commit on Chromium's main branch from <slot name="from"></slot> to <slot name="to"></slot>, by
+          Every commit<span data-if="prod"> touching production code</span> on Chromium's main branch from <slot name="from"></slot> to <slot name="to"></slot><span data-if="prod"> (commits changing only test directories or test files left out)</span>, by
           the <slot name="unit"></slot> it landed, and the same excluding bots (rolls of dependencies and other automated
           commits). In <slot name="last"></slot>, <slot name="n"></slot> commits landed,
           <slot name="human"></slot> of them excluding bots<span data-if="change">: <slot name="change"></slot> than in the same
@@ -114,7 +122,7 @@
         <template data-msg="lines-note">
           The changed lines each reviewer reviewed in a <slot name="unit"></slot>, over the people who reviewed anything in it:
           for every commit not made by a bot, each file's added and removed lines count once for each reviewer
-          in its Reviewed-by footers who read that file. Reverts, large-scale changes and other large mechanical commits are left out. In
+          in its Reviewed-by footers who read that file. Reverts, large-scale changes and other large mechanical commits are left out.<span data-if="prod"> Test directories and test files are left out.</span> In
           <slot name="last"></slot>, across <slot name="reviewers"></slot> reviewers, the median reviewer
           reviewed <slot name="median"></slot> lines (<slot name="qoq"></slot> on the <slot name="unit"></slot> before<span data-if="hasYoy"> and
           <slot name="yoy"></slot> on a year before</span>), the middle half <slot name="p25"></slot> to
@@ -345,6 +353,17 @@
           (<code>*</code>) counts every reviewer as an owner. Someone counts as a <strong>committer</strong>
           from their first Code-Review vote in Gerrit, or from their first commit that landed with one
           reviewer; a commit by anyone else that has two or more reviewers is one that needed two approvals.
+        </p>
+        <p id="production-code" class="note">
+          <a class="section-anchor" href="#production-code" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Production code</strong> removes changes to files in directories or with file names carrying the word
+          <code>test</code> (such as <code>test/</code>, <code>tests/</code>, <code>testing/</code>, <code>web_tests/</code>,
+          <code>javatests/</code>, <code>testdata/</code>, <code>*_unittest</code>, <code>*_browsertest</code> and
+          <code>*Test.java</code>), while keeping production names that merely contain those letters
+          (<code>hit_test</code>, <code>attestation</code>, <code>latest</code>, <code>ByteStream</code>). Commits touching
+          both production and test files stay in commit counts and review times, with only their production files and lines
+          counted (after splitting multi-reviewer changes across approvers on the full commit first, so an approver added
+          only for a test directory isn't credited with production files); commits changing only test files are left out, as
+          are <code>OWNERS</code> files inside test directories.
         </p>
         <p id="addresses" class="note">
           <a class="section-anchor" href="#addresses" aria-label="Link to this paragraph" title="Link to this paragraph">#</a>Addresses are matched as in the Feedback Index, only on evidence: a Gerrit owner and the git author

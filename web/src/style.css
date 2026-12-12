@@ -295,6 +295,18 @@ a {
   margin-bottom: 16px;
 }
 
+.filters[hidden],
+.segmented[hidden] {
+  display: none;
+}
+
+.rl-filters {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 24px;
+}
+
 /* The metric toggle stays at the top of the window while scrolling. The bar
    bleeds into the body's side padding so charts don't show through beside it. */
 html {

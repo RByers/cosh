@@ -279,6 +279,147 @@ class ComputeTest(unittest.TestCase):
             self.assertEqual(sorted(os.listdir(pout)), [f"{k}.json.gz", "rev@google.com.json.gz", "two@x.org.json.gz"])
 
 
+class ProductionCodeTest(unittest.TestCase):
+    def test_is_test_path(self):
+        for p in (
+            "chrome/test/base/in_process_browser_test.cc",
+            "third_party/blink/web_tests/external/wpt/dom/node.html",
+            "chrome/android/javatests/src/org/chromium/Foo.java",
+            "content/browser/foo_unittest.cc",
+            "chrome/browser/ui/bar_browsertest.cc",
+            "chrome/android/java/src/org/chromium/chrome/browser/tab/TabFaviconTest.java",
+            "components/signin/public/android/java/AccountManagerFacadeTest.java",
+            "ui/webui/resources/js/util.test.ts",
+            "testing/gtest/include/gtest/gtest.h",
+            "base/testdata/sample.json",
+            "components/viz/common/hit_test/hit_test_query_unittest.cc",
+            "cc/surfaces/surface_hittest_unittest.cc",
+            "device/fido/enclave/attestation_unittest.cc",
+        ):
+            self.assertTrue(L.is_test_path(p), p)
+
+        for p in (
+            "content/browser/renderer_host/render_frame_host_impl.cc",
+            "components/viz/common/hit_test/hit_test_query.cc",
+            "third_party/WebKit/Source/core/layout/HitTestResult.cpp",
+            "cc/surfaces/surface_hittest.cc",
+            "components/privacy_sandbox/privacy_sandbox_attestations/privacy_sandbox_attestations.cc",
+            "device/fido/enclave/attestation.cc",
+            "device/fido/AuthenticatorAttestationResponse.cpp",
+            "infra/config/latest.json",
+            "net/base/bytestream.cc",
+            "third_party/blink/renderer/core/streams/ReadableByteStreamController.js",
+        ):
+            self.assertFalse(L.is_test_path(p), p)
+
+    def test_production_filtering_split_and_owners(self):
+        from cosh.owners import Owners
+        old = L.FIRST_QUARTER, L.ATTENTION_FROM, L.MIN_DIR_LINES
+        L.FIRST_QUARTER, L.ATTENTION_FROM, L.MIN_DIR_LINES = "2026Q2", "2026Q3", 10
+        self.addCleanup(lambda: setattr(L, "FIRST_QUARTER", old[0]) or setattr(L, "ATTENTION_FROM", old[1])
+                        or setattr(L, "MIN_DIR_LINES", old[2]))
+        g = sqlite3.connect(":memory:")
+        self.addCleanup(g.close)
+        g.executescript(C.SCHEMA)
+        q2, q3 = ts("2026-05-04 12:00"), ts("2026-08-03 12:00")
+
+        def commit(cid, email, at, n, reviewed):
+            g.execute("INSERT INTO commits VALUES (?,?,?,?,?,?,?,0,?,NULL,0,0,0,1,0,0,0)",
+                      (cid, f"sha{cid}", email, "n", at, at, n, json.dumps(reviewed)))
+
+        # Commit 1 (Q2): pure-production, reviewed by pure@x.org alone.
+        commit(1, "author@x.org", q2, 101, ["pure@x.org"])
+        # Commit 2 (Q3): mixed commit touching prod (a/b/x.cc: 50, a/b/hit_test.cc: 10), a test file in the
+        # same prod dir (a/b/x_unittest.cc: 30), and a test dir (a/test/helper.cc: 40). Approved by rev@x.org
+        # (owns a/b) and testown@x.org (owns only a/test). Because split_lines runs on the full commit first,
+        # testown@x.org is NOT treated as a plain non-owner reviewer of a/b/x.cc.
+        commit(2, "new@x.org", q3 + 60, 102, ["rev@x.org", "testown@x.org"])
+        # Commit 3 (Q3): pure-test commit in a/test/only_browsertest.cc, reviewed by testown@x.org.
+        commit(3, "author@x.org", q3 + 120, 103, ["testown@x.org"])
+        # Commit 4 (Q4): advances main past Q3 so 2026Q3 is a finished quarter.
+        commit(4, "author@x.org", ts("2026-10-05 12:00"), 104, ["pure@x.org"])
+
+        g.executescript("""
+            INSERT INTO paths VALUES
+                (1, 'a/b/x.cc'),
+                (2, 'a/b/hit_test.cc'),
+                (3, 'a/b/x_unittest.cc'),
+                (4, 'a/test/helper.cc'),
+                (5, 'a/test/only_browsertest.cc');
+            INSERT INTO tip_paths VALUES (1), (2), (3), (4), (5);
+            INSERT INTO commit_files VALUES
+                (1, 1, 25, 5),
+                (2, 1, 50, 0),
+                (2, 2, 10, 0),
+                (2, 3, 30, 0),
+                (2, 4, 40, 0),
+                (3, 5, 80, 20);
+        """)
+        d = sqlite3.connect(":memory:")
+        self.addCleanup(d.close)
+        d.executescript("""
+            CREATE TABLE meta (k TEXT, v TEXT);
+            CREATE TABLE accounts (host TEXT DEFAULT 'chromium-review.googlesource.com', account_id INTEGER, email TEXT);
+            CREATE TABLE changes (host TEXT DEFAULT 'chromium-review.googlesource.com', change_number INTEGER,
+                                  created_at TEXT, updated_at TEXT, is_bot_owned INTEGER, status TEXT, owner_account INTEGER DEFAULT 1,
+                                  project TEXT DEFAULT 'chromium/src', branch TEXT DEFAULT 'main');
+            CREATE TABLE comments (change_number INTEGER, account_id INTEGER, path TEXT, after_close INTEGER);
+            INSERT INTO meta VALUES ('fetched_weeks', '["2026-W18", "2026-W44"]');
+            INSERT INTO accounts (account_id, email) VALUES
+                (1, 'author@x.org'), (2, 'pure@x.org'), (3, 'rev@x.org'), (4, 'testown@x.org'), (5, 'new@x.org');
+            INSERT INTO changes (change_number, created_at, is_bot_owned, status) VALUES
+                (101, '2026-05-04 08:00:00', 0, 'MERGED'),
+                (102, '2026-08-03 08:00:00', 0, 'MERGED'),
+                (103, '2026-08-03 09:00:00', 0, 'MERGED');
+        """)
+        t = rt.connect(":memory:")
+        self.addCleanup(t.close)
+        t.executescript(rt.SCHEMA + rt.REVIEWERS_SCHEMA)
+        t.executemany("INSERT INTO votes VALUES (?,?,1,?,1)", [
+            (101, 2, q2), (102, 3, q3 + 10), (102, 4, q3 + 20), (103, 4, q3 + 30)])
+        t.executemany("INSERT INTO cl_turns VALUES (?,?,0,60,1.0,?,NULL)", [
+            (102, 3, 4.0),   # mixed CL turn: 4 h
+            (103, 4, 1.0),   # pure-test CL turn: 1 h (excluded from prod)
+        ])
+
+        own = Owners({
+            "a/b/OWNERS": "rev@x.org\npure@x.org\n",
+            "a/test/OWNERS": "set noparent\ntestown@x.org\n*\n",
+        })
+        data, people, pdirs, aliases, pmore = L.compute(g, d, t, lambda _sha: own)
+        # All code: Q2 has 1 commit (30 lines), Q3 has 2 commits (130 + 100 = 230 lines).
+        self.assertEqual(data["commits"], [1, 2])
+        self.assertEqual(data["reviewed"], [1, 2])
+        self.assertEqual(data["reviewed_lines"], [30, 230])
+        self.assertEqual([row[0] for row in data["dirs"]], ["a/", "a/b/", "a/test/"])
+
+        # Production code: commit 3 (pure test) is dropped; commit 2 keeps only its 60 prod lines (x.cc + hit_test.cc),
+        # read solely by rev@x.org; a/test/ disappears from dirs and its OWNERS don't inflate listed owners.
+        prod = data["prod"]
+        self.assertEqual(prod["commits"], [1, 1])
+        self.assertEqual(prod["human"], [1, 1])
+        self.assertEqual(prod["reviewed"], [1, 1])
+        self.assertEqual(prod["reviewed_lines"], [30, 60])
+        self.assertEqual(prod["reviewers"], [1, 1])
+        self.assertEqual(prod["reviewers_per_commit"], dict(lines=[30, 60], reviews=[1, 1], multi=[0, 0], every=[30, 60]))
+        self.assertEqual(prod["turns"]["n"], [0, 1])
+        self.assertEqual(prod["turns"]["p50"], [None, 4.0])
+        self.assertEqual([row[0] for row in prod["dirs"]], ["a/", "a/b/"])
+        # Listed owners in prod exclude a/test/OWNERS (testown@x.org), leaving only rev@x.org and pure@x.org (2).
+        self.assertEqual(data["owners"]["all"][2], 3)
+        self.assertEqual(data["owners"]["all"][4], 230)
+        self.assertEqual(prod["owners"]["all"][2], 2)
+        # Non-committer commit 2 had 130 lines total (60 prod + 70 test), none with two prod owners.
+        self.assertEqual(prod["owners"]["all"][4:], [60, 60, 0])
+
+        # Per-reviewer R2 payloads: pure@x.org reviewed no test files, so "prod" is omitted;
+        # rev@x.org gets their 60 prod lines (down from 90); testown@x.org gets {} (no prod reviews).
+        self.assertNotIn("prod", pmore.get("pure@x.org", {}))
+        self.assertEqual(pmore["rev@x.org"]["prod"]["years"], {"2026": {"q": {"3": [1, 60, 0.0, 0, 0.0, 0]}}})
+        self.assertEqual(pmore["rev@x.org"]["prod"]["dirs"], {"2026Q3": [["a/b/", 60]]})
+        self.assertEqual(pmore["testown@x.org"]["prod"], {})
+
+
 
 class IdentityTest(unittest.TestCase):
     def test_exact_addresses(self):
