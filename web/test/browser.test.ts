@@ -4226,6 +4226,16 @@ test('review load: four charts over the quarters and a directory table that open
   assert.deepEqual(charts.lines.sets, [...fanSets, '99th percentile']);
   assert.equal(await page.evaluate(() => window.__rl!.charts.lines.scales.y.type), 'logarithmic');
   assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets[5].data), [8000, 9000, 10000, 10000, 12000]);
+  // Year-over-year growth bar chart below #rl-lines compares Q3 2026 against Q3 2025 up to p99 plus Mean.
+  const yoy = await page.evaluate(() => {
+    const c = window.__rl!.linesYoyChart!;
+    return { hidden: (document.querySelector('#rl-lines-yoy-wrap') as HTMLElement).hidden,
+      labels: c.data.labels, data: (c.data.datasets[0].data as number[]).map((v) => Math.round(v * 100)) };
+  });
+  assert.deepEqual(yoy, { hidden: false, labels: ['10th', '25th', 'Median', '75th', '90th', '99th', 'Mean'],
+    data: [100, 100, 80, 50, 50, 50, 71] });
+  assert.match(await page.$eval('#rl-lines-yoy-note', (e) => e.textContent!.replace(/\s+/g, ' ')),
+    /from Q3 2025 to Q3 2026: median \+80%, 90th percentile \+50%, 99th percentile \+50%, mean \+71%\./);
   assert.deepEqual(charts.turns.labels, charts.reply.labels);
   // The Feedback Index's spread: two shaded bands and the median.
   assert.deepEqual(charts.turns.sets, ['90th percentile', '10th percentile', '75th percentile', '25th percentile', 'Median']);
@@ -4340,6 +4350,9 @@ test('review load: weekly timeframe switches every time-series chart, syncs #per
   const norm = (sel: string) => page.$eval(sel, (e) => e.textContent!.replace(/\s+/g, ' '));
   assert.match(await norm('#rl-commits-note'), /In the week of 21 Sept? 2026, 20 commits landed, 16 of them excluding bots/);
   assert.match(await norm('#rl-lines-note'), /across 6 reviewers, the median reviewer reviewed 200 lines \(\+25% on the week before\)/);
+  // The 4-week fixture has no year-earlier week, so the YoY growth bar chart hides cleanly.
+  assert.equal(await page.$eval('#rl-lines-yoy-wrap', (e) => (e as HTMLElement).hidden), true);
+  assert.equal(await page.evaluate(() => window.__rl!.linesYoyChart), null);
   // No ISO week label appears anywhere in text, hover titles, aria-labels or chart labels.
   const shown = await page.evaluate(() => {
     const parts = [document.body.innerText, ...Object.values(window.__rl!.charts).flatMap((c) => (c.data.labels ?? []).map(String))];
@@ -4387,6 +4400,7 @@ test('review load: production code filter updates charts, tables, reviewer overl
   await page.click('#rl-period input[value="quarter"]');
   assert.equal(new URL(page.url()).hash, '#code=prod');
   assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets[4].data), [110, 135, 160, 160, 190]);
+  assert.match(await norm('#rl-lines-yoy-note'), /from Q3 2025 to Q3 2026 \(production code only\): median \+73%, 90th percentile \+45%, 99th percentile \+52%, mean \+87%\./);
   await page.type('#rl-email', 'rev@google.com');
   await page.click('#rl-find button');
   await page.waitForFunction(() => !/Looking/.test(document.querySelector('#rl-find-note')!.textContent ?? ''));

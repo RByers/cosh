@@ -17,6 +17,7 @@ import {
   dirRows,
   dirTree,
   formatLoadHash,
+  linesYoyGrowth,
   logShade,
   meanLines,
   overallPct,
@@ -39,6 +40,7 @@ import {
   type All,
   type Code,
   type DirRow,
+  type LinesYoyKey,
   type OwnerMetric,
   type OwnerSortKey,
   type PctKey,
@@ -62,6 +64,7 @@ declare global {
       period: Period;
       code: Code;
       charts: Record<string, Chart>;
+      linesYoyChart: Chart | null;
       ownersChart: Chart | null;
     };
   }
@@ -100,8 +103,9 @@ const state = {
   ownerSeq: 0,
 };
 const charts: Record<string, Chart> = {};
+let linesYoyChart: Chart | null = null;
 let ownersChart: Chart | null = null;
-window.__rl = { all: null, person: null, period: state.period, code: state.code, charts, ownersChart: null };
+window.__rl = { all: null, person: null, period: state.period, code: state.code, charts, linesYoyChart: null, ownersChart: null };
 
 const put = (target: Element, key: string, vars: Vars = {}) => target.replaceChildren(fragment(key, vars));
 
@@ -333,7 +337,8 @@ function renderLines() {
     p90: pos(s.p90),
     p99: s.p99 ? pos(s.p99) : undefined,
   };
-  const { datasets, keys } = fanWithYou(logSp, t, p ? pos(personSeries(p, all.quarters, (val) => val[1])) : null, 'legend-you');
+  const youRaw = p ? personSeries(p, all.quarters, (val) => val[1]) : null;
+  const { datasets, keys } = fanWithYou(logSp, t, youRaw ? pos(youRaw) : null, 'legend-you');
   if (logSp.p99) {
     // Drawn dashed above the 10th–90th band; inserted right after Median (index 4), before You.
     datasets.splice(5, 0, line(msg('tip-p99'), logSp.p99, t.series[0], {
@@ -376,6 +381,98 @@ function renderLines() {
     mean: lines(mean[i]),
     meanYoy: fmtChange(hasYoy ? change(mean[i], mean[i - v.yoyStep]) : null),
     you: !!p, prod: isProd() });
+  renderLinesYoy(v, t, youRaw);
+}
+
+function destroyLinesYoyChart() {
+  linesYoyChart?.destroy();
+  linesYoyChart = null;
+  if (window.__rl) window.__rl.linesYoyChart = null;
+}
+
+function renderLinesYoy(v: View, t: Theme, youRaw: (number | null)[] | null) {
+  const prevIdx = v.i - v.yoyStep;
+  const bars = linesYoyGrowth(v.s, v.i, prevIdx, youRaw);
+  const wrap = $('#rl-lines-yoy-wrap');
+  destroyLinesYoyChart();
+  if (!bars.length) {
+    wrap.hidden = true;
+    return;
+  }
+  wrap.hidden = false;
+  const colorOf = (k: LinesYoyKey) => (k === 'you' ? youColor(t) : k === 'mean' ? t.series[2] : t.series[0]);
+  const titleOf = (k: LinesYoyKey) =>
+    (k === 'p50' ? msg('legend-median') : k === 'mean' ? msg('tip-mean') : k === 'you' ? msg('legend-you') : msg(`tip-${k}`));
+  linesYoyChart = new Chart<'bar', number[], string>($<HTMLCanvasElement>('#rl-lines-yoy'), {
+    type: 'bar',
+    data: {
+      labels: bars.map((b) => msg(`yoy-bar-${b.key}`)),
+      datasets: [{
+        data: bars.map((b) => b.growth),
+        backgroundColor: bars.map((b) => withAlpha(colorOf(b.key), 0.85)),
+        borderColor: bars.map((b) => colorOf(b.key)),
+        borderWidth: 1,
+        borderRadius: 2,
+      }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      font: { family: t.font },
+      scales: {
+        x: { ...axis(t, msg('axis-lines-yoy-x')), grid: { display: false } },
+        y: {
+          ...axis(t, msg('axis-lines-yoy')),
+          grid: { color: (c: { tick?: { value: number } }) => (c.tick?.value === 0 ? withAlpha(t.text, 0.35) : t.grid) },
+          ticks: {
+            color: t.text,
+            font: { family: t.font },
+            callback: (val) => (Number(val) === 0 ? '0%' : fmtChange(Number(val))),
+          },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: (items) => {
+              const b = items.length ? bars[items[0].dataIndex] : null;
+              return b ? titleOf(b.key) : '';
+            },
+            label: (ctx) => {
+              const b = bars[ctx.dataIndex];
+              if (!b) return '';
+              return msg('tip-lines-yoy', {
+                pct: fmtChange(b.growth),
+                prev: fmtInt(Math.round(b.prev)),
+                cur: fmtInt(Math.round(b.cur)),
+              });
+            },
+          },
+        },
+      },
+    },
+  });
+  window.__rl!.linesYoyChart = linesYoyChart;
+  const byKey = new Map(bars.map((b) => [b.key, b]));
+  const fmtBar = (k: LinesYoyKey) => {
+    const b = byKey.get(k);
+    return b ? fmtChange(b.growth) : '';
+  };
+  const prevLabel = v.weeks
+    ? msg('week-of', { day: fmtDay(weekMonday(v.weeks[prevIdx])) })
+    : quarterLabel(curAll()!.quarters[prevIdx]);
+  put($('#rl-lines-yoy-note'), 'lines-yoy-note', {
+    prev: prevLabel,
+    last: v.last,
+    prod: isProd(),
+    p50: fmtBar('p50'),
+    p90: fmtBar('p90'),
+    p99: fmtBar('p99'),
+    mean: fmtBar('mean'),
+    you: fmtBar('you'),
+  });
 }
 
 /** Methodology: reviewers per changed line, as estimated and had every reviewer read every file (the

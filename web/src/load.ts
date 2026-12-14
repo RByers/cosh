@@ -224,6 +224,46 @@ export const ratio = (a: number | null | undefined, b: number | null | undefined
 export const meanLines = (all: Pick<Series, 'reviewed_lines' | 'reviewers'>) =>
   all.reviewed_lines.map((v, i) => ratio(v, all.reviewers[i]));
 
+export type LinesYoyKey = 'p10' | 'p25' | 'p50' | 'p75' | 'p90' | 'p99' | 'mean' | 'you';
+
+export interface LinesYoyBar {
+  key: LinesYoyKey;
+  prev: number;
+  cur: number;
+  /** Relative year-over-year change: (cur - prev) / prev. */
+  growth: number;
+}
+
+/** Year-over-year growth in lines reviewed per reviewer across percentiles (10th through 99th),
+ * plus the mean and (when positive in both periods) the looked-up reviewer's `you` series. */
+export function linesYoyGrowth(
+  ser: Pick<Series, 'reviewer_lines' | 'reviewed_lines' | 'reviewers'>,
+  curIdx: number,
+  prevIdx: number,
+  you?: readonly (number | null)[] | null,
+): LinesYoyBar[] {
+  if (prevIdx < 0 || curIdx < 0 || prevIdx >= curIdx) return [];
+  const s = ser.reviewer_lines;
+  const mean = meanLines(ser);
+  const pairs: [LinesYoyKey, number | null | undefined, number | null | undefined][] = [
+    ['p10', s.p10[prevIdx], s.p10[curIdx]],
+    ['p25', s.p25[prevIdx], s.p25[curIdx]],
+    ['p50', s.p50[prevIdx], s.p50[curIdx]],
+    ['p75', s.p75[prevIdx], s.p75[curIdx]],
+    ['p90', s.p90[prevIdx], s.p90[curIdx]],
+    ...(s.p99 ? [['p99', s.p99[prevIdx], s.p99[curIdx]] as [LinesYoyKey, number | null | undefined, number | null | undefined]] : []),
+    ['mean', mean[prevIdx], mean[curIdx]],
+    ...(you ? [['you', you[prevIdx], you[curIdx]] as [LinesYoyKey, number | null | undefined, number | null | undefined]] : []),
+  ];
+  const out: LinesYoyBar[] = [];
+  for (const [key, prev, cur] of pairs) {
+    if (typeof prev === 'number' && typeof cur === 'number' && Number.isFinite(prev) && Number.isFinite(cur) && prev > 0) {
+      out.push({ key, prev, cur, growth: (cur - prev) / prev });
+    }
+  }
+  return out;
+}
+
 
 /** Reviewers per reviewed commit, per period: the mean per commit; per line, how many reviewers read
  * each changed line (`reviewed_lines` over the commits' lines: those who read its file, by the split of a

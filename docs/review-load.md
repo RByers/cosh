@@ -33,7 +33,10 @@ mid-2017), with two switches at the top:
    on a log scale: median line, middle half and 10th–90th percentile shaded,
    and the 99th percentile as a dashed line. The tooltip gives the median's and
    99th percentile's change on the period before and on a year before; the note
-   also gives the mean.
+   also gives the mean. Directly below, a **Year-over-year growth** bar chart
+   compares the latest period against a year earlier across every percentile
+   (`10th`, `25th`, `Median`, `75th`, `90th`, `99th`), the mean, and (when a
+   reviewer is looked up and active in both periods) `You`.
 3. **Reviewer's turn to first answer** (the same spread, from 2021Q1,
    weekends left out): a reviewer entering the attention set to their own
    first vote or comment. The chart starts in 2021Q1. (Upload

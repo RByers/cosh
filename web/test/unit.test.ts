@@ -1943,6 +1943,19 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.equal(L.buildPersonFromPayload(pView, {}), null);
   const built = L.buildPersonFromPayload(pView, { years: { 2026: { q: { 3: [2, 180, 10, 2, 4, 2] } } }, dirs: { '2026Q3': [['a/', 180]] } });
   assert.deepEqual(built ? [...built.quarters.get('2026Q3')!] : null, [2, 180, 10, 2, 4, 2]);
+  // Year-over-year lines-reviewed growth across percentiles (up to p99), mean and optional You.
+  const yoySer = {
+    reviewed_lines: [1000, 1500], reviewers: [10, 10],
+    reviewer_lines: { p10: [10, 20], p25: [50, 75], p50: [100, 180], p75: [200, 300], p90: [500, 750], p99: [2000, 2500], mean: [100, 150], n: [10, 10] },
+  };
+  assert.deepEqual(L.linesYoyGrowth(yoySer, 1, -1), []);
+  const bars = L.linesYoyGrowth(yoySer, 1, 0, [400, 600]);
+  assert.deepEqual(bars.map((b) => [b.key, Math.round(b.growth * 100)]), [
+    ['p10', 100], ['p25', 50], ['p50', 80], ['p75', 50], ['p90', 50], ['p99', 25], ['mean', 50], ['you', 50],
+  ]);
+  // Omitting p99 or having a zero/missing previous `you` skips only that bar.
+  assert.deepEqual(L.linesYoyGrowth(baseAll, 1, 0, [0, 500]).map((b) => b.key),
+    ['p10', 'p25', 'p50', 'p75', 'p90', 'mean']);
 
   // Individual OWNERS review load: directory resolution, multi-quarter sums, direct vs inherited owners,
   // histogram bins, sorting, and production-code slice.
