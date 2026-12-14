@@ -187,18 +187,18 @@ No pull requests, and linear history (never a merge commit).
 
 - Branch from an up-to-date local `main` in a worktree under `.claude/worktrees/`
   (`EnterWorktree`).
-- When work is complete (tests pass, committed), land it without asking: `git rebase main` in the
-  worktree, then:
-  1. If you called `EnterWorktree` in this conversation, `ExitWorktree` with `action: "keep"`
-     (never `"remove"`) and edit nothing afterwards. Otherwise (argusRemote, Claude Desktop) stay
-     where you are.
-  2. Run `git -C ~/projects/cosh merge --ff-only <branch>` (`git -C`, not `cd`).
-  3. If Claude Code refuses it (a session started with `claude -w`), say so and give the operator
-     `! git -C ~/projects/cosh merge --ff-only <branch>`.
-- Leave the worktree and branch; a nightly timer prunes merged ones. If uncommitted changes in the
-  main checkout block the merge, leave them and report; if the fast-forward fails, rebase again.
-  `main` only moves forward (other agents land here concurrently): never `reset`, `branch -f` or
-  `checkout -B` it.
+- When work is complete (tests pass, committed; add files by name, never `-f`), run `staged-land`
+  without asking. It rebases onto local `main` and fast-forwards the main checkout, and never
+  pushes; `--help` explains its refusals. Don't hand-roll those steps or get round a refusal with
+  `reset`, `stash` or editing other sessions' commits: fix what it names and rerun. If uncommitted
+  changes in the main checkout block it, leave them and report. `immediate-land` refuses here.
+  - If you called `EnterWorktree` in this conversation, first `ExitWorktree` with `action: "keep"`
+    (never `"remove"`), run it with `.claude/worktrees/<name>` as its argument, and edit nothing
+    afterwards. Otherwise (argusRemote, Claude Desktop) run it where you are.
+  - If Claude Code refuses it (a session started with `claude -w`), say so and give the operator
+    `! staged-land <worktree path>`.
+- Leave the worktree and branch; a nightly timer prunes merged ones. `main` only moves forward
+  (other agents land here concurrently): never `reset`, `branch -f` or `checkout -B` it.
 - **Push only when the operator explicitly asks**: `git fetch`, rebase only unpushed commits onto
   `origin/main` if it moved, then `git push origin main`. Never force-push.
 - Don't open pull requests or create branches on origin.
