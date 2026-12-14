@@ -9,15 +9,15 @@
 Description=cosh web UI (npm run serve)
 
 [Service]
-WorkingDirectory=/home/rbagent/projects/cosh/web
-ExecStart=/usr/bin/npm run serve
+WorkingDirectory=/home/rbagent/projects/cosh
+ExecStart=/usr/bin/python3 -m cosh.web_sandbox --serve /usr/bin/npm run serve
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Restart=on-failure
 RestartSec=5
-# A background build server: below interactive work.
+# A background build server: below interactive work (MemoryMax + MemorySwapMax=0, no low MemoryHigh).
 Nice=5
-MemoryHigh=1200M
 MemoryMax=2G
+MemorySwapMax=0
 
 [Install]
 WantedBy=default.target

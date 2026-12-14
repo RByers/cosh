@@ -348,7 +348,7 @@ class SandboxTest(unittest.TestCase):
             cmd = box.command(["--mode", "plan"], "/tmp/x/h")
         box.close()
         hidden = {cmd[i + 1] for i, a in enumerate(cmd) if a == "--tmpfs"}
-        self.assertLessEqual({"/home", "/run/user", "/tmp", "/opt/cosh-data"}, hidden)
+        self.assertLessEqual({"/home", "/protected", "/run/user", "/tmp", "/opt/cosh-data"}, hidden)
         self.assertNotIn("/home/u/cosh", hidden)            # already under /home
         self.assertEqual(cmd[0], "/usr/bin/bwrap")
         self.assertIn("--unshare-all", cmd)

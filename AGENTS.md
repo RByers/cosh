@@ -157,7 +157,7 @@ rebuilds a whole store each week unless it is fast and small.
   chromium/src's `third_party/blink/tools/commit_stats/`, refreshed only by
   `python3 -m cosh update-affiliations` (run by `cosh update`); commit them
   with the outputs when they change.
-- Tests: `python3 -m unittest tests.test_derive tests.test_extract tests.test_radar tests.test_classify tests.test_sentiment tests.test_patchsets tests.test_balance tests.test_bugs tests.test_review_feedback tests.test_balance_signals tests.test_balance_publish tests.test_notedb_repack tests.test_dataflow tests.test_approved tests.test_review_timeline tests.test_review_load tests.test_review_threads tests.test_update tests.test_memcap tests.test_data_span tests.test_codefp tests.test_commits tests.test_work_hours tests.test_review_timezones`
+- Tests: `python3 -m unittest tests.test_derive tests.test_extract tests.test_radar tests.test_classify tests.test_sentiment tests.test_patchsets tests.test_balance tests.test_bugs tests.test_review_feedback tests.test_balance_signals tests.test_balance_publish tests.test_notedb_repack tests.test_dataflow tests.test_approved tests.test_review_timeline tests.test_review_load tests.test_review_threads tests.test_update tests.test_memcap tests.test_data_span tests.test_codefp tests.test_commits tests.test_work_hours tests.test_review_timezones tests.test_web_sandbox tests.test_weekly`
   (no network: `test_extract` uses a fake Gerrit). Web: `cd web && npm
   test` (about a minute): run it for behaviour, layout or logic changes,
   not for wording-only edits to a page's HTML; if such an edit also
@@ -174,8 +174,9 @@ rebuilds a whole store each week unless it is fast and small.
   those dates).
 - **Serving**: the user's server (`npm run serve`, on cosh's user port;
   `web/README.md`, "Commands") is the main checkout's user service
-  `cosh-serve.service` (restart it, don't start another). To show the user a
-  worktree: `DEV_PORT=user npm run serve`. In a worktree, symlink the main
+  `cosh-serve.service`, which runs inside `python3 -m cosh.web_sandbox --serve`
+  (restart it, don't start another). To show the user a
+  worktree: `DEV_PORT=user python3 -m cosh.web_sandbox --serve npm run serve`. In a worktree, symlink the main
   checkout's `web/node_modules` instead of `npm ci`/`npm install`
   (`web/README.md`, "Commands").
 
@@ -202,25 +203,28 @@ No pull requests, and linear history (never a merge commit).
   `origin/main` if it moved, then `git push origin main`. Never force-push.
 - Don't open pull requests or create branches on origin.
 
-**Deploying** is how cosh pushes (only when the user says push or deploy, or in
-the scheduled weekly update below):
+**Deploying** is how cosh pushes (only when the user explicitly says push or
+deploy, including in the weekly review session below):
 first `python3 -m cosh.r2 publish` from the main checkout and wait for it to finish, then
 `git push` `main` (GitHub Pages). The site must never go live before the
 R2 files it reads (`docs/r2.md`, "Deploying"); nothing else uploads to R2.
 
 ## Scheduled weekly update
 
-`scheduled/weekly-update.md` is the prompt for an unattended weekly run on
-Antigravity (`agy`), started Monday at 03:00 by argus-config's scheduled-agent
-job `cosh-weekly` (`~/projects/argus-config/scheduled-agent.md`). It is the
-user's standing instruction, and the only exception to "ask first" above:
-that run may widen `config/approved.json` by at most the single newest
+`python3 -m cosh.weekly` (`cosh/weekly.py`, documented in
+`scheduled/weekly-update.md`) is the deterministic unattended runner started
+Monday at 03:00 by argus-config's scheduled-agent job `cosh-weekly`
+(`~/projects/argus-config/scheduled-agent.md`). It is the user's standing
+instruction, and the only exception to "ask first" for fetching and local
+landing: that run may widen `config/approved.json` by at most the single newest
 complete ISO week (logging a `docs/plan.md` decision row), run that week's
-approved fetches (including `patchsets`) and sandboxed AGY model steps
-(`cosh classify` and `cosh.sentiment score`), run `cosh update`, verify tests
-and anomaly checks (doing bounded read-only light investigation and stopping
-with `needs_attention` on any doubt), land on `main`, and deploy. Its limits
-are in the prompt. Change the prompt only as carefully as you would this file,
-since it acts with no one watching. The run reports to argus-health's "Agent
-job cosh-weekly" tile; its logs are in
-`~/.local/state/scheduled-agent/cosh-weekly/`.
+approved serial fetches (including `patchsets`) and `bwrap`-sandboxed AGY model
+steps (`cosh classify` and `cosh.sentiment score`), run `cosh update`, verify
+`scripts/dataflow.py check`, Python unit tests, a networkless `cosh.web_sandbox`
+build, offline `cosh.r2 publish --dry-run`, and 4-week anomaly checks, and —
+only if every check passes and `git status` touches only allowlisted data/config
+paths — fast-forward local `main` (updating `cosh-serve` on localhost) **without
+uploading to R2 or pushing to GitHub**. It then opens an `argusRemote` session
+in `cosh` summarizing what changed and asking the user whether to publish to R2
+and push `main`. The run reports to argus-health's "Agent job cosh-weekly"
+tile; its logs are in `~/.local/state/scheduled-agent/cosh-weekly/`.

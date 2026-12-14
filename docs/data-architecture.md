@@ -319,7 +319,9 @@ A store without a fingerprint yet adopts the current code's, keeping its
 rows. Keep logging out of the hashed functions: any edit to their source
 counts as a change.
 
-A new week of data:
+A new week of data (automated locally every Monday at 03:00 by
+`python3 -m cosh.weekly`, which stops before `r2 publish` and opens an
+`argusRemote` session asking whether to deploy; `scheduled/weekly-update.md`):
 
 ```
 # after the user's approval, widen gerrit_weeks in config/approved.json

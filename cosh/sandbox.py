@@ -18,9 +18,9 @@ text can execute no tools and finds nothing worth taking:
     MCP servers, AGENTS.md or session transcripts are loaded, and nothing
     persists on disk between calls;
   - with bubblewrap (`bwrap`), its own mount, PID, IPC and UTS namespaces:
-    a read-only root with /home, /root, /run/user (ssh-agent, gpg-agent,
-    D-Bus and daemon sockets), /tmp, /var/tmp and the cosh data and code
-    directories replaced by empty tmpfs, and no capabilities. Where bwrap
+    a read-only root with /home, /protected, /root, /run/user (ssh-agent,
+    gpg-agent, D-Bus and daemon sockets), /tmp, /var/tmp and the cosh data and
+    code directories replaced by empty tmpfs, and no capabilities. Where bwrap
     supports it (0.8+), the jail can't create further user namespaces, which
     removes much of the kernel attack surface an escape would need. The
     network is shared, because `agy` has to reach Google's API.
@@ -63,7 +63,7 @@ MODEL_PRICES = (
 )
 
 # Paths hidden from agy under bwrap (each replaced by an empty tmpfs).
-HIDDEN = ("/home", "/root", "/run/user", "/tmp", "/var/tmp", "/mnt", "/media", "/srv")
+HIDDEN = ("/home", "/root", "/run/user", "/tmp", "/var/tmp", "/mnt", "/media", "/srv", "/protected")
 # The only variables carried over from the caller's environment.
 KEEP_ENV = ("PATH", "LANG", "LC_ALL", "TZ")
 CREDENTIALS = ("GEMINI_API_KEY",)
@@ -294,7 +294,7 @@ class Sandbox:
         return any(path == d or path.startswith(d.rstrip("/") + "/") for d in dirs)
 
     def describe(self):
-        return (f"bwrap (fresh HOME, scrubbed env, no-tools hook, /home /run/user /tmp and cosh data hidden"
+        return (f"bwrap (fresh HOME, scrubbed env, no-tools hook, /home /protected /run/user /tmp and cosh data hidden"
                 f"{', no nested user namespaces' if self.no_userns else ''})" if self.bwrap
                 else "none (fresh HOME, scrubbed env and no-tools hook only; install bubblewrap for more)")
 

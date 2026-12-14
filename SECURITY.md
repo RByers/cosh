@@ -201,6 +201,9 @@ failed:
      - A read-only root filesystem, with empty tmpfs over:
        - `/home`: the repo, `data/private`, `~/.ssh`, `~/.gemini`, `~/.claude`
          and `~/.secrets` (the Radar and R2 tokens);
+       - `/protected`: permanent-large stores (`DATA.md`), which `cosh`'s
+         Python pipeline tools read and write through `data/private` symlinks
+         but the stdin-only `agy` subprocess never needs;
        - `/run/user`: the ssh-agent, gpg-agent, D-Bus and agent sockets;
        - `/root`, `/tmp`, `/var/tmp`, `/mnt`, `/media` and `/srv`;
        - the data and code directories, if they live elsewhere.
@@ -290,17 +293,67 @@ the machine starts holding more valuable credentials.
 ## Secrets handling
 
 - The Radar token lives in `~/.secrets/cosh/secrets.sh` (directory 700, file
-  600), outside the repo, and is loaded with `source ~/.secrets/cosh/secrets.sh`.
-  Never print or commit it. This rule is also in `AGENTS.md`. It moved out of
-  the repo on 2026-11-08, after the dev server was found serving it (below):
-  argus keeps no secrets anywhere under `~/projects`
+  600), outside the repo. Manual runs load it with
+  `source ~/.secrets/cosh/secrets.sh`; `cosh/weekly.py` parses it in Python
+  without invoking a shell and passes `CLOUDFLARE_API_TOKEN` only in `cosh radar`'s
+  subprocess environment. Never print or commit it. This rule is also in
+  `AGENTS.md`. It moved out of the repo on 2026-11-08, after the dev server was
+  found serving it (below): argus keeps no secrets anywhere under `~/projects`
   (`~/projects/argus-config/SECURITY.md`). `.gitignore` still ignores
   `secrets*` as a backstop.
+- The R2 write credentials (`~/.secrets/cosh/r2.json`, mode 600) are read only
+  by a live `python3 -m cosh.r2 publish` after the operator explicitly approves
+  deploying; `cosh.weekly` runs only `cosh.r2 publish --dry-run`, which exits
+  before reading `r2.json`.
 - cosh code never prints the Antigravity, Radar or R2 credentials. `cosh/sandbox.py`
   copies the OAuth token only into each jail call's private `0600` file and deletes
   the temporary directory when the call finishes.
 - `data/private/` is gitignored because of its size, not because it is
-  secret. Everything in it is public (`docs/plan.md`, ground rule 3).
+  secret. Everything in it is public (`docs/plan.md`, ground rule 3), aside
+  from `settings.json` (contact e-mail) and withheld tone reasons / gold sets
+  (ground rule 5).
+
+## Sandboxing third-party web tooling and the weekly update
+
+`cosh` has two distinct untrusted or third-party execution boundaries beyond
+review-comment scoring, and avoids wrapping the whole pipeline in a single
+outer sandbox (nested `bwrap` fails under Ubuntu's user-namespace AppArmor
+profile, and trusted pipeline steps legitimately need `/protected` and specific
+APIs):
+
+1. **Third-party Node/Vite packages (`cosh/web_sandbox.py`).** `web/node_modules/`
+   runs third-party npm packages (`vite`, `rolldown`, `typescript`, `chart.js`).
+   `python3 -m cosh.web_sandbox` runs them inside `bwrap` (`--cap-drop ALL`,
+   `--disable-userns` where supported, empty `tmpfs` over `/home`, `/protected`,
+   `/run/user` and `/tmp`, scrubbed environment, ephemeral `HOME`):
+   - **Builds (`npm run build`, `npx tsc --noEmit -p .`)** run with
+     `--unshare-all` (including `--unshare-net`: no network at all), read-only
+     binds of only the 5 public trees `web/` imports (`web/`, `summaries/`,
+     `data/public/`, `config/`, `scripts/sentiment_prompts/`, plus the real
+     `web/node_modules` target with `tmpfs` over `.vite-temp`/`.vite`), and a
+     single writable bind on `web/dist/`.
+   - **Preview server (`--serve`, used by `web/cosh-serve.service`)** keeps the
+     same minimal filesystem (`~/.secrets`, `~/.ssh`, `~/.gemini`, `/protected`,
+     `/run/user`, `.git`, `cosh/` and raw SQLite databases unmounted), adds
+     `--share-net` to bind `localhost:7212`, and mounts read-only only the
+     published R2 preview directories listed in `config/r2.json`.
+2. **Staged weekly update (`cosh/weekly.py`, `scheduled/weekly-update.md`).**
+   Rather than running a 2.5-hour unattended tool-enabled LLM loop with push
+   and R2 write permissions, Monday's `cosh-weekly` job runs the deterministic
+   Python runner `python3 -m cosh.weekly --json-result`:
+   - Untrusted Gerrit text reaches an LLM only inside
+     `cosh.sandbox.Sandbox(mode="bwrap")` (`classify` and `sentiment score`),
+     and third-party JS runs only inside `cosh.web_sandbox`.
+   - A deterministic data-only path gate checks `git status --porcelain -uall`
+     against `config/dataflow.json`'s planned commit paths plus
+     `config/approved.json` and the single `Fetch <W>` row in `docs/plan.md`
+     (refusing any code, markup, script, hook or deleted file) before
+     fast-forwarding local `main`.
+   - It never reads R2 credentials and never runs `git push`: instead it opens
+     an `argusRemote` session in `cosh` with `<W>`'s metrics, anomaly/drift
+     checks, offline `r2 publish --dry-run` counts, and all unpushed commits on
+     `origin/main..main`, waiting for the operator's explicit approval before
+     making anything public.
 
 ## Dev servers and the forwarded user port
 

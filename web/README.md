@@ -452,8 +452,12 @@ dependency still needs `npm install` and a restart.
 
 The user's server on cosh's user port (`7212`, `~/projects/argus-config/ports.md`)
 runs from the main checkout as the systemd user service `cosh-serve.service`
-([`cosh-serve.service`](cosh-serve.service)), so it outlives sessions and
-reboots. Install and start it once from the main checkout with:
+([`cosh-serve.service`](cosh-serve.service)) inside `python3 -m cosh.web_sandbox --serve`
+(`SECURITY.md`, "Sandboxing third-party web tooling and the weekly update";
+`MemoryMax=2G`, `MemorySwapMax=0`), so it outlives sessions and reboots while
+keeping credentials, `/protected` and raw databases unmounted. One-off sandboxed
+builds run without network via `python3 -m cosh.web_sandbox npm run build`.
+Install and start the service once from the main checkout with:
 
 ```
 systemctl --user enable --now /home/rbagent/projects/cosh/web/cosh-serve.service
