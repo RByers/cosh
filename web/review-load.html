@@ -347,33 +347,34 @@
           <template data-msg="own-filter-direct">Filtered to <slot name="dir"></slot> (<slot name="n"></slot> listed owners)</template>
           <template data-msg="own-filter-inherited">Filtered to <slot name="dir"></slot> (no OWNERS file there; showing <slot name="n"></slot> owners from <slot name="from"></slot>)</template>
 
-          <ul id="rl-own-hist-legend" class="legend rf-line-legend" aria-label="Bars"></ul>
+          <ul id="rl-own-hist-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
           <div class="chart rf-half-chart">
-            <canvas id="rl-own-hist" role="img" aria-label="Share of listed owners by their review count over the selected quarters."></canvas>
+            <canvas id="rl-own-hist" role="img" aria-label="Cumulative distribution of listed owners by their review count over the selected quarters, on a log scale."></canvas>
           </div>
           <p id="rl-own-hist-note" class="note"></p>
           <template data-msg="legend-own-all">All Chromium owners (<slot name="n"></slot>)</template>
           <template data-msg="legend-own-dir"><slot name="dir"></slot> owners, in <slot name="dir"></slot> (<slot name="n"></slot>)</template>
-          <template data-msg="axis-own-share">share of owners</template>
-          <template data-msg="axis-own-cls">CLs reviewed in range</template>
-          <template data-msg="axis-own-comments">comments added in range</template>
-          <template data-msg="tip-own-bin"><slot name="n"></slot> of <slot name="total"></slot> owners (<slot name="pct"></slot>)</template>
+          <template data-msg="axis-own-x">cumulative share of owners (percentile)</template>
+          <template data-msg="axis-own-cls">CLs reviewed in range (log scale)</template>
+          <template data-msg="axis-own-comments">comments added in range (log scale)</template>
+          <template data-msg="tip-own-pct"><span data-if="min">Minimum (0%)</span><span data-if="max">Maximum (100%)</span><span data-if="mid"><slot name="ord"></slot> percentile<span data-if="median"> (median)</span></span></template>
+          <template data-msg="tip-own-val"><slot name="val"></slot> <span data-if="metric=cls">CLs reviewed</span><span data-if="metric=comments">comments added</span></template>
           <template data-msg="own-hist-loading">Loading quarterly review counts…</template>
           <template data-msg="own-hist-note">
-            How <span data-if="metric=cls">reviewed CLs</span><span data-if="metric=comments">review comments</span>
-            from <slot name="from"></slot> to <slot name="to"></slot> are spread across
-            <span data-if="!dir">all <slot name="n"></slot> listed owners: <slot name="active"></slot> reviewed at
+            Cumulative distribution of <span data-if="metric=cls">reviewed CLs</span><span data-if="metric=comments">review comments</span>
+            from <slot name="from"></slot> to <slot name="to"></slot> across
+            <span data-if="!dir">all <slot name="n"></slot> listed owners (from lightest to busiest): <slot name="active"></slot> reviewed at
               least one CL, <slot name="zero"></slot> had zero <span data-if="metric=cls">CLs reviewed</span><span
               data-if="metric=comments">comments</span>, and <slot name="half"></slot> accounted for half of the
               owners' <span data-if="metric=cls">CLs reviewed</span><span data-if="metric=comments">comments</span>
-              (mean <slot name="mean"></slot> per owner).</span>
+              (median <slot name="median"></slot>, mean <slot name="mean"></slot> per owner).</span>
             <span data-if="dir"><slot name="dir"></slot>'s <slot name="n"></slot> owners<span data-if="inherited">
-              (inherited from <slot name="inherited"></slot>)</span>: <slot name="active"></slot> reviewed at least
+              (inherited from <slot name="inherited"></slot>)</span> (from lightest to busiest): <slot name="active"></slot> reviewed at least
               one CL in <slot name="dir"></slot>, <slot name="zero"></slot> had zero <span data-if="metric=cls">CLs
               reviewed</span><span data-if="metric=comments">comments</span> there, and <slot name="half"></slot>
               accounted for half of those owners' <span data-if="metric=cls">CLs reviewed</span><span
-              data-if="metric=comments">comments</span> there (mean <slot name="mean"></slot> per owner there;
-              <slot name="allMean"></slot> across all <slot name="allN"></slot> Chromium owners).</span>
+              data-if="metric=comments">comments</span> there (median <slot name="median"></slot>, mean <slot name="mean"></slot> per owner there;
+              mean <slot name="allMean"></slot> across all <slot name="allN"></slot> Chromium owners).</span>
           </template>
 
           <div class="table-wrap">

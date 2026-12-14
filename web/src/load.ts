@@ -537,25 +537,29 @@ export interface OwnerLoadEntry {
   ownedDirs: string[];
 }
 
-export interface HistBin {
-  label: string;
-  lo: number;
-  hi: number;
+export interface OwnerDistPoint {
+  /** Cumulative share of owners (percentile, 0..100, lightest to busiest). */
+  pct: number;
+  /** CLs reviewed or comments added at this point in the distribution. */
+  value: number;
 }
 
-export const HIST_BINS: readonly HistBin[] = [
-  { label: '0', lo: 0, hi: 0 },
-  { label: '1–2', lo: 1, hi: 2 },
-  { label: '3–5', lo: 3, hi: 5 },
-  { label: '6–10', lo: 6, hi: 10 },
-  { label: '11–25', lo: 11, hi: 25 },
-  { label: '26–50', lo: 26, hi: 50 },
-  { label: '51–100', lo: 51, hi: 100 },
-  { label: '101–250', lo: 101, hi: 250 },
-  { label: '251–500', lo: 251, hi: 500 },
-  { label: '501–1,000', lo: 501, hi: 1000 },
-  { label: '1,001+', lo: 1001, hi: Infinity },
-];
+/** Transformed y-coordinate for a non-negative count on a log10(1 + v) scale, so 0 sits at 0. */
+export const log1pY = (v: number): number => Math.log10(Math.max(0, v) + 1);
+
+/** Nice tick values for a log10(1 + v) axis spanning 0 .. maxVal. */
+export function log1pTicks(maxVal: number): number[] {
+  const top = Math.max(0, maxVal);
+  const candidates = top <= 300
+    ? [0, 1, 3, 10, 30, 100, 300]
+    : [0, 1, 10, 100, 1000, 10000, 100000, 1000000];
+  const ticks: number[] = [];
+  for (const c of candidates) {
+    ticks.push(c);
+    if (c >= top && c >= 10) break;
+  }
+  return ticks;
+}
 
 export interface OwnerLoadView {
   /** "" for all of Chromium, else the selected directory ("a/b/"). */
@@ -565,15 +569,18 @@ export interface OwnerLoadView {
   owners: OwnerLoadEntry[];
   /** Owners with at least 1 CL reviewed in `dir` (or overall when `dir` is ""). */
   activeOwners: number;
+  /** Owners with 0 of the active `metric` in `dir` (or overall when `dir` is ""). */
+  zeroCount: number;
   /** Fewest owners whose `metric` counts make up half the owners' total there. */
   halfBy: number;
+  /** Median of the active `metric` per listed owner in `dir` (or across Chromium when `dir` is ""). */
+  median: number;
   /** Mean of the active `metric` per listed owner in `dir` (or across Chromium when `dir` is ""). */
   mean: number;
   /** Mean of the active `metric` per listed owner across all of Chromium. */
   allMean: number;
-  bins: readonly HistBin[];
-  counts: number[];
-  shares: number[];
+  /** Cumulative distribution curve of the active `metric` across listed owners (lightest to busiest, 0..100%). */
+  curve: OwnerDistPoint[];
   allTotal: number;
 }
 
@@ -601,14 +608,29 @@ export function halfBy(values: readonly number[]): number {
   return n;
 }
 
-export function histogramCounts(values: readonly number[], bins: readonly HistBin[] = HIST_BINS) {
-  const counts = Array.from({ length: bins.length }, () => 0);
-  for (const v of values) {
-    const i = bins.findIndex((b) => v >= b.lo && v <= b.hi);
-    if (i >= 0) counts[i]++;
+/** Continuous cumulative distribution curve (0..100%, lightest to busiest) of `values`.
+ * Up to 101 owners: exact sorted points at their rank percentile. Larger groups: 101 inclusive
+ * percentile points (0th through 100th). */
+export function ownerDistCurve(values: readonly number[]): OwnerDistPoint[] {
+  const n = values.length;
+  if (!n) return [];
+  const sorted = [...values].sort((a, b) => a - b);
+  if (n === 1) return [{ pct: 0, value: sorted[0] }, { pct: 100, value: sorted[0] }];
+  if (n <= 101) {
+    return sorted.map((value, i) => ({
+      pct: Math.round((i / (n - 1)) * 1000) / 10,
+      value,
+    }));
   }
-  const total = values.length;
-  return { counts, shares: counts.map((c) => (total ? c / total : 0)) };
+  const out: OwnerDistPoint[] = [];
+  for (let p = 0; p <= 100; p++) {
+    const pos = (p / 100) * (n - 1);
+    const lo = Math.floor(pos);
+    const hi = Math.ceil(pos);
+    const raw = sorted[lo] + (pos - lo) * (sorted[hi] - sorted[lo]);
+    out.push({ pct: p, value: Math.round(raw * 10) / 10 });
+  }
+  return out;
 }
 
 /** Normalises a typed or picked directory against the known table and OWNERS directories: "" for all
@@ -625,7 +647,7 @@ export function resolveOwnerDir(raw: string, all: Pick<All, 'dirs' | 'owners'>):
 }
 
 /** Sums `quarterFiles` for `roster` overall and (when `dir` is non-empty) in `dir`, returning the
- * owners of `dir`, their single-series histogram, and factors against the directory and all-Chromium means. */
+ * owners of `dir`, their cumulative distribution curve, and factors against the directory and all-Chromium means. */
 export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
   quarterFiles: readonly QuarterLoadFile[], dir: string, metric: OwnerMetric, prod = false): OwnerLoadView | null {
   const people = roster?.people;
@@ -784,23 +806,28 @@ export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
 
   const values = rawOwners.map(pick);
   const mean = rawOwners.length ? values.reduce((a, b) => a + b, 0) / rawOwners.length : 0;
+  const sortedValues = [...values].sort((a, b) => a - b);
+  const mid = (sortedValues.length - 1) / 2;
+  const median = sortedValues.length
+    ? (sortedValues[Math.floor(mid)] + sortedValues[Math.ceil(mid)]) / 2
+    : 0;
+  const zeroCount = values.filter((v) => v === 0).length;
   const owners: OwnerLoadEntry[] = rawOwners.map((o) => ({
     ...o,
     factor: mean > 0 ? pick(o) / mean : null,
     allFactor: allMean > 0 ? pickAll(o) / allMean : null,
   }));
-  const hist = histogramCounts(values);
   return {
     dir,
     inheritedFrom,
     owners,
     activeOwners: owners.filter((o) => o.cls > 0).length,
+    zeroCount,
     halfBy: halfBy(values),
+    median,
     mean,
     allMean,
-    bins: HIST_BINS,
-    counts: hist.counts,
-    shares: hist.shares,
+    curve: ownerDistCurve(values),
     allTotal: people.length,
   };
 }

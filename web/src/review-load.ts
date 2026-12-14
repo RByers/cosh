@@ -18,6 +18,8 @@ import {
   dirTree,
   formatLoadHash,
   linesYoyCurve,
+  log1pTicks,
+  log1pY,
   logShade,
   meanLines,
   overallPct,
@@ -872,44 +874,77 @@ function renderOwnerLoadView() {
   const seriesLabel = view.dir
     ? msg('legend-own-dir', { dir: view.dir, n: fmtInt(view.owners.length) })
     : msg('legend-own-all', { n: fmtInt(view.allTotal) });
-  const keys: Key[] = [{ label: seriesLabel, color: withAlpha(t.series[0], 0.85), band: true }];
-  const datasets: ChartDataset<'bar', number[]>[] = [{
+  const keys: Key[] = [{ label: seriesLabel, color: t.series[0] }];
+  const maxVal = view.curve.length ? view.curve.at(-1)!.value : 0;
+  const yTicks = log1pTicks(maxVal);
+  const xTicks = [0, 10, 25, 50, 75, 90, 100];
+  const datasets: ChartDataset<'line', { x: number; y: number }[]>[] = [{
     label: seriesLabel,
-    data: view.shares,
-    backgroundColor: withAlpha(t.series[0], 0.85),
+    data: view.curve.map((pt) => ({ x: pt.pct, y: log1pY(pt.value) })),
     borderColor: t.series[0],
-    borderWidth: 1,
+    backgroundColor: withAlpha(t.series[0], 0.18),
+    borderWidth: 2,
+    fill: 'origin',
+    pointRadius: view.curve.length >= 20 ? 0 : 3,
+    pointHoverRadius: 4,
+    cubicInterpolationMode: 'monotone',
   }];
   legend($('#rl-own-hist-legend'), keys);
 
   destroyOwnersChart();
-  ownersChart = new Chart<'bar', number[], string>($<HTMLCanvasElement>('#rl-own-hist'), {
-    type: 'bar',
-    data: { labels: view.bins.map((b) => b.label), datasets },
+  ownersChart = new Chart<'line', { x: number; y: number }[]>($<HTMLCanvasElement>('#rl-own-hist'), {
+    type: 'line',
+    data: { datasets },
     options: {
       maintainAspectRatio: false,
       animation: false,
-      interaction: { mode: 'index', intersect: false },
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },
       font: { family: t.font },
       scales: {
-        x: { ...axis(t, msg(state.ownerMetric === 'cls' ? 'axis-own-cls' : 'axis-own-comments')),
-          grid: { display: false } },
-        y: { ...axis(t, msg('axis-own-share')), beginAtZero: true,
-          ticks: { color: t.text, font: { family: t.font },
-            callback: (v) => fmtNum(Number(v), { style: 'percent', maximumFractionDigits: 0 }) } },
+        x: {
+          ...axis(t, msg('axis-own-x')),
+          type: 'linear',
+          min: 0,
+          max: 100,
+          grid: { display: false },
+          afterBuildTicks: (a: { ticks: { value: number }[] }) => { a.ticks = xTicks.map((val) => ({ value: val })); },
+          ticks: { color: t.text, font: { family: t.font }, callback: (val) => `${Number(val)}%` },
+        },
+        y: {
+          ...axis(t, msg(state.ownerMetric === 'cls' ? 'axis-own-cls' : 'axis-own-comments')),
+          type: 'linear',
+          min: 0,
+          max: log1pY(yTicks.at(-1)!),
+          afterBuildTicks: (a: { ticks: { value: number }[] }) => { a.ticks = yTicks.map((val) => ({ value: log1pY(val) })); },
+          ticks: {
+            color: t.text,
+            font: { family: t.font },
+            callback: (v) => fmtInt(Math.round(10 ** Number(v) - 1)),
+          },
+        },
       },
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
+            title: (items) => {
+              const first = items[0];
+              const pt = first ? view.curve[first.dataIndex] : undefined;
+              if (!pt) return '';
+              return msg('tip-own-pct', {
+                min: pt.pct === 0,
+                max: pt.pct === 100,
+                mid: pt.pct > 0 && pt.pct < 100,
+                ord: ordinal(pt.pct),
+                median: Math.round(pt.pct) === 50,
+              });
+            },
             label: (ctx) => {
-              const n = view.counts[ctx.dataIndex] ?? 0;
-              const total = view.owners.length;
-              const share = view.shares[ctx.dataIndex] ?? 0;
-              return `${ctx.dataset.label}: ${msg('tip-own-bin', {
-                n: fmtInt(n),
-                total: fmtInt(total),
-                pct: fmtNum(share, { style: 'percent', maximumFractionDigits: 1 }),
+              const pt = view.curve[ctx.dataIndex];
+              if (!pt) return '';
+              return `${ctx.dataset.label}: ${msg('tip-own-val', {
+                val: fmtMean(pt.value),
+                metric: state.ownerMetric,
               })}`;
             },
           },
@@ -928,8 +963,9 @@ function renderOwnerLoadView() {
     n: fmtInt(view.owners.length),
     allN: fmtInt(view.allTotal),
     active: fmtInt(view.activeOwners),
-    zero: fmtInt(view.counts[0] ?? 0),
+    zero: fmtInt(view.zeroCount),
     half: fmtInt(view.halfBy),
+    median: fmtMean(view.median),
     mean: fmtMean(view.mean),
     allMean: fmtMean(view.allMean),
   });

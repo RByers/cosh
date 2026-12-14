@@ -63,10 +63,10 @@ mid-2017), with two switches at the top:
    review concentration (`Half the review done by`), listed owners who
    reviewed, the share of lines reviewed by an owner, and non-committers'
    lines approved by two owners; followed by **Owners' review load**, a
-   distribution histogram and sortable table of every listed owner's CLs
-   reviewed and review comments added over any chosen range of whole
-   quarters, filterable to any directory by selecting it in the directory
-   table or typing its path.
+   cumulative distribution line chart and sortable table of every listed
+   owner's CLs reviewed and review comments added over any chosen range of
+   whole quarters, filterable to any directory by selecting it in the
+   directory table or typing its path.
 
 Typing an address adds that reviewer: a line on each quarterly chart (commits they
 reviewed, lines they reviewed, their turn-to-answer time, the hours CLs
@@ -323,17 +323,18 @@ is spread across owners and identify who has spare capacity to step up:
     comment counts.
 - **Directory filter**: selecting a directory name in the "Who could share
   the load" table (or typing/picking one in the Directory field) narrows the
-  table and histogram to the people listed in an `OWNERS` file in that
+  table and distribution chart to the people listed in an `OWNERS` file in that
   directory or below (`owners.dirs`). When a listed directory has no `OWNERS`
   file in it or below (194 of 755 directories on 2026Q3, such as
   `base/containers/`), it falls back to the nearest ancestor `OWNERS` file
   up to `set noparent` (`owners.inherited`, stopping before root `OWNERS`
   when a closer ancestor has owners) and notes where those owners are
   inherited from.
-- **Histogram**: share of owners across eleven fixed bins (`0`, `1–2`, `3–5`,
-  `6–10`, `11–25`, `26–50`, `51–100`, `101–250`, `251–500`, `501–1,000`,
-  `1,001+`), for either CLs reviewed or comments added, drawn as a single series
-  for all Chromium owners or for the selected directory's owners in that directory.
+- **Distribution chart**: continuous cumulative distribution line chart of
+  either CLs reviewed or comments added across listed owners (lightest to
+  busiest, `0%` through `100%`) on a `log10(1 + count)` Y-axis so zero-review
+  owners sit cleanly at `0`, drawn as a single series for all Chromium owners
+  or for the selected directory's owners in that directory.
 - **Per-owner table and factor vs mean**: a single-section table showing each
   owner's CLs reviewed, comments added, and factor compared to the mean per
   listed owner (`CLs vs mean` or `Comments vs mean`, e.g. `5×`, `0.5×`) for
@@ -403,7 +404,7 @@ about 100 bytes each for one lookup.
 ## Against the goals (`docs/goals.md`)
 
 - **A clean, constructive page (goal 1).** Four trend charts, two directory
-  tables and an owners' distribution histogram and list. Waits are described
+  tables and an owners' distribution chart and list. Waits are described
   as time a change waited, not as a reviewer's fault, and the owners' table
   pairs in-directory counts with all-Chromium counts and notes that people
   sit in `OWNERS` files for varied roles, so leads can spot spare capacity

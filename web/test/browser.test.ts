@@ -4440,26 +4440,35 @@ test('review load: production code filter updates charts, tables, reviewer overl
   await page.close();
 });
 
-test('review load: owners distribution histogram, quarter range, directory click filter and sortable owner list', async () => {
+test('review load: owners cumulative distribution line chart, quarter range, directory click filter and sortable owner list', async () => {
   const { page, errors, requests } = await loadPage();
   // Default range is the past year (Q4 2025 .. Q3 2026): fetches only those 4 quarter files.
   assert.deepEqual(requests.filter((r) => r.startsWith('quarters/')).sort(), [
     'quarters/v1/2025Q4.json', 'quarters/v1/2026Q1.json', 'quarters/v1/2026Q2.json', 'quarters/v1/2026Q3.json',
   ]);
-  const hist = () => page.evaluate(() => {
+  const dist = () => page.evaluate(() => {
     const c = window.__rl!.ownersChart!;
-    return { labels: c.data.labels, sets: c.data.datasets.map((d) => ({ label: d.label, data: d.data })) };
+    return {
+      type: (c.config as { type: string }).type,
+      xType: c.scales.x.type,
+      yTicks: c.scales.y.ticks.map((tk) => tk.label),
+      sets: c.data.datasets.map((d) => ({
+        label: d.label,
+        points: (d.data as { x: number; y: number }[]).map((pt) => [pt.x, Math.round(10 ** pt.y - 1)]),
+      })),
+    };
   });
   const peopleRows = () => page.$$eval('#rl-own-people tbody tr', (trs) => trs.map((tr) =>
     [...tr.children].map((c) => c.textContent!.trim())));
 
-  // Overall (5 owners over Q4 2025..Q3 2026): erin 37, alice 20, carol 2, bob 1, dave 0 (mean 12).
-  // Bins: 0->1 (0.2), 1-2->2 (0.4), 11-25->1 (0.2), 26-50->1 (0.2).
-  const h0 = await hist();
-  assert.deepEqual(h0.labels, ['0', '1–2', '3–5', '6–10', '11–25', '26–50', '51–100', '101–250', '251–500', '501–1,000', '1,001+']);
+  // Overall (5 owners over Q4 2025..Q3 2026): dave 0, bob 1, carol 2, alice 20, erin 37 (median 2, mean 12).
+  const h0 = await dist();
+  assert.equal(h0.type, 'line');
+  assert.equal(h0.xType, 'linear');
+  assert.deepEqual(h0.yTicks, ['0', '1', '3', '10', '30', '100']);
   assert.equal(h0.sets.length, 1);
   assert.equal(h0.sets[0].label, 'All Chromium owners (5)');
-  assert.deepEqual(h0.sets[0].data, [0.2, 0.4, 0, 0, 0.2, 0.2, 0, 0, 0, 0, 0]);
+  assert.deepEqual(h0.sets[0].points, [[0, 0], [25, 1], [50, 2], [75, 20], [100, 37]]);
   // Alice owns 4 directories (.agents/, a/, b/, c/); the cell shows her top 3 by review volume first
   // (a/ 20 CLs, c/ 10 CLs, b/ 3 CLs) with the full volume-sorted list in the tooltip.
   assert.deepEqual(await peopleRows(), [
@@ -4472,15 +4481,16 @@ test('review load: owners distribution histogram, quarter range, directory click
   assert.equal(await page.$eval('#rl-own-people tbody tr:nth-child(2) td.rl-own-dirs', (td) => td.getAttribute('title')),
     'a/, c/, b/, .agents/');
 
-  // Clicking a/ in the OWNERS directory table filters to a/'s 4 owners (alice, bob, carol, dave):
-  // single-series histogram for a/, single-section table switched to a/ with both directory and
+  // Clicking a/ in the OWNERS directory table filters to a/'s 4 owners (dave 0, bob 1, carol 2, alice 20):
+  // single-series cumulative curve for a/, single-section table switched to a/ with both directory and
   // all-Chromium factors against the mean (a/ mean 5.75, all-Chromium mean 12).
   await page.click('#rl-owners tbody tr:first-child button.rl-dir-pick');
   assert.equal(await page.$eval('#rl-owners tbody tr:first-child', (tr) => tr.getAttribute('aria-selected')), 'true');
   assert.equal(await page.$eval('#rl-own-dir', (i) => (i as HTMLInputElement).value), 'a/');
-  const hA = await hist();
+  const hA = await dist();
   assert.deepEqual(hA.sets.map((s) => s.label), ['a/ owners, in a/ (4)']);
-  assert.deepEqual(hA.sets[0].data, [0.25, 0.5, 0, 0, 0.25, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(hA.sets[0].points, [[0, 0], [33.3, 1], [66.7, 2], [100, 20]]);
+  assert.deepEqual(hA.yTicks, ['0', '1', '3', '10', '30']);
   assert.equal(await page.$$eval('#rl-own-people-head tr', (trs) => trs.length), 1);
   assert.deepEqual(await peopleRows(), [
     ['alice@chromium.org', '20', '45', '3.5×', '1.7×'],
@@ -4507,7 +4517,7 @@ test('review load: owners distribution histogram, quarter range, directory click
   // Switching to Production code clears z/ (absent in prod) and filters to the 4 prod owners and prod counts.
   await page.click('#rl-code input[value="prod"]');
   assert.equal(await page.$eval('#rl-own-filter', (e) => (e as HTMLElement).hidden), true);
-  assert.equal((await hist()).sets[0].label, 'All Chromium owners (4)');
+  assert.equal((await dist()).sets[0].label, 'All Chromium owners (4)');
   await page.click('#rl-code input[value="all"]');
 
   // Switching metric to Comments and range to Past quarter (Q3 2026) updates both the histogram and table;
