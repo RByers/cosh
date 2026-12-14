@@ -337,7 +337,11 @@ is spread across owners and identify who has spare capacity to step up:
   directory, an **All Chromium vs mean** column compares each owner's total
   review load across all of Chromium against the all-Chromium owner mean,
   separating owners who carry heavy load elsewhere from active owners with
-  lighter overall load. Every column sorts ascending or descending.
+  lighter overall load. Every column sorts ascending or descending. In the
+  unfiltered view, each owner's `Listed in OWNERS` directories are ordered by
+  their review volume in the selected range and metric (most reviewed first,
+  then alphabetically), so the first three shown before truncation are where
+  they review most.
 
 ## Data flow
 

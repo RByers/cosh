@@ -4110,7 +4110,7 @@ const loadAll = {
     at: '2026-09-30',
     all: [10, 3, 12, 6, 6400, 2400, 1600],
     people: ['alice@chromium.org', 'bob@chromium.org', 'carol@chromium.org', 'dave@chromium.org', 'erin@chromium.org'],
-    dirs: { 'a/': [0, 1], 'a/b/': [2, 3] },
+    dirs: { '.agents/': [0], 'a/': [0, 1], 'a/b/': [2, 3], 'b/': [0], 'c/': [0] },
     inherited: { 'z/': ['(root)/', [4]] },
   },
   prod: {
@@ -4157,9 +4157,11 @@ const loadQuarters: Record<string, object> = {
   '2026Q1': { v: 1, quarter: '2026Q1', people: ['alice@chromium.org', 'bob@chromium.org'],
     dirs: ['', 'a/'], rows: [[0, 5, 10, 1, 1, 2], [0, 5, 10, 1, 1, 2]] },
   '2026Q2': { v: 1, quarter: '2026Q2', people: ['alice@chromium.org', 'carol@chromium.org', 'erin@chromium.org'],
-    dirs: ['', 'a/', 'a/b/'], rows: [[0, 6, 12, 1, 2, 5, 2, 15, 20], [0, 6, 12, 1, 2, 5], [1, 2, 5]] },
+    dirs: ['', 'a/', 'a/b/', 'b/', 'c/'],
+    rows: [[0, 6, 12, 1, 2, 5, 2, 15, 20], [0, 6, 12, 1, 2, 5], [1, 2, 5], [0, 2, 2], [0, 8, 2]] },
   '2026Q3': { v: 1, quarter: '2026Q3', people: ['alice@chromium.org', 'erin@chromium.org'],
-    dirs: ['', 'a/'], rows: [[0, 5, 15, 1, 10, 25], [0, 5, 15]],
+    dirs: ['', 'a/', 'b/', 'c/'],
+    rows: [[0, 5, 15, 1, 10, 25], [0, 5, 15], [0, 1, 10], [0, 2, 3]],
     prod: { dirs: ['', 'a/'], rows: [[0, 3, 9], [0, 3, 9]] } },
 };
 
@@ -4440,13 +4442,17 @@ test('review load: owners distribution histogram, quarter range, directory click
   assert.equal(h0.sets.length, 1);
   assert.equal(h0.sets[0].label, 'All Chromium owners (5)');
   assert.deepEqual(h0.sets[0].data, [0.2, 0.4, 0, 0, 0.2, 0.2, 0, 0, 0, 0, 0]);
+  // Alice owns 4 directories (.agents/, a/, b/, c/); the cell shows her top 3 by review volume first
+  // (a/ 20 CLs, c/ 10 CLs, b/ 3 CLs) with the full volume-sorted list in the tooltip.
   assert.deepEqual(await peopleRows(), [
     ['erin@chromium.org', '37', '75', '3.1×', '(root)'],
-    ['alice@chromium.org', '20', '45', '1.7×', 'a/'],
+    ['alice@chromium.org', '20', '45', '1.7×', 'a/, c/, b/ +1 more'],
     ['carol@chromium.org', '2', '5', '0.2×', 'a/b/'],
     ['bob@chromium.org', '1', '2', '0.08×', 'a/'],
     ['dave@chromium.org', '0', '0', '0×', 'a/b/'],
   ]);
+  assert.equal(await page.$eval('#rl-own-people tbody tr:nth-child(2) td.rl-own-dirs', (td) => td.getAttribute('title')),
+    'a/, c/, b/, .agents/');
 
   // Clicking a/ in the OWNERS directory table filters to a/'s 4 owners (alice, bob, carol, dave):
   // single-series histogram for a/, single-section table switched to a/ with both directory and
@@ -4491,10 +4497,11 @@ test('review load: owners distribution histogram, quarter range, directory click
   await page.click('#rl-own-metric input[value="comments"]');
   await page.click('#rl-own-preset input[value="1"]');
   // Clicking Comments sorts descending by comments, and the factor column reflects Comments vs mean (mean 8).
+  // Under Comments in Q3 2026, alice's dirs re-order to a/ (15), b/ (10), c/ (3) before .agents/ (0).
   await page.click('#rl-own-people-head th:nth-child(3) button.rl-sort');
-  assert.deepEqual((await peopleRows()).slice(0, 2).map((r) => r.slice(0, 4)), [
-    ['erin@chromium.org', '10', '25', '3.1×'],
-    ['alice@chromium.org', '5', '15', '1.9×'],
+  assert.deepEqual((await peopleRows()).slice(0, 2), [
+    ['erin@chromium.org', '10', '25', '3.1×', '(root)'],
+    ['alice@chromium.org', '5', '15', '1.9×', 'a/, b/, c/ +1 more'],
   ]);
   await page.select('#rl-own-from', '2025Q3');
   await page.waitForSelector('body:not([data-owners-pending])');

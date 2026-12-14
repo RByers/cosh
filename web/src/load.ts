@@ -458,7 +458,7 @@ export interface OwnerLoadEntry {
   factor: number | null;
   /** Ratio of this owner's active metric across all of Chromium to the mean across all Chromium owners; null when the mean is 0. */
   allFactor: number | null;
-  /** 3-level OWNERS directories listing this person. */
+  /** 3-level OWNERS directories listing this person, ordered by their review volume (highest first). */
   ownedDirs: string[];
 }
 
@@ -562,7 +562,70 @@ export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
       if (idx >= 0 && idx < people.length) ownedByPerson[idx].push(d3);
     }
   }
-  for (const ds of ownedByPerson) ds.sort();
+  // Sort each person's owned directories by their review volume in those directories over the
+  // selected quarters (active metric first, then the other metric, then alphabetical).
+  const multiOwnedDirs = new Map<string, Set<number>>();
+  for (const [d3, ixs] of Object.entries(dirsMap)) {
+    let set: Set<number> | undefined;
+    for (const idx of ixs) {
+      if (idx >= 0 && idx < people.length && ownedByPerson[idx].length > 1) {
+        if (!set) {
+          set = new Set<number>();
+          multiOwnedDirs.set(d3, set);
+        }
+        set.add(idx);
+      }
+    }
+  }
+  const perPersonDir: (Map<string, [number, number]> | null)[] = Array.from({ length: people.length }, () => null);
+  if (multiOwnedDirs.size && quarterFiles.length) {
+    const emailToIdx = new Map<string, number>();
+    people.forEach((email, i) => emailToIdx.set(email, i));
+    for (const qf of quarterFiles) {
+      const slice: QuarterSlice = prod && qf.prod ? qf.prod : qf;
+      const qToRoster = qf.people.map((e) => emailToIdx.get(e) ?? -1);
+      for (let di = 0; di < slice.dirs.length; di++) {
+        const d = slice.dirs[di];
+        const ownersSet = multiOwnedDirs.get(d);
+        if (!ownersSet) continue;
+        const flat = slice.rows[di];
+        for (let k = 0; k + 2 < flat.length; k += 3) {
+          const rIdx = qToRoster[flat[k]];
+          if (rIdx < 0 || !ownersSet.has(rIdx)) continue;
+          let dm = perPersonDir[rIdx];
+          if (!dm) {
+            dm = new Map<string, [number, number]>();
+            perPersonDir[rIdx] = dm;
+          }
+          const cur = dm.get(d);
+          if (cur) {
+            cur[0] += flat[k + 1];
+            cur[1] += flat[k + 2];
+          } else {
+            dm.set(d, [flat[k + 1], flat[k + 2]]);
+          }
+        }
+      }
+    }
+  }
+  const primaryIdx = metric === 'cls' ? 0 : 1;
+  const secondaryIdx = metric === 'cls' ? 1 : 0;
+  for (let i = 0; i < ownedByPerson.length; i++) {
+    const ds = ownedByPerson[i];
+    if (ds.length <= 1) continue;
+    const dm = perPersonDir[i];
+    if (!dm) {
+      ds.sort();
+      continue;
+    }
+    ds.sort((a, b) => {
+      const ca = dm.get(a);
+      const cb = dm.get(b);
+      return ((cb?.[primaryIdx] ?? 0) - (ca?.[primaryIdx] ?? 0))
+        || ((cb?.[secondaryIdx] ?? 0) - (ca?.[secondaryIdx] ?? 0))
+        || (a < b ? -1 : a > b ? 1 : 0);
+    });
+  }
 
   const sumDir = (target: string) => {
     const m = new Map<string, [number, number]>();

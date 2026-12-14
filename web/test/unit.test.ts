@@ -2016,6 +2016,32 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.deepEqual(L.sortOwnerLoad(zView.owners, 'cls', true).map((o) => o.email), ['erin@x.org', 'dave@x.org']);
   assert.deepEqual(L.sortOwnerLoad(zView.owners, 'factor', true).map((o) => o.email), ['erin@x.org', 'dave@x.org']);
   assert.deepEqual(L.sortOwnerLoad(zView.owners, 'allFactor', false).map((o) => o.email), ['dave@x.org', 'erin@x.org']);
+  // Owned directories are ordered by that person's review volume (active metric, then other metric,
+  // then alphabetical), using the production slice when `prod=true`.
+  const multiRoster: import('../src/load.ts').OwnersRoster = {
+    at: '2026-09-30',
+    all: [10, 3, 2, 1, 1000, 0, 0],
+    people: ['alice@x.org', 'idle@x.org'],
+    dirs: { '.agents/': [0, 1], 'a/': [0, 1], 'b/': [0], 'm/': [0], 'z/': [0] },
+    inherited: {},
+  };
+  const mq1 = L.parseQuarterLoad({
+    v: 1, quarter: '2026Q2', people: ['alice@x.org'],
+    dirs: ['', 'a/', 'b/', 'm/', 'z/'],
+    rows: [[0, 30, 50], [0, 5, 2], [0, 5, 9], [0, 10, 20], [0, 20, 4]],
+    prod: { dirs: ['', 'a/', 'm/', 'z/'], rows: [[0, 15, 25], [0, 5, 2], [0, 10, 20], [0, 1, 1]] },
+  })!;
+  // Under CLs: z/ (20), m/ (10), b/ (5, 9 comments > a/'s 2), a/ (5, 2 comments), .agents/ (0).
+  const byCls = L.buildOwnerLoad(multiRoster, [mq1], '', 'cls')!;
+  assert.deepEqual(byCls.owners[0].ownedDirs, ['z/', 'm/', 'b/', 'a/', '.agents/']);
+  // Idle owner with no reviews keeps alphabetical order.
+  assert.deepEqual(byCls.owners[1].ownedDirs, ['.agents/', 'a/']);
+  // Under comments: m/ (20), b/ (9), z/ (4), a/ (2), .agents/ (0).
+  const byComments = L.buildOwnerLoad(multiRoster, [mq1], '', 'comments')!;
+  assert.deepEqual(byComments.owners[0].ownedDirs, ['m/', 'b/', 'z/', 'a/', '.agents/']);
+  // Under prod: m/ (10), a/ (5), z/ (1), then 0-count dirs alphabetically (.agents/, b/).
+  const byProd = L.buildOwnerLoad(multiRoster, [mq1], '', 'cls', true)!;
+  assert.deepEqual(byProd.owners[0].ownedDirs, ['m/', 'a/', 'z/', '.agents/', 'b/']);
   // Factor formatting.
   const Fmt = await import('../src/format.ts');
   assert.equal(Fmt.fmtFactor(null), '–');
