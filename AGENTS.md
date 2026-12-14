@@ -157,7 +157,7 @@ rebuilds a whole store each week unless it is fast and small.
   chromium/src's `third_party/blink/tools/commit_stats/`, refreshed only by
   `python3 -m cosh update-affiliations` (run by `cosh update`); commit them
   with the outputs when they change.
-- Tests: `python3 -m unittest tests.test_derive tests.test_extract tests.test_radar tests.test_classify tests.test_sentiment tests.test_patchsets tests.test_balance tests.test_bugs tests.test_review_feedback tests.test_balance_signals tests.test_balance_publish tests.test_notedb_repack tests.test_dataflow tests.test_approved tests.test_review_timeline tests.test_review_load tests.test_review_threads tests.test_update tests.test_memcap tests.test_data_span tests.test_codefp tests.test_commits tests.test_work_hours tests.test_review_timezones tests.test_web_sandbox tests.test_weekly`
+- Tests: `python3 -m unittest tests.test_derive tests.test_extract tests.test_radar tests.test_classify tests.test_sentiment tests.test_patchsets tests.test_balance tests.test_bugs tests.test_review_feedback tests.test_balance_signals tests.test_balance_publish tests.test_notedb_repack tests.test_dataflow tests.test_approved tests.test_review_timeline tests.test_review_load tests.test_review_threads tests.test_update tests.test_memcap tests.test_data_span tests.test_codefp tests.test_commits tests.test_work_hours tests.test_review_timezones tests.test_web_sandbox tests.test_weekly tests.test_deploy`
   (no network: `test_extract` uses a fake Gerrit). Web: `cd web && npm
   test` (about a minute): run it for behaviour, layout or logic changes,
   not for wording-only edits to a page's HTML; if such an edit also
@@ -205,10 +205,11 @@ No pull requests, and linear history (never a merge commit).
 
 **Deploying** is how cosh pushes (only when the user explicitly says push or
 deploy, including in the weekly review session below):
-first `python3 -m cosh.r2 publish` from the main checkout and wait for it to finish, then
-`git push` `main`, then monitor the GitHub Pages workflow run until it finishes and fix
-and re-push any failure before reporting done (`docs/r2.md`, "Deploying"). The site must
-never go live before the R2 files it reads; nothing else uploads to R2.
+run `python3 -m cosh.deploy`, which publishes to R2 from the main checkout, pushes
+`main`, and monitors the GitHub Pages workflow run until it finishes; if Pages fails
+on a repo issue, fix it, land with `staged-land`, and re-run `python3 -m cosh.deploy`
+before reporting done (`docs/r2.md`, "Deploying"). The site must never go live before
+the R2 files it reads; nothing else uploads to R2.
 
 ## Scheduled weekly update
 

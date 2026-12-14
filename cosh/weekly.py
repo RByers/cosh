@@ -1035,12 +1035,13 @@ def build_review_session_texts(
             "counts vs. the 4-week median, model coverage, R2 dry-run upload counts, any config-drift or "
             "maintenance notes, and **all unpushed commits** currently on `origin/main..main` that will go live "
             "with a push.",
-            "2. **Ask Rick whether to deploy (`cosh.r2 publish` + `git push origin main`) now**, or make any "
+            "2. **Ask Rick whether to deploy (`python3 -m cosh.deploy`) now**, or make any "
             "config adjustment first. **Do not upload to R2 or push to GitHub until Rick explicitly approves.**",
-            "3. Once Rick approves deploying, run from `~/projects/cosh` in strict order (`AGENTS.md`, 'Deploying'):",
-            "   - `python3 -m cosh.r2 publish` (wait for it to finish cleanly so the live site never precedes R2)",
-            "   - `git -C ~/projects/cosh fetch origin main`, rebase only unpushed commits onto `origin/main` if "
-            "it moved, then `git -C ~/projects/cosh push origin main` (never force-push).",
+            "3. Once Rick approves deploying, run `python3 -m cosh.deploy` (`docs/r2.md`, 'Deploying'), which "
+            "publishes to R2 from `~/projects/cosh`, pushes `main`, and monitors the GitHub Pages workflow run "
+            "until it succeeds (if Pages fails on a repo issue, fix, land with `staged-land`, and re-run "
+            "`python3 -m cosh.deploy`). If `origin/main` moved ahead, rebase only unpushed commits onto "
+            "`origin/main` first.",
         ])
     else:
         task = "\n".join([

@@ -84,11 +84,8 @@ In the `argusRemote` session opened by `cosh.weekly`:
    queries, `git diff`, and log tails (`$COSH_DATA_DIR/logs/`). **Never** read raw review comment
    bodies, NoteDb messages, `sentiment.sqlite` model reasons, or bug titles in bulk into a
    tool-enabled session (`SECURITY.md`). Report findings and wait for the operator's decision.
-3. **Once the operator approves deploying**, deploy from `~/projects/cosh` in strict order
-   (`AGENTS.md`, "Deploying"):
-   1. `python3 -m cosh.r2 publish` from `~/projects/cosh` — wait for it to finish cleanly so the
-      live site never goes live before the R2 objects it reads (`docs/r2.md`).
-   2. `git -C ~/projects/cosh fetch origin main`, rebase only unpushed commits onto `origin/main`
-      if it moved, then `git -C ~/projects/cosh push origin main` (never force-push).
-   3. Monitor the GitHub Pages workflow run until it succeeds, and fix and re-push any failure
-      (`docs/r2.md`, "Deploying").
+3. **Once the operator approves deploying**, run `python3 -m cosh.deploy` (`docs/r2.md`,
+   "Deploying"), which publishes to R2 from `~/projects/cosh`, pushes `main`, and monitors the
+   GitHub Pages workflow run until it succeeds (fixing, landing, and re-running on any repo
+   failure). If `origin/main` moved ahead of `main`, rebase only unpushed commits onto
+   `origin/main` first, then run `python3 -m cosh.deploy`.
