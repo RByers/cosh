@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-08T19:09:53Z",
+ "generated_at": "2026-12-14T16:32:23Z",
  "prompt": "v3",
  "weeks": [
-  "2025-W50",
-  "2026-W49"
+  "2025-W51",
+  "2026-W50"
  ],
  "authors": "noncommitters",
  "praise_min": 0.5,
@@ -656,20 +656,20 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7771507/comment/029e1184_2efe7d8e/"
     },
     {
-     "text": "This is good feedback!  I've created crbug.com/505286910 for the clean-up work you called out, and lowercased the string as suggested.  Thanks!",
-     "score": 0.5,
-     "date": "2026-04-24",
-     "writer": "Sarah Murphy",
-     "recipient": "Mike West",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7765667/comment/a1fe1b89_8b143bd7/"
-    },
-    {
      "text": "Thank you Sandeep for finding the cause!",
      "score": 0.5,
      "date": "2026-04-27",
      "writer": "Troy Wang",
      "recipient": "Sandeep Boyapati (xWF)",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7797595/comment/ef9c8ce7_7c516f6f/"
+    },
+    {
+     "text": "thanks, this is a cleaner design than the sequential expectatins. Fixed",
+     "score": 0.5,
+     "date": "2026-04-21",
+     "writer": "Karan Shukla",
+     "recipient": "Mike Wittman",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7762785/comment/b9eaa25c_4111d0f0/"
     }
    ],
    "grumpy": [
@@ -1055,14 +1055,6 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8667222/comment/277f8561_616b7c21/"
     },
     {
-     "text": "Great feedback and a much cleaner result. Thanks for the suggestions!",
-     "score": 0.5,
-     "date": "2026-11-11",
-     "writer": "Kyle Farnung",
-     "recipient": "Shunya Shishido",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8778186/comment/ecc38834_adb2affa/"
-    },
-    {
      "text": "Yes, much cleaner option, thanks! Moved the !resolver_->GetExecutionContext() check (with a comment explaining the NotifyContextDestroyed() observer ordering with HeapMojoRemote) into ResolverWithAbortSignal::aborted(), and simplified DecisionModel::decide() back to if (resolver->aborted()).",
      "score": 0.5,
      "date": "2026-11-23",
@@ -1100,12 +1092,12 @@
   "2026-12": {
    "praise": [
     {
-     "text": "Thanks for investigating! I had just finished re-running a previous Xcode version and realized that the hash had changed there too. I downgraded CIPD on my pipeline, and I have just published the `09eaHTlB9wQfl8j2wHh5Lmnj15oCKM_x5mLjLa7OyDoC` package. Thanks for your assistance!",
+     "text": "Thanks for building and measuring this locally! That +/- 10pt Option-toggle lag from AppKit computing `toSize:` against the live window frame is a great catch.\n\nThis came from code inspection and unit tests rather than a live Canary repro, so given the regression and no real-world repro I'll abandon this CL. Appreciate the thorough review!",
      "score": 0.5,
-     "date": "2026-12-01",
-     "writer": "Kyle Farnung",
-     "recipient": "Yue She",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8869858/comment/8021e127_4dd6b8a4/"
+     "date": "2026-12-07",
+     "writer": "Robert Courson",
+     "recipient": "Bryan Oltman",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8918205/comment/46cab98c_70e6b65f/"
     }
    ],
    "grumpy": []

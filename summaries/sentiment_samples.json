@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-08T19:09:51Z",
+ "generated_at": "2026-12-14T16:32:20Z",
  "prompt": "v3",
  "weeks": [
-  "2025-W50",
-  "2026-W49"
+  "2025-W51",
+  "2026-W50"
  ],
  "authors": "committers",
  "praise_min": 0.5,
@@ -156,28 +156,12 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7257097/comment/641bc1ba_cc366185/"
     },
     {
-     "text": "Hi Paul,thank you so much for the suggested code fix and comment(it helps me to learn about the context a lot!) above! Really appreciate it!",
-     "score": 0.6,
-     "date": "2025-12-10",
-     "writer": "Wenhu Cheng",
-     "recipient": "Paul Adedeji",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7237872/comment/ab12f89f_b85d35fd/"
-    },
-    {
      "text": "FYI, that was an excellent writeup of the issue for the discussion list; thank you!",
      "score": 0.6,
      "date": "2025-12-19",
      "writer": "Avi Drissman",
      "recipient": "Antonio Sartori",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7269607/comment/aa12342f_a8174384/"
-    },
-    {
-     "text": "THANK YOU for the screencasts!  They make the importance of this CL super obvious to see, and easy to tell what's changing!",
-     "score": 0.6,
-     "date": "2025-12-13",
-     "writer": "Olivia Saul",
-     "recipient": "Verina Armanyous",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7245759/comment/4dd6b83b_3e95f6b9/"
     },
     {
      "text": "LGTM, thank you for stepping up and taking co-ownership of this code!",
@@ -212,20 +196,36 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7270616/comment/c2013be8_41862e98/"
     },
     {
-     "text": "Thanks so much for the path! It was super helpful in the impl phase.",
+     "text": "Oh, that's useful! Done.",
      "score": 0.5,
-     "date": "2025-12-10",
-     "writer": "Fiaz Muhammad",
-     "recipient": "Henrique Nakashima",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7247788/comment/e8378cb8_310f09c5/"
+     "date": "2025-12-19",
+     "writer": "Zgroza (Luke) Klimek",
+     "recipient": "Andrew Rayskiy",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7275466/comment/cd2a395a_8f9e469a/"
     },
     {
-     "text": "This is looking good! The patch to unrar is less invasive than I expected at the outset!",
+     "text": "Love this approach! Just see one comment but otherwise lgtm",
      "score": 0.5,
-     "date": "2025-12-12",
-     "writer": "Daniel Rubery",
-     "recipient": "Aliaksei Bahdzevich",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7231992/comment/3164598b_d82a3827/"
+     "date": "2025-12-23",
+     "writer": "Adam Arcaro",
+     "recipient": "Joe Peplowski",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281255/comment/8c068243_50260481/"
+    },
+    {
+     "text": "Wow this is awesome. Let Mariah know because she'll want to share this multi-display support more broadly.",
+     "score": 0.5,
+     "date": "2025-12-16",
+     "writer": "Katie D",
+     "recipient": "Yongshun Liu",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7264173/comment/e0814cad_bb0efd36/"
+    },
+    {
+     "text": "Substantively LGTM and most comments can be considered clarifications or optional suggestions.\n\nFWIW I think the integration with task attribution, given the latest API, is quite clean and understandable-- a good sign!\n\nAnd this patch adds a few more conveniences that make it even easier to use.  Powerful!",
+     "score": 0.5,
+     "date": "2025-12-19",
+     "writer": "Michal Mocny",
+     "recipient": "Guohui Deng",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/6960132/comment/49f55b81_813c4ae9/"
     }
    ],
    "grumpy": [
@@ -236,11 +236,6 @@
     },
     {
      "text": "You know, I don't think it's my responsibility to do this now. This patch isn't helping",
-     "score": -0.6,
-     "month": "2025-12"
-    },
-    {
-     "text": "Ack, I took a look again but you did not address the question I asked above after I wrote this comment...",
      "score": -0.6,
      "month": "2025-12"
     }
@@ -257,28 +252,12 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7257097/comment/641bc1ba_cc366185/"
     },
     {
-     "text": "Hi Paul,thank you so much for the suggested code fix and comment(it helps me to learn about the context a lot!) above! Really appreciate it!",
-     "score": 0.6,
-     "date": "2025-12-10",
-     "writer": "Wenhu Cheng",
-     "recipient": "Paul Adedeji",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7237872/comment/ab12f89f_b85d35fd/"
-    },
-    {
      "text": "FYI, that was an excellent writeup of the issue for the discussion list; thank you!",
      "score": 0.6,
      "date": "2025-12-19",
      "writer": "Avi Drissman",
      "recipient": "Antonio Sartori",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7269607/comment/aa12342f_a8174384/"
-    },
-    {
-     "text": "THANK YOU for the screencasts!  They make the importance of this CL super obvious to see, and easy to tell what's changing!",
-     "score": 0.6,
-     "date": "2025-12-13",
-     "writer": "Olivia Saul",
-     "recipient": "Verina Armanyous",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7245759/comment/4dd6b83b_3e95f6b9/"
     },
     {
      "text": "LGTM, thank you for stepping up and taking co-ownership of this code!",
@@ -313,20 +292,36 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7270616/comment/c2013be8_41862e98/"
     },
     {
-     "text": "Thanks so much for the path! It was super helpful in the impl phase.",
+     "text": "Oh, that's useful! Done.",
      "score": 0.5,
-     "date": "2025-12-10",
-     "writer": "Fiaz Muhammad",
-     "recipient": "Henrique Nakashima",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7247788/comment/e8378cb8_310f09c5/"
+     "date": "2025-12-19",
+     "writer": "Zgroza (Luke) Klimek",
+     "recipient": "Andrew Rayskiy",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7275466/comment/cd2a395a_8f9e469a/"
     },
     {
-     "text": "This is looking good! The patch to unrar is less invasive than I expected at the outset!",
+     "text": "Love this approach! Just see one comment but otherwise lgtm",
      "score": 0.5,
-     "date": "2025-12-12",
-     "writer": "Daniel Rubery",
-     "recipient": "Aliaksei Bahdzevich",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7231992/comment/3164598b_d82a3827/"
+     "date": "2025-12-23",
+     "writer": "Adam Arcaro",
+     "recipient": "Joe Peplowski",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281255/comment/8c068243_50260481/"
+    },
+    {
+     "text": "Wow this is awesome. Let Mariah know because she'll want to share this multi-display support more broadly.",
+     "score": 0.5,
+     "date": "2025-12-16",
+     "writer": "Katie D",
+     "recipient": "Yongshun Liu",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7264173/comment/e0814cad_bb0efd36/"
+    },
+    {
+     "text": "Substantively LGTM and most comments can be considered clarifications or optional suggestions.\n\nFWIW I think the integration with task attribution, given the latest API, is quite clean and understandable-- a good sign!\n\nAnd this patch adds a few more conveniences that make it even easier to use.  Powerful!",
+     "score": 0.5,
+     "date": "2025-12-19",
+     "writer": "Michal Mocny",
+     "recipient": "Guohui Deng",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/6960132/comment/49f55b81_813c4ae9/"
     }
    ],
    "grumpy": [
@@ -337,11 +332,6 @@
     },
     {
      "text": "You know, I don't think it's my responsibility to do this now. This patch isn't helping",
-     "score": -0.6,
-     "month": "2025-12"
-    },
-    {
-     "text": "Ack, I took a look again but you did not address the question I asked above after I wrote this comment...",
      "score": -0.6,
      "month": "2025-12"
     }
@@ -1843,6 +1833,30 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8830240/comment/073857d5_619cfd6b/"
     },
     {
+     "text": "Thank you - you're the best! Really appreciate you tackling this!",
+     "score": 0.6,
+     "date": "2026-12-08",
+     "writer": "Tomasz Wiszkowski",
+     "recipient": "Mark Pearson",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8858430/comment/370997ed_4c9d0d2d/"
+    },
+    {
+     "text": "Huge thanks for identifying this issue and proactively starting to fix it! Unifying non-fatal session issues under WarningCode is a great cleanup. LGTM with one layering question on WarningCode placement and two small nits.",
+     "score": 0.6,
+     "date": "2026-12-11",
+     "writer": "Miguel Ruiz",
+     "recipient": "Daniel Mendez",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8955719/comment/a1a24117_b5b00657/"
+    },
+    {
+     "text": "You are indeed a long-time histograms owner!  Glad you're still doing useful reviews for your team.",
+     "score": 0.5,
+     "date": "2026-12-08",
+     "writer": "Mark Pearson",
+     "recipient": "Benjamin Zielinski",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8937729/comment/878dda12_1f254cc1/"
+    },
+    {
      "text": "Done, good catch on the Android retry race.",
      "score": 0.5,
      "date": "2026-11-30",
@@ -1851,60 +1865,36 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8857378/comment/ef107fb2_96e7a626/"
     },
     {
-     "text": "Ooooh, very smart!",
+     "text": "Oh this is a great fix, thanks! This subtest has been failing in all browsers since it landed: https://wpt.fyi/results/fs/FileSystemWritableFileStream.https.any.html?label=master&label=experimental&aligned (not sure why this could happen though...)",
      "score": 0.5,
-     "date": "2026-12-02",
-     "writer": "Dibyajyoti Pal",
-     "recipient": "Daniel Murphy",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8893934/comment/e97db9ef_680250d8/"
+     "date": "2026-12-07",
+     "writer": "Anna Sato",
+     "recipient": "Ayu Goto",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8887030/comment/5e8cc415_ffd582fb/"
     },
     {
-     "text": "Thanks for the suggestion! Def prefer your idea which simplifies this quite a bit. Updated!",
+     "text": "awesome! congrats for your first contribution, i kicked of bots, lets see.\n\nnon-OWNER LGTM % comments, but please wait for OWNERS!",
      "score": 0.5,
-     "date": "2026-12-02",
-     "writer": "Juliet Knighton",
-     "recipient": "Kaan Alsan",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8840573/comment/c265eda9_13732d86/"
+     "date": "2026-12-13",
+     "writer": "Helmut Januschka",
+     "recipient": "Tejush Singh",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8978045/comment/2eb87ac3_6167680f/"
     },
     {
-     "text": "lgtm! Thanks for adding the hide time and focus behavior coverage.",
+     "text": "Great catch — thanks for putting together the repro in crrev.com/c/8872225! Glad PS 12 closes that pre-existing `kPrefetchServiceWorker` leak as well. I will keep this CL focused to land the fix quickly and follow up in a small separate CL with the regression tests and boundary `CHECK`.",
      "score": 0.5,
-     "date": "2026-12-04",
-     "writer": "Paul Adedeji",
-     "recipient": "Achuith Bhandarkar",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8842358/comment/dc36995b_40c3beb4/"
+     "date": "2026-12-07",
+     "writer": "Jiacheng Guo",
+     "recipient": "Lingqi Chi",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8666900/comment/add6ab5c_8d46a16f/"
     },
     {
-     "text": "Yes, thanks a lot for catching this bug.\nAdded new code to reset `mRestoringPlayer` when restore fails (refer to `restore` function), and added a test.\n\nThanks for the great finding!",
+     "text": "Thanks for investigating this!\n\nI uploaded a fix in https://crrev.com/c/8926702 to make\n`PreloadRequest::Start()` skip URLs that the document's\n`ResourceFetcher` has already finished loading (enabled by default\nbehind a kill switch). Once that lands and CI confirms the flake is\ngone, we should be able to abandon this CL.",
      "score": 0.5,
-     "date": "2026-12-01",
-     "writer": "Christian Jaime",
-     "recipient": "Eric Chao",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8869925/comment/a720c7ae_7a8dfd6c/"
-    },
-    {
-     "text": "lgtm % a nit. Thanks for unifying the workaround across the file!",
-     "score": 0.5,
-     "date": "2026-12-01",
-     "writer": "Paul Adedeji",
-     "recipient": "Mayuri Shinde",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8850489/comment/52ce8057_af01b26e/"
-    },
-    {
-     "text": "thanks for catching that! updated in ps2 to keep kRequireUserActivationOrRejectUnavailable in blink and enforce the download-blocker check in TranslationManagerImpl::CreateTranslator() for masked installed pairs instead, so CreateTranslatorError and FreeDiskSpaceAtInstall (< 5 GiB) both stay recorded. also called this out in the cl description.",
-     "score": 0.5,
-     "date": "2026-12-04",
-     "writer": "Jaewon Lee",
-     "recipient": "Jingyun Liu",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8902305/comment/e0062ec5_dee302df/"
-    },
-    {
-     "text": "Thanks for adding this, this is nicely self-contained and easy to parse and understand 😄.",
-     "score": 0.5,
-     "date": "2026-12-02",
-     "writer": "Dibyajyoti Pal",
-     "recipient": "Daniel Murphy",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8885613/comment/a022ca04_d92f32d4/"
+     "date": "2026-12-08",
+     "writer": "Shunya Shishido",
+     "recipient": "Nate Fischer",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8901383/comment/5bacc3a6_1e3488d0/"
     }
    ],
    "grumpy": [
