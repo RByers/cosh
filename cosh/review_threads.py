@@ -163,6 +163,18 @@ def cl_threads(comments, owner, bots, addressed_of):
     return out
 
 
+def cl_labels(ldb, cids, n):
+    """One CL's active labels as {(root_uuid, input_hash): addressed}, with
+    newer classifier_ids overriding older ones."""
+    if not cids:
+        return {}
+    ph = ",".join("?" * len(cids))
+    return {(r, h): x for r, h, x in ldb.execute(
+        f"SELECT root_uuid, input_hash, addressed FROM labels WHERE change_number = ? "
+        f"AND classifier_id IN ({ph}) ORDER BY classifier_id ASC",
+        (n, *cids))}
+
+
 def addressed_lookup(ddb, labels, n):
     """root uuid -> True/False/None (None: owner replied, no label yet), as
     the Feedback Index counts it: no owner reply is not addressed, the
@@ -249,11 +261,8 @@ def main(argv=None):
 
     ddb = ro(os.path.join(store.DATA_DIR, store.DERIVED_FILE))
     ldb = ro(classify.labels_path(store.DATA_DIR))
-    act = classify.active_classifier(ldb)
-    def labels(n):           # one CL's at a time, not all million
-        return {(r, h): x for r, h, x in ldb.execute(
-            "SELECT root_uuid, input_hash, addressed FROM labels WHERE change_number = ? AND classifier_id = ?",
-            (n, act[0]))} if act else {}
+    cids = [int(r[0]) for r in classify.active_classifiers(ldb)]
+    labels = lambda n: cl_labels(ldb, cids, n)           # one CL's at a time, not all million
     accounts = {aid: (name or email or f"account {aid}", bool(bot), email or None) for aid, name, email, bot in ddb.execute(
         "SELECT account_id, name, email, is_bot FROM accounts WHERE host = ?", (HOST,))}
     # Each account's exact identity, the Feedback Index's (people.exact_identities),
@@ -286,7 +295,7 @@ def main(argv=None):
     # Finished half-years are rebuilt only when what their files hold changed.
     ipath = index_path() if a.out is None else os.path.join(out, os.pardir, os.path.basename(out) + "-index.json.gz")
     built = read_built(ipath)
-    classifier = act[0] if act else None
+    classifier = cids[-1] if cids else None
     fresh = set(recent if a.all else recent[-FRESH:])
     keep = set()
     index = {}

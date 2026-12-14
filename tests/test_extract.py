@@ -342,5 +342,37 @@ class ListedThroughTest(unittest.TestCase):
         self.assertIsNone(extract.listed_through(raw, H, P, start))
 
 
+class LastCompleteWeekTest(unittest.TestCase):
+    def test_boundaries_and_timezones(self):
+        from datetime import timedelta
+        # Exact closing Monday 00:00 UTC of 2026-W50 (2026-12-07..2026-12-14).
+        self.assertEqual(extract.last_complete_week(datetime(2026, 12, 14, 0, 0, 0, tzinfo=timezone.utc)), "2026-W50")
+        # One second before 2026-W50 closes -> still 2026-W49.
+        self.assertEqual(extract.last_complete_week(datetime(2026, 12, 13, 23, 59, 59, tzinfo=timezone.utc)), "2026-W49")
+        # Mid-week (Wednesday UTC).
+        self.assertEqual(extract.last_complete_week(datetime(2026, 12, 16, 15, 30, tzinfo=timezone.utc)), "2026-W50")
+        # Non-UTC aware datetime: Sunday 20:00 EST (-05:00) is Monday 01:00 UTC -> 2026-W50.
+        est = timezone(timedelta(hours=-5))
+        self.assertEqual(extract.last_complete_week(datetime(2026, 12, 13, 20, 0, 0, tzinfo=est)), "2026-W50")
+        # Naive datetime is treated as UTC.
+        self.assertEqual(extract.last_complete_week(datetime(2026, 12, 14, 8, 0, 0)), "2026-W50")
+        # Year boundaries: 52-week year (2025-W52) and 53-week year (2026-W53).
+        self.assertEqual(extract.last_complete_week(datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)), "2025-W52")
+        self.assertEqual(extract.last_complete_week(datetime(2027, 1, 4, 0, 0, 0, tzinfo=timezone.utc)), "2026-W53")
+        self.assertEqual(extract.last_complete_week(datetime(2027, 1, 3, 23, 59, 59, tzinfo=timezone.utc)), "2026-W52")
+        # Consistency with iso_week_bounds: closing Monday <= now < closing Monday + 7 days.
+        for now in (datetime(2026, 12, 14, 0, 0, tzinfo=timezone.utc),
+                    datetime(2026, 12, 13, 23, 59, 59, tzinfo=timezone.utc),
+                    datetime(2027, 1, 4, 0, 0, tzinfo=timezone.utc)):
+            w = extract.last_complete_week(now)
+            _, end = extract.iso_week_bounds(w)
+            self.assertLessEqual(end, now)
+            self.assertGreater(end + timedelta(days=7), now)
+        # Default (now=None) uses current UTC time.
+        with mock.patch.object(extract, "datetime", wraps=datetime) as dt:
+            dt.now.return_value = datetime(2026, 12, 14, 8, 26, tzinfo=timezone.utc)
+            self.assertEqual(extract.last_complete_week(), "2026-W50")
+
+
 if __name__ == "__main__":
     unittest.main()

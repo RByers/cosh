@@ -8,7 +8,7 @@ from unittest import mock
 from collections import Counter
 from datetime import datetime, timezone
 
-from cosh import balance
+from cosh import balance, classify, store
 
 
 def ts(s):
@@ -153,6 +153,111 @@ class InterdiffFingerprintTest(unittest.TestCase):
             self.assertIn("2 CLs to compare (0 done)", out)
             self.assertEqual(self.db.execute("SELECT * FROM interdiff ORDER BY 1").fetchall(), good)
             self.assertIn("0 CLs to compare (2 done)", self.run_stage())
+
+
+class StageClMultiClassifierTest(unittest.TestCase):
+    """stage_cl reads labels across all active classifiers, with the newer id winning on overlap."""
+
+    def test_stage_cl_multiple_active_classifiers(self):
+        H = "chromium-review.googlesource.com"
+        with tempfile.TemporaryDirectory() as d:
+            derived = os.path.join(d, store.DERIVED_FILE)
+            rd = sqlite3.connect(derived)
+            rd.executescript("""
+                CREATE TABLE accounts (host TEXT, account_id INTEGER, email TEXT, is_bot INTEGER);
+                CREATE TABLE changes (host TEXT, change_number INTEGER, owner_account INTEGER, status TEXT,
+                  created_at TEXT, closed_at TEXT, close_week TEXT, insertions INTEGER, deletions INTEGER,
+                  patchsets INTEGER, is_bot_owned INTEGER, project TEXT, branch TEXT);
+                CREATE TABLE comments (host TEXT, change_number INTEGER, comment_id TEXT, account_id INTEGER,
+                  written_at TEXT, path TEXT, chars INTEGER, after_close INTEGER);
+                CREATE TABLE threads (host TEXT, change_number INTEGER, root_uuid TEXT, root_account INTEGER,
+                  last_owner_reply_at TEXT, regex_addressed INTEGER, input_hash INTEGER);
+                INSERT INTO accounts VALUES
+                  ('chromium-review.googlesource.com', 1, 'o@chromium.org', 0),
+                  ('chromium-review.googlesource.com', 2, 'r@chromium.org', 0);
+            """)
+            for n in (10, 20, 30, 40):
+                rd.execute("INSERT INTO changes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                           (H, n, 1, "MERGED", "2026-12-01 10:00:00", "2026-12-02 10:00:00",
+                            "2026-W49", 5, 1, 2, 0, "chromium/src", "main"))
+            rd.executemany("INSERT INTO comments VALUES (?,?,?,?,?,?,?,?)", [
+                (H, 10, "r1", 2, "2026-12-01 12:00:00", "a.cc", 20, 0),
+                (H, 20, "r2", 2, "2026-12-01 12:00:00", "a.cc", 20, 0),
+                (H, 30, "r3a", 2, "2026-12-01 12:00:00", "a.cc", 20, 0),
+                (H, 30, "r3b", 2, "2026-12-01 12:05:00", "a.cc", 20, 0),
+                (H, 40, "r4", 2, "2026-12-01 12:00:00", "a.cc", 20, 0),
+            ])
+            rd.executemany("INSERT INTO threads VALUES (?,?,?,?,?,?,?)", [
+                (H, 10, "r1", 2, "2026-12-01 13:00:00", 0, 101),  # only Haiku (1) -> 1
+                (H, 20, "r2", 2, "2026-12-01 13:00:00", 0, 102),  # only AGY (2) -> 1
+                (H, 30, "r3a", 2, "2026-12-01 13:00:00", 0, 103), # both: 1->0, 2->1 => 1
+                (H, 30, "r3b", 2, "2026-12-01 13:05:00", 0, 104), # both: 1->1, 2->0 => 0
+                (H, 40, "r4", 2, "2026-12-01 13:00:00", 0, 105),  # only inactive (3) => unlabelled
+            ])
+            rd.commit()
+            rd.close()
+
+            gdb_path = os.path.join(d, "commits.sqlite")
+            gdb = sqlite3.connect(gdb_path)
+            gdb.executescript("""
+                CREATE TABLE commits (commit_id INTEGER, change_number INTEGER, sha TEXT, files INTEGER,
+                  ins INTEGER, dels INTEGER, reverts_sha TEXT, is_reland INTEGER, landed_at INTEGER);
+                CREATE TABLE paths (path_id INTEGER, path TEXT);
+                CREATE TABLE commit_files (commit_id INTEGER, path_id INTEGER, ins INTEGER, dels INTEGER);
+            """)
+            gdb.commit()
+            gdb.close()
+
+            tl_path = os.path.join(d, "timeline.sqlite")
+            tl = sqlite3.connect(tl_path)
+            tl.executescript("""
+                CREATE TABLE uploads (change_number INTEGER, at INTEGER, kind TEXT, uploader INTEGER);
+                CREATE TABLE attention (change_number INTEGER, account_id INTEGER, start_at INTEGER, end_at INTEGER);
+                CREATE TABLE cl_reviewers (change_number INTEGER, account_id INTEGER, asked_at INTEGER,
+                  attention_h REAL, attention_weekday_h REAL);
+            """)
+            tl.commit()
+            tl.close()
+
+            int_path = os.path.join(d, "interdiff.sqlite")
+            idb = balance.connect(int_path, "interdiff")
+            idb.close()
+
+            ldb = classify.open_labels(d)
+            ldb.executemany(
+                "INSERT INTO classifiers(classifier_id, model, definition_version, prompt_sha256, created_at) "
+                "VALUES (?,?,?,?,?)", [
+                    (1, "claude-haiku-5-5", classify.DEF_VERSION, classify.PROMPT_SHA, "2026-11-01"),
+                    (2, "gemini-4-hydrogen-low", classify.DEF_VERSION, classify.PROMPT_SHA, "2026-12-14"),
+                    (3, "other-model", classify.DEF_VERSION, "different-prompt-sha", "2026-12-14"),
+                ])
+            ldb.executemany(
+                "INSERT INTO labels(change_number, root_uuid, classifier_id, input_hash, addressed, run_id) "
+                "VALUES (?,?,?,?,?,?)", [
+                    (10, "r1", 1, 101, 1, 1),
+                    (20, "r2", 2, 102, 1, 2),
+                    (30, "r3a", 1, 103, 0, 1),
+                    (30, "r3a", 2, 103, 1, 2),
+                    (30, "r3b", 1, 104, 1, 1),
+                    (30, "r3b", 2, 104, 0, 2),
+                    (40, "r4", 3, 105, 1, 3),
+                ])
+            ldb.commit()
+            ldb.close()
+
+            out_db = balance.connect(os.path.join(d, "balance.sqlite"), "cl")
+            try:
+                env = {"COSH_BALANCE_TIMELINE": tl_path, "COSH_BALANCE_INTERDIFF": int_path,
+                       "COSH_BALANCE_GIT": gdb_path}
+                with mock.patch.dict(os.environ, env), mock.patch.object(store, "DATA_DIR", d), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    balance.stage_cl(out_db)
+                got = out_db.execute(
+                    "SELECT change_number, threads, addressed, pending FROM cl ORDER BY change_number"
+                ).fetchall()
+            finally:
+                out_db.close()
+            self.assertEqual(got, [(10, 1, 1, 0), (20, 1, 1, 0), (30, 2, 1, 0), (40, 1, 0, 1)])
 
 
 if __name__ == "__main__":

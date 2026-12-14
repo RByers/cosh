@@ -4,12 +4,13 @@ import gzip
 import hashlib
 import json
 import os
+import sqlite3
 import subprocess
 import tempfile
 import unittest
 from unittest import mock
 
-from cosh import r2, review_threads as RT
+from cosh import classify, r2, review_threads as RT
 
 
 def c(cid, aid, at, msg, parent=None, **kw):
@@ -113,6 +114,47 @@ class ThreadsTest(unittest.TestCase):
             self.assertFalse(RT.write(p, doc)[1])
             self.assertEqual(json.loads(gzip.decompress(first)), doc)
             self.assertTrue(RT.write(p, {"v": 1, "cls": []})[1])
+
+    def test_cl_labels_multiple_active_classifiers(self):
+        with tempfile.TemporaryDirectory() as d:
+            ldb = classify.open_labels(d)
+            ldb.executemany(
+                "INSERT INTO classifiers(classifier_id, model, definition_version, prompt_sha256, created_at) "
+                "VALUES (?,?,?,?,?)", [
+                    (1, "claude-haiku-5-5", classify.DEF_VERSION, classify.PROMPT_SHA, "2026-11-01"),
+                    (2, "gemini-4-hydrogen-low", classify.DEF_VERSION, classify.PROMPT_SHA, "2026-12-14"),
+                    (3, "other-model", classify.DEF_VERSION, "different-prompt-sha", "2026-12-14"),
+                ])
+            ldb.executemany(
+                "INSERT INTO labels(change_number, root_uuid, classifier_id, input_hash, addressed, run_id) "
+                "VALUES (?,?,?,?,?,?)", [
+                    (10, "r_old", 1, 101, 1, 1),   # only Haiku (1)
+                    (10, "r_new", 2, 102, 0, 2),   # only AGY (2)
+                    (10, "r_both", 1, 103, 0, 1),  # both active: newer (2) wins -> 1
+                    (10, "r_both", 2, 103, 1, 2),
+                    (10, "r_both2", 1, 104, 1, 1), # both active: newer (2) wins -> 0
+                    (10, "r_both2", 2, 104, 0, 2),
+                    (10, "r_inact", 3, 105, 1, 3), # inactive classifier ignored
+                ])
+            ldb.commit()
+            cids = [int(r[0]) for r in classify.active_classifiers(ldb)]
+            self.assertEqual(cids, [1, 2])
+
+            ddb = sqlite3.connect(":memory:")
+            ddb.execute("CREATE TABLE threads (host TEXT, change_number INTEGER, root_uuid TEXT, "
+                        "last_owner_reply_at TEXT, regex_addressed INTEGER, input_hash INTEGER)")
+            ddb.executemany("INSERT INTO threads VALUES (?,?,?,?,?,?)", [
+                (RT.HOST, 10, "r_old", "2026-12-01 00:00:00", 0, 101),
+                (RT.HOST, 10, "r_new", "2026-12-08 00:00:00", 0, 102),
+                (RT.HOST, 10, "r_both", "2026-12-08 00:00:00", 0, 103),
+                (RT.HOST, 10, "r_both2", "2026-12-08 00:00:00", 0, 104),
+                (RT.HOST, 10, "r_inact", "2026-12-08 00:00:00", 0, 105),
+            ])
+            lookup = RT.addressed_lookup(ddb, lambda n: RT.cl_labels(ldb, cids, n), 10)
+            self.assertEqual({k: lookup(k) for k in ("r_old", "r_new", "r_both", "r_both2", "r_inact")},
+                             {"r_old": True, "r_new": False, "r_both": True, "r_both2": False, "r_inact": None})
+            ldb.close()
+            ddb.close()
 
 
 class R2Test(unittest.TestCase):

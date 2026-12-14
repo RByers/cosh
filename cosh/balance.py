@@ -306,25 +306,38 @@ def stage_cl(db):
     bots = {r[0] for r in rd.execute("SELECT account_id FROM accounts WHERE is_bot = 1")}
     facts, by_cid = iter_cl_facts(rd, gdb)
     # Review from reviews.sqlite, as summarize counts it (human non-owners);
-    # the active classifier's addressed labels joined in SQLite.
+    # the active classifiers' addressed labels joined in SQLite (newest wins).
     from . import classify
     lp = classify.labels_path(store.DATA_DIR)
-    label, active = "NULL", None
+    cids = []
     if os.path.exists(lp):
         rd.execute(f"ATTACH 'file:{lp}?mode=ro' AS lab")
-        active = classify.active_classifier(
-            sqlite3.connect(f"file:{lp}?mode=ro", uri=True))
-        if active:
-            label = "l.addressed"
-    lab_join = ("LEFT JOIN lab.labels l ON l.change_number = t.change_number AND l.root_uuid = t.root_uuid "
-                "AND l.classifier_id = ? AND l.input_hash = t.input_hash") if active else ""
+        ldb = sqlite3.connect(f"file:{lp}?mode=ro", uri=True)
+        try:
+            cids = [int(r[0]) for r in classify.active_classifiers(ldb)]
+        finally:
+            ldb.close()
+    if len(cids) == 1:
+        label = "l.addressed"
+        lab_join = ("LEFT JOIN lab.labels l ON l.change_number = t.change_number AND l.root_uuid = t.root_uuid "
+                    "AND l.classifier_id = ? AND l.input_hash = t.input_hash")
+        lab_args = [cids[0]]
+    elif cids:
+        in_ids = ",".join(str(c) for c in cids)
+        label = ("(SELECT l.addressed FROM lab.labels l WHERE l.change_number = t.change_number "
+                 f"AND l.root_uuid = t.root_uuid AND l.classifier_id IN ({in_ids}) "
+                 "AND l.input_hash = t.input_hash ORDER BY l.classifier_id DESC LIMIT 1)")
+        lab_join = ""
+        lab_args = []
+    else:
+        label, lab_join, lab_args = "NULL", "", []
     q = lambda sql, *a: _ByCL(rd.execute(sql, a))
     comments = q("SELECT change_number, account_id, written_at, path, chars FROM comments WHERE after_close = 0 "
                  "ORDER BY change_number")
     threads = q("SELECT t.change_number, t.last_owner_reply_at, t.regex_addressed, t.root_account, c.written_at, "
                 f"{label} FROM threads t LEFT JOIN comments c ON c.host = t.host "
                 f"AND c.change_number = t.change_number AND c.comment_id = t.root_uuid {lab_join} "
-                "ORDER BY t.change_number", *([active[0]] if active else []))
+                "ORDER BY t.change_number", *lab_args)
     uploads = q("SELECT change_number, at, kind, uploader FROM tim.uploads ORDER BY change_number")
     attention = q("SELECT change_number, account_id, start_at, end_at FROM tim.attention ORDER BY change_number")
     interdiff = q("SELECT change_number, seen_ps, lines_seen, lines_final, lines_changed, files_changed, "

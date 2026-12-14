@@ -117,11 +117,13 @@ def load_threads(ddb, ldb, email, days):
     ids = [a for a, _ in acct]
     newest = ddb.execute("SELECT max(written_at) FROM comments WHERE host = ?", (HOST,)).fetchone()[0]
     since = (dt.datetime.fromisoformat(newest) - dt.timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
-    act = classify.active_classifier(ldb)
+    cids = [int(r[0]) for r in classify.active_classifiers(ldb)]
     labels = {}
-    if act:
+    if cids:
+        ph = ",".join("?" * len(cids))
         labels = {(n, r, h): a for n, r, h, a in ldb.execute(
-            "SELECT change_number, root_uuid, input_hash, addressed FROM labels WHERE classifier_id = ?", (act[0],))}
+            f"SELECT change_number, root_uuid, input_hash, addressed FROM labels "
+            f"WHERE classifier_id IN ({ph}) ORDER BY classifier_id ASC", cids)}
     q = ",".join("?" * len(ids))
     rows = ddb.execute(f"""
         SELECT t.change_number, t.root_uuid, t.last_owner_reply_at, t.regex_addressed, t.input_hash,

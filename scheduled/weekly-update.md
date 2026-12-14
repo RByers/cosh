@@ -25,16 +25,18 @@ scratch copies.
    - Any failure here: stop with `needs_attention`.
 
 2. **Auto-approve the newest complete ISO week `<W>`, and at most one week.**
-   - Compute `<W>` with `python3 -c 'from cosh import extract; print(extract.last_complete_week())'`
-     (the Monday-to-Sunday UTC week that ended at or before now) and its closing Monday
-     `00:00:00Z` timestamp (`extract.week_bounds(W)[1]`).
+   - Compute `<W>` and its closing Monday date (`YYYY-MM-DD`, matching `config/approved.json`'s
+     `patchsets.until`, e.g. `"2026-12-14"`):
+     `python3 -c "from cosh import extract; w = extract.last_complete_week(); print(w, extract.iso_week_bounds(w)[1].strftime('%Y-%m-%d'))"`
+     (`<W>` is the Monday-to-Sunday UTC week whose closing Monday `00:00 UTC` is at or before now).
    - Read `config/approved.json`:
-     - If `gerrit_weeks.to` already equals `<W>` and `patchsets.until` covers `<W>`'s end, skip
-       widening.
+     - If `gerrit_weeks.to` already equals `<W>` and `patchsets.until` covers `<W>`'s closing
+       Monday (`>= extract.iso_week_bounds(W)[1].strftime('%Y-%m-%d')`), skip widening.
      - If `gerrit_weeks.to` equals the ISO week immediately before `<W>` (an exact 1-week step),
-       widen `gerrit_weeks.to` to `<W>` and `patchsets.until` to `<W>`'s closing Monday
-       `YYYY-MM-DDT00:00:00Z`, and add a `docs/plan.md` Decisions row like the `Fetch 2026-W45`
-       one, naming `scheduled-agent cosh-weekly` as the standing authorization.
+       widen `gerrit_weeks.to` to `<W>` and `patchsets.until` to `<W>`'s closing Monday date
+       `YYYY-MM-DD` (from `extract.iso_week_bounds(W)[1].strftime('%Y-%m-%d')`), and add a
+       `docs/plan.md` Decisions row like the `Fetch 2026-W45` one, naming
+       `scheduled-agent cosh-weekly` as the standing authorization.
      - Any gap larger than 1 week (or `gerrit_weeks.to` ahead of `<W>`): stop with
        `needs_attention` without fetching.
 
@@ -47,10 +49,15 @@ scratch copies.
    A fetch that fails twice, or sustained HTTP 429s that do not clear with built-in backoff, is
    `needs_attention`.
 
-4. **First local update and patch-set fetch.**
-   - Run `python3 -m cosh update` (refreshes `update-affiliations`, `derive`, `commits`,
-     `comments-collect`, `review-timeline`, etc., so `reviews.sqlite` lists `<W>`'s reviewed CLs).
-   - Run `python3 -m cosh patchsets --go --jobs 7` (stages `<W>`'s reviewed CLs' patch sets and
+4. **Derive reviews, collect sentiment inputs, and fetch patch sets.**
+   Run only what `patchsets`, `classify`, and `sentiment score` read (leaving the full
+   `python3 -m cosh update` for Step 5 once `<W>`'s patch sets, addressed labels, and sentiment
+   scores are all ready):
+   - `python3 -m cosh derive` (updates `reviews.sqlite` so `patchsets` and `classify` see `<W>`'s
+     reviewed CLs).
+   - `python3 -m cosh.sentiment collect --missing` (writes `comments/comments-<W>.jsonl` for
+     `sentiment score`).
+   - `python3 -m cosh patchsets --go --jobs 7` (stages `<W>`'s reviewed CLs' patch sets and
      publishes a single pack into `chromium-patchsets.git`). Note the pack count printed; if it
      reaches 55 or more, mention in your final summary that the yearly manual chunked repack
      (`docs/plan.md`) is due soon.
@@ -93,8 +100,10 @@ scratch copies.
 
 7. **Commit, land on `main`, and deploy.**
    - Inspect `git status` and stage only intended tracked outputs (`config/approved.json`,
-     `docs/plan.md`, `config/affiliations.json5` and `config/org-list.txt` if refreshed,
-     `data/public/`, `summaries/`). Commit on the worktree branch.
+     `docs/plan.md`, `config/affiliations.json5`, `config/affiliations.source.txt`, and
+     `config/org-list.txt` if refreshed, `data/public/`, `summaries/`, and `web/public/` —
+     `web/public/review-feedback/`, `web/public/review-load/`, `web/public/review-timezones/`).
+     Commit on the worktree branch.
    - Rebase onto local `main` if needed (`git rebase main`), then fast-forward local `main`:
      `git -C ~/projects/cosh merge --ff-only <branch>`. If uncommitted changes in
      `~/projects/cosh` block the fast-forward, leave them untouched and stop with

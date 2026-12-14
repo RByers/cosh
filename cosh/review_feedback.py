@@ -254,6 +254,56 @@ def early_commits(before=SINCE):
                             "ORDER BY commit_id", (cut,)).fetchall()
 
 
+def iter_threads(ddb, lpath):
+    """Yield (change_number, root_uuid, replied, regex_addressed, root_account, path, label)
+    from `ddb` (opened with uri=True), joining addressed labels from `lpath` across all active
+    classifiers (newest classifier_id wins when multiple labelled the same thread)."""
+    cids = []
+    attached = False
+    if os.path.exists(lpath):
+        ldb = sqlite3.connect(f"file:{lpath}?mode=ro", uri=True)
+        try:
+            cids = [int(r[0]) for r in classify.active_classifiers(ldb)]
+        finally:
+            ldb.close()
+        if cids:
+            ddb.execute("ATTACH DATABASE ? AS lab", (f"file:{lpath}?mode=ro",))
+            attached = True
+    try:
+        if len(cids) == 1:
+            sql = (
+                "SELECT t.change_number, t.root_uuid, t.last_owner_reply_at IS NOT NULL, t.regex_addressed, "
+                "t.root_account, c.path, l.addressed FROM threads t LEFT JOIN comments c ON c.host = t.host "
+                "AND c.change_number = t.change_number AND c.comment_id = t.root_uuid "
+                "LEFT JOIN lab.labels l ON l.change_number = t.change_number AND l.root_uuid = t.root_uuid "
+                "AND l.classifier_id = ? AND l.input_hash = t.input_hash "
+                "WHERE t.host = 'chromium-review.googlesource.com'")
+            args = (cids[0],)
+        elif cids:
+            in_ids = ",".join(str(c) for c in cids)
+            sql = (
+                "SELECT t.change_number, t.root_uuid, t.last_owner_reply_at IS NOT NULL, t.regex_addressed, "
+                "t.root_account, c.path, "
+                "(SELECT l.addressed FROM lab.labels l WHERE l.change_number = t.change_number "
+                f"AND l.root_uuid = t.root_uuid AND l.classifier_id IN ({in_ids}) "
+                "AND l.input_hash = t.input_hash ORDER BY l.classifier_id DESC LIMIT 1) "
+                "FROM threads t LEFT JOIN comments c ON c.host = t.host "
+                "AND c.change_number = t.change_number AND c.comment_id = t.root_uuid "
+                "WHERE t.host = 'chromium-review.googlesource.com'")
+            args = ()
+        else:
+            sql = (
+                "SELECT t.change_number, t.root_uuid, t.last_owner_reply_at IS NOT NULL, t.regex_addressed, "
+                "t.root_account, c.path, NULL FROM threads t LEFT JOIN comments c ON c.host = t.host "
+                "AND c.change_number = t.change_number AND c.comment_id = t.root_uuid "
+                "WHERE t.host = 'chromium-review.googlesource.com'")
+            args = ()
+        yield from ddb.execute(sql, args)
+    finally:
+        if attached:
+            ddb.execute("DETACH DATABASE lab")
+
+
 def human_commit_times(db):
     """What the Feedback Index needs of `commits.human_commits` (the same
     commits, in the same order): (address, unix time landed, change number
@@ -528,6 +578,9 @@ def rate_model(rows):
     each reviewer's CLs, `_norm`, `_rev_sums` and `_own` are from
     `own_model` (the first two go in reviewers.json)."""
     by_pid = defaultdict(list)
+    if not rows:
+        raise SystemExit(
+            "no labelled CLs to model; run `python3 -m cosh classify` for the newest week first")
     for r in rows:
         by_pid[r.pid].append(r)
     ref_bin = [median_or_none(xs) for xs in bin_frs(by_pid)]
@@ -1098,19 +1151,9 @@ def main():
     # main directory (`page_dir`). Addressed labels come from
     # addressed.sqlite, joined in SQLite rather than held in a dict.
     lpath = classify.labels_path(store.DATA_DIR)
-    ldb = sqlite3.connect(f"file:{lpath}?mode=ro", uri=True)
-    act = classify.active_classifier(ldb)
-    ldb.close()
-    ddb.execute("ATTACH DATABASE ? AS lab", (f"file:{lpath}?mode=ro",))
     need, have = defaultdict(int), defaultdict(int)      # week start -> threads needing a label, labelled
     n_thr = 0
-    for n, root, replied, rx, acct, path, label in ddb.execute(
-            "SELECT t.change_number, t.root_uuid, t.last_owner_reply_at IS NOT NULL, t.regex_addressed, "
-            "t.root_account, c.path, l.addressed FROM threads t LEFT JOIN comments c ON c.host = t.host "
-            "AND c.change_number = t.change_number AND c.comment_id = t.root_uuid "
-            "LEFT JOIN lab.labels l ON l.change_number = t.change_number AND l.root_uuid = t.root_uuid "
-            "AND l.classifier_id = ? AND l.input_hash = t.input_hash "
-            "WHERE t.host = 'chromium-review.googlesource.com'", (act[0] if act else -1,)):
+    for n, root, replied, rx, acct, path, label in iter_threads(ddb, lpath):
         if acct in bots or path == PATCHSET_LEVEL:
             continue
         c = by_n.get(n)
@@ -1129,7 +1172,6 @@ def main():
             w = monday(c.at)
             need[w] += 1
             have[w] += addressed is not None
-    ddb.execute("DETACH DATABASE lab")
     del current
     print(f"threads: {n_thr:,}", file=sys.stderr, flush=True)
     # The addressed measure covers only the CLs with labels.
@@ -1157,6 +1199,10 @@ def main():
         people[r.pid].append(r)
     rows = [r for r in use if r.acov]
     del use
+    if not rows:
+        raise SystemExit(
+            f"no labelled CLs in window (addressed from {day_str(ADDR_START)}, end {day_str(END)}); "
+            "run `python3 -m cosh classify` for the newest week before `cosh.review_feedback`")
     model = rate_model(rows)
     print(f"AFR by experience: " + " ".join(f"{l}={v}" for l, v in zip(BIN_LABELS, model["ref_bin"]))
           + f"; everyone {model['ref_all']}; scale {model['scale']}; {len(model['_rev_factors']):,} reviewers, "

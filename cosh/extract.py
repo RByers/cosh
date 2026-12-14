@@ -55,6 +55,14 @@ def iso_week_of(gerrit_ts):
     return f"{y}-W{w:02d}"
 
 
+def last_complete_week(now=None):
+    """The newest 'YYYY-Www' ISO week whose closing Monday 00:00 UTC is <= now."""
+    now = datetime.now(timezone.utc) if now is None else (
+        now.replace(tzinfo=timezone.utc) if now.tzinfo is None else now.astimezone(timezone.utc))
+    y, w, _ = (now - timedelta(days=7)).isocalendar()
+    return f"{y}-W{w:02d}"
+
+
 def parse_gerrit_ts(ts):
     # '2026-10-27 22:44:07.000000000' (UTC)
     return datetime.strptime(ts[:19], GERRIT_TS).replace(tzinfo=timezone.utc)

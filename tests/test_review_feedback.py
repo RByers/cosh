@@ -1,9 +1,12 @@
 """cosh/review_feedback.py helpers: the file names and reviewer keys the page shares,
 periods, bins, the AFR model, quantiles, the per-person file. No data is read."""
 
+import os
+import sqlite3
+import tempfile
 import unittest
 
-from cosh import review_feedback as R
+from cosh import classify, review_feedback as R
 
 
 class ReviewFeedbackTest(unittest.TestCase):
@@ -212,6 +215,67 @@ class ReviewFeedbackTest(unittest.TestCase):
         # The page puts a file's threads in its directory when that is a unit, else the main one.
         self.assertEqual(R.page_dir("a/b/c/d/y.cc", {"a/b/c/": 1}, "x/"), "a/b/c/")
         self.assertEqual(R.page_dir("/COMMIT_MSG", {"a/": 1}, "x/"), "x/")
+
+    def test_iter_threads_multiple_active_classifiers(self):
+        H = "chromium-review.googlesource.com"
+        with tempfile.TemporaryDirectory() as d:
+            dpath = os.path.join(d, "reviews.sqlite")
+            ddb = sqlite3.connect(dpath)
+            ddb.executescript("""
+                CREATE TABLE comments (host TEXT, change_number INTEGER, comment_id TEXT, path TEXT);
+                CREATE TABLE threads (host TEXT, change_number INTEGER, root_uuid TEXT,
+                  root_account INTEGER, last_owner_reply_at TEXT, regex_addressed INTEGER, input_hash INTEGER);
+            """)
+            ddb.executemany("INSERT INTO comments VALUES (?,?,?,?)", [
+                (H, 10, "r1", "a.cc"), (H, 11, "r2", "a.cc"), (H, 12, "r3", "a.cc"),
+                (H, 13, "r4", "a.cc"), (H, 14, "r5", "a.cc"),
+            ])
+            ddb.executemany("INSERT INTO threads VALUES (?,?,?,?,?,?,?)", [
+                (H, 10, "r1", 2, "2026-12-01 00:00:00", 0, 101),  # only older active classifier (1)
+                (H, 11, "r2", 2, "2026-12-08 00:00:00", 0, 102),  # only newer active classifier (2)
+                (H, 12, "r3", 2, "2026-12-08 00:00:00", 0, 103),  # both active classifiers; newer (2) wins
+                (H, 13, "r4", 2, "2026-12-08 00:00:00", 0, 104),  # only inactive classifier (3)
+                (H, 14, "r5", 2, "2026-12-08 00:00:00", 0, 105),  # stale input_hash
+            ])
+            ddb.commit()
+            ddb.close()
+
+            lpath = classify.labels_path(d)
+            ldb = classify.open_labels(d)
+            ldb.executemany(
+                "INSERT INTO classifiers(classifier_id, model, definition_version, prompt_sha256, created_at) "
+                "VALUES (?,?,?,?,?)", [
+                    (1, "claude-haiku-5-5", classify.DEF_VERSION, classify.PROMPT_SHA, "2026-11-01"),
+                    (2, "gemini-4-hydrogen-low", classify.DEF_VERSION, classify.PROMPT_SHA, "2026-12-14"),
+                    (3, "other-model", classify.DEF_VERSION, "different-prompt-sha", "2026-12-14"),
+                ])
+            ldb.executemany(
+                "INSERT INTO labels(change_number, root_uuid, classifier_id, input_hash, addressed, run_id) "
+                "VALUES (?,?,?,?,?,?)", [
+                    (10, "r1", 1, 101, 1, 1),
+                    (11, "r2", 2, 102, 0, 2),
+                    (12, "r3", 1, 103, 0, 1),
+                    (12, "r3", 2, 103, 1, 2),
+                    (13, "r4", 3, 104, 1, 3),
+                    (14, "r5", 1, 999, 1, 1),
+                ])
+            ldb.commit()
+            ldb.close()
+
+            ro_ddb = sqlite3.connect(f"file:{dpath}?mode=ro", uri=True)
+            try:
+                got = {(n, root): label for n, root, *_rest, label in R.iter_threads(ro_ddb, lpath)}
+                # Calling twice confirms `lab` was cleanly detached.
+                got2 = {(n, root): label for n, root, *_rest, label in R.iter_threads(ro_ddb, lpath)}
+            finally:
+                ro_ddb.close()
+            self.assertEqual(got, {(10, "r1"): 1, (11, "r2"): 0, (12, "r3"): 1, (13, "r4"): None, (14, "r5"): None})
+            self.assertEqual(got2, got)
+
+    def test_rate_model_empty_rows_exits_clearly(self):
+        with self.assertRaises(SystemExit) as cm:
+            R.rate_model([])
+        self.assertIn("cosh classify", str(cm.exception))
 
 if __name__ == "__main__":
     unittest.main()

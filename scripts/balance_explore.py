@@ -92,11 +92,16 @@ def load_review(db, week):
     lpath = classify.labels_path(store.DATA_DIR)
     if os.path.exists(lpath):
         ldb = sqlite3.connect(f"file:{lpath}?mode=ro", uri=True)
-        active = classify.active_classifier(ldb)
-        if active:
-            for n, r, h, a in ldb.execute("SELECT change_number, root_uuid, input_hash, addressed FROM labels "
-                                          "WHERE classifier_id = ?", (active[0],)):
-                lab[(n, r, h)] = a
+        try:
+            cids = [int(r[0]) for r in classify.active_classifiers(ldb)]
+            if cids:
+                ph = ",".join("?" * len(cids))
+                for n, r, h, a in ldb.execute(
+                        f"SELECT change_number, root_uuid, input_hash, addressed FROM labels "
+                        f"WHERE classifier_id IN ({ph}) ORDER BY classifier_id ASC", cids):
+                    lab[(n, r, h)] = a
+        finally:
+            ldb.close()
     rev = defaultdict(lambda: dict(comments=0, chars=0, reviewers=set(), first_at=None, files=defaultdict(int),
                                    threads=0, addressed=0, pending=0, thread_files=defaultdict(lambda: [0, 0])))
     q = """SELECT c.change_number, c.account_id, c.written_at, c.path, c.chars, c.root_uuid
