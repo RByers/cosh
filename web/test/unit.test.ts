@@ -1943,19 +1943,25 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.equal(L.buildPersonFromPayload(pView, {}), null);
   const built = L.buildPersonFromPayload(pView, { years: { 2026: { q: { 3: [2, 180, 10, 2, 4, 2] } } }, dirs: { '2026Q3': [['a/', 180]] } });
   assert.deepEqual(built ? [...built.quarters.get('2026Q3')!] : null, [2, 180, 10, 2, 4, 2]);
-  // Year-over-year lines-reviewed growth across percentiles (up to p99), mean and optional You.
-  const yoySer = {
-    reviewed_lines: [1000, 1500], reviewers: [10, 10],
-    reviewer_lines: { p10: [10, 20], p25: [50, 75], p50: [100, 180], p75: [200, 300], p90: [500, 750], p99: [2000, 2500], mean: [100, 150], n: [10, 10] },
+  // Year-over-year lines-reviewed cumulative distribution curve across percentiles (dense `yoy` or sparse fallback) and optional You.
+  const yoySp = {
+    p10: [10, 20], p25: [50, 75], p50: [100, 180], p75: [200, 300], p90: [500, 750], p99: [2000, 2500], mean: [100, 150], n: [10, 10],
   };
-  assert.deepEqual(L.linesYoyGrowth(yoySer, 1, -1), []);
-  const bars = L.linesYoyGrowth(yoySer, 1, 0, [400, 600]);
-  assert.deepEqual(bars.map((b) => [b.key, Math.round(b.growth * 100)]), [
-    ['p10', 100], ['p25', 50], ['p50', 80], ['p75', 50], ['p90', 50], ['p99', 25], ['mean', 50], ['you', 50],
+  assert.deepEqual(L.linesYoyCurve(yoySp, 1, -1), { points: [], you: null });
+  const sparse = L.linesYoyCurve(yoySp, 1, 0, [400, 525]);
+  assert.deepEqual(sparse.points.map((pt) => [pt.pct, Math.round(pt.growth * 100)]), [
+    [10, 100], [25, 50], [50, 80], [75, 50], [90, 50], [99, 25],
   ]);
-  // Omitting p99 or having a zero/missing previous `you` skips only that bar.
-  assert.deepEqual(L.linesYoyGrowth(baseAll, 1, 0, [0, 500]).map((b) => b.key),
-    ['p10', 'p25', 'p50', 'p75', 'p90', 'mean']);
+  // 525 lies halfway between p75 (300) and p90 (750) -> 82.5th percentile, growth (525-400)/400 = +31.25%.
+  assert.deepEqual(sparse.you, { pct: 82.5, prev: 400, cur: 525, growth: 0.3125 });
+  // Dense 99-percentile curve uses `s.yoy` (1..99), skipping any zero previous values.
+  const denseSp = {
+    ...yoySp,
+    yoy: { prev: Array.from({ length: 99 }, (_, k) => k), cur: Array.from({ length: 99 }, (_, k) => k * 2) },
+  };
+  const dense = L.linesYoyCurve(denseSp, 1, 0, [0, 500]);
+  assert.equal(dense.points.length, 98);
+  assert.deepEqual([dense.points[0].pct, dense.points.at(-1)!.pct, dense.points[48].growth, dense.you], [2, 99, 1, null]);
 
   // Individual OWNERS review load: directory resolution, multi-quarter sums, direct vs inherited owners,
   // histogram bins, sorting, and production-code slice.

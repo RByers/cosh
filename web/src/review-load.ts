@@ -17,7 +17,7 @@ import {
   dirRows,
   dirTree,
   formatLoadHash,
-  linesYoyGrowth,
+  linesYoyCurve,
   logShade,
   meanLines,
   overallPct,
@@ -40,7 +40,6 @@ import {
   type All,
   type Code,
   type DirRow,
-  type LinesYoyKey,
   type OwnerMetric,
   type OwnerSortKey,
   type PctKey,
@@ -390,38 +389,65 @@ function destroyLinesYoyChart() {
   if (window.__rl) window.__rl.linesYoyChart = null;
 }
 
+function ordinal(n: number): string {
+  const r = Math.round(n);
+  const m = r % 100;
+  const suf = m >= 11 && m <= 13 ? 'th' : r % 10 === 1 ? 'st' : r % 10 === 2 ? 'nd' : r % 10 === 3 ? 'rd' : 'th';
+  return `${r}${suf}`;
+}
+
 function renderLinesYoy(v: View, t: Theme, youRaw: (number | null)[] | null) {
   const prevIdx = v.i - v.yoyStep;
-  const bars = linesYoyGrowth(v.s, v.i, prevIdx, youRaw);
+  const curve = linesYoyCurve(v.s.reviewer_lines, v.i, prevIdx, youRaw);
   const wrap = $('#rl-lines-yoy-wrap');
   destroyLinesYoyChart();
-  if (!bars.length) {
+  if (!curve.points.length) {
     wrap.hidden = true;
     return;
   }
   wrap.hidden = false;
-  const colorOf = (k: LinesYoyKey) => (k === 'you' ? youColor(t) : k === 'mean' ? t.series[2] : t.series[0]);
-  const titleOf = (k: LinesYoyKey) =>
-    (k === 'p50' ? msg('legend-median') : k === 'mean' ? msg('tip-mean') : k === 'you' ? msg('legend-you') : msg(`tip-${k}`));
-  linesYoyChart = new Chart<'bar', number[], string>($<HTMLCanvasElement>('#rl-lines-yoy'), {
-    type: 'bar',
-    data: {
-      labels: bars.map((b) => msg(`yoy-bar-${b.key}`)),
-      datasets: [{
-        data: bars.map((b) => b.growth),
-        backgroundColor: bars.map((b) => withAlpha(colorOf(b.key), 0.85)),
-        borderColor: bars.map((b) => colorOf(b.key)),
-        borderWidth: 1,
-        borderRadius: 2,
-      }],
-    },
+  const datasets: ChartDataset<'line', { x: number; y: number }[]>[] = [{
+    label: msg('legend-lines-yoy'),
+    data: curve.points.map((pt) => ({ x: pt.pct, y: pt.growth })),
+    borderColor: t.series[0],
+    backgroundColor: withAlpha(t.series[0], 0.18),
+    borderWidth: 2,
+    fill: 'origin',
+    pointRadius: curve.points.length >= 20 ? 0 : 3,
+    pointHoverRadius: 4,
+    tension: 0.25,
+  }];
+  if (curve.you) {
+    datasets.push({
+      label: msg('legend-you'),
+      data: [{ x: curve.you.pct, y: curve.you.growth }],
+      borderColor: youColor(t),
+      backgroundColor: youColor(t),
+      showLine: false,
+      pointRadius: 5,
+      pointHoverRadius: 6,
+      fill: false,
+    });
+  }
+  const xTicks = [0, 10, 25, 50, 75, 90, 99];
+  linesYoyChart = new Chart<'line', { x: number; y: number }[]>($<HTMLCanvasElement>('#rl-lines-yoy'), {
+    type: 'line',
+    data: { datasets },
     options: {
       maintainAspectRatio: false,
       animation: false,
-      interaction: { mode: 'index', intersect: false },
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },
       font: { family: t.font },
       scales: {
-        x: { ...axis(t, msg('axis-lines-yoy-x')), grid: { display: false } },
+        x: {
+          ...axis(t, msg('axis-lines-yoy-x')),
+          type: 'linear',
+          min: 0,
+          max: 100,
+          grid: { display: false },
+          afterBuildTicks: (a: { ticks: { value: number }[] }) => { a.ticks = xTicks.map((val) => ({ value: val })); },
+          ticks: { color: t.text, font: { family: t.font }, callback: (val) => `${Number(val)}%` },
+        },
         y: {
           ...axis(t, msg('axis-lines-yoy')),
           grid: { color: (c: { tick?: { value: number } }) => (c.tick?.value === 0 ? withAlpha(t.text, 0.35) : t.grid) },
@@ -437,16 +463,28 @@ function renderLinesYoy(v: View, t: Theme, youRaw: (number | null)[] | null) {
         tooltip: {
           callbacks: {
             title: (items) => {
-              const b = items.length ? bars[items[0].dataIndex] : null;
-              return b ? titleOf(b.key) : '';
+              const first = items.find((it) => it.datasetIndex === 0);
+              if (first) {
+                const pt = curve.points[first.dataIndex];
+                if (pt) return msg('tip-pct', { ord: ordinal(pt.pct), median: pt.pct === 50 });
+              }
+              return curve.you ? msg('legend-you') : '';
             },
             label: (ctx) => {
-              const b = bars[ctx.dataIndex];
-              if (!b) return '';
+              if (ctx.datasetIndex === 1 && curve.you) {
+                return msg('tip-lines-yoy-you', {
+                  ord: ordinal(curve.you.pct),
+                  pct: fmtChange(curve.you.growth),
+                  prev: fmtInt(Math.round(curve.you.prev)),
+                  cur: fmtInt(Math.round(curve.you.cur)),
+                });
+              }
+              const pt = curve.points[ctx.dataIndex];
+              if (!pt) return '';
               return msg('tip-lines-yoy', {
-                pct: fmtChange(b.growth),
-                prev: fmtInt(Math.round(b.prev)),
-                cur: fmtInt(Math.round(b.cur)),
+                pct: fmtChange(pt.growth),
+                prev: fmtInt(Math.round(pt.prev)),
+                cur: fmtInt(Math.round(pt.cur)),
               });
             },
           },
@@ -455,10 +493,10 @@ function renderLinesYoy(v: View, t: Theme, youRaw: (number | null)[] | null) {
     },
   });
   window.__rl!.linesYoyChart = linesYoyChart;
-  const byKey = new Map(bars.map((b) => [b.key, b]));
-  const fmtBar = (k: LinesYoyKey) => {
-    const b = byKey.get(k);
-    return b ? fmtChange(b.growth) : '';
+  const byPct = new Map(curve.points.map((pt) => [pt.pct, pt]));
+  const fmtPct = (p: number) => {
+    const pt = byPct.get(p);
+    return pt ? fmtChange(pt.growth) : '';
   };
   const prevLabel = v.weeks
     ? msg('week-of', { day: fmtDay(weekMonday(v.weeks[prevIdx])) })
@@ -467,11 +505,11 @@ function renderLinesYoy(v: View, t: Theme, youRaw: (number | null)[] | null) {
     prev: prevLabel,
     last: v.last,
     prod: isProd(),
-    p50: fmtBar('p50'),
-    p90: fmtBar('p90'),
-    p99: fmtBar('p99'),
-    mean: fmtBar('mean'),
-    you: fmtBar('you'),
+    p50: fmtPct(50),
+    p90: fmtPct(90),
+    p99: fmtPct(99),
+    you: curve.you ? fmtChange(curve.you.growth) : '',
+    youPct: curve.you ? ordinal(curve.you.pct) : '',
   });
 }
 

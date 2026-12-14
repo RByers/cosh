@@ -140,29 +140,23 @@
         <div id="rl-lines-yoy-wrap">
           <h3>Year-over-year growth in lines reviewed per reviewer</h3>
           <div class="chart chart-short">
-            <canvas id="rl-lines-yoy" role="img" aria-label="Year-over-year percentage change in lines reviewed per reviewer across percentiles from the 10th to the 99th, plus the mean."></canvas>
+            <canvas id="rl-lines-yoy" role="img" aria-label="Cumulative distribution of year-over-year percentage change in lines reviewed per reviewer, from the lightest reviewers through the 99th percentile."></canvas>
           </div>
           <p id="rl-lines-yoy-note" class="note"></p>
         </div>
         <template data-msg="lines-yoy-note">
           Year-over-year change in lines reviewed per reviewer from <slot name="prev"></slot> to
-          <slot name="last"></slot><span data-if="prod"> (production code only)</span>:
-          median <slot name="p50"></slot>, 90th percentile <slot name="p90"></slot><span data-if="p99">,
-          99th percentile <slot name="p99"></slot></span>, mean <slot name="mean"></slot>.<span data-if="you">
-          Your lines reviewed changed <slot name="you"></slot>.</span>
+          <slot name="last"></slot><span data-if="prod"> (production code only)</span> across the cumulative
+          distribution of reviewers (from lightest to busiest): median <slot name="p50"></slot>, 90th percentile
+          <slot name="p90"></slot><span data-if="p99">, 99th percentile <slot name="p99"></slot></span>.<span data-if="you">
+          Your lines reviewed changed <slot name="you"></slot> (around the <slot name="youPct"></slot> percentile).</span>
         </template>
+        <template data-msg="legend-lines-yoy">Year-over-year change</template>
         <template data-msg="axis-lines-yoy">year-over-year change</template>
-        <template data-msg="axis-lines-yoy-x">reviewer percentile</template>
-        <template data-msg="yoy-bar-p10">10th</template>
-        <template data-msg="yoy-bar-p25">25th</template>
-        <template data-msg="yoy-bar-p50">Median</template>
-        <template data-msg="yoy-bar-p75">75th</template>
-        <template data-msg="yoy-bar-p90">90th</template>
-        <template data-msg="yoy-bar-p99">99th</template>
-        <template data-msg="yoy-bar-mean">Mean</template>
-        <template data-msg="yoy-bar-you">You</template>
-        <template data-msg="tip-mean">Mean</template>
+        <template data-msg="axis-lines-yoy-x">cumulative share of reviewers (percentile)</template>
+        <template data-msg="tip-pct"><slot name="ord"></slot> percentile<span data-if="median"> (median)</span></template>
         <template data-msg="tip-lines-yoy"><slot name="pct"></slot> (<slot name="prev"></slot> → <slot name="cur"></slot> lines)</template>
+        <template data-msg="tip-lines-yoy-you">You (~<slot name="ord"></slot> percentile): <slot name="pct"></slot> (<slot name="prev"></slot> → <slot name="cur"></slot> lines)</template>
       </section>
 
       <section id="latency" class="card" aria-labelledby="latency-title">

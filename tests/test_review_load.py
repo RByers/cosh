@@ -137,6 +137,11 @@ class ComputeTest(unittest.TestCase):
                                              p90=[None, 18.4], p99=[None, 19.84], mean=[None, 12.0], n=[0, 2]))
         # Spread's 99th percentile on 101 values 0..100 is exactly 99.
         self.assertEqual(L.spread([list(range(101))])["p99"], [99.0])
+        # yoy_quantiles returns 99 percentiles for the latest period and `step` periods earlier.
+        self.assertIsNone(L.yoy_quantiles([[10], [20]], 4))
+        yq = L.yoy_quantiles([list(range(101)), [1], [1], [1], [x * 2 for x in range(101)]], 4)
+        self.assertEqual((len(yq["prev"]), len(yq["cur"]), yq["prev"][49], yq["cur"][49], yq["prev"][98], yq["cur"][98]),
+                         (99, 99, 50.0, 100.0, 99.0, 198.0))
         self.assertEqual(data["table_quarters"], ["2026Q2", "2026Q3"])
         self.assertIsNone(data["owners"])
         # Each row's weighted percentiles; the CL's turns weigh by its lines (60 of 80 in a/b/c/, 20 in a/b/).

@@ -4226,16 +4226,18 @@ test('review load: four charts over the quarters and a directory table that open
   assert.deepEqual(charts.lines.sets, [...fanSets, '99th percentile']);
   assert.equal(await page.evaluate(() => window.__rl!.charts.lines.scales.y.type), 'logarithmic');
   assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets[5].data), [8000, 9000, 10000, 10000, 12000]);
-  // Year-over-year growth bar chart below #rl-lines compares Q3 2026 against Q3 2025 up to p99 plus Mean.
+  // Year-over-year growth cumulative distribution line chart below #rl-lines (no Mean).
   const yoy = await page.evaluate(() => {
     const c = window.__rl!.linesYoyChart!;
+    const pts = c.data.datasets[0].data as { x: number; y: number }[];
     return { hidden: (document.querySelector('#rl-lines-yoy-wrap') as HTMLElement).hidden,
-      labels: c.data.labels, data: (c.data.datasets[0].data as number[]).map((v) => Math.round(v * 100)) };
+      type: (c.config as { type: string }).type, xType: c.scales.x.type,
+      points: pts.map((pt) => [pt.x, Math.round(pt.y * 100)]) };
   });
-  assert.deepEqual(yoy, { hidden: false, labels: ['10th', '25th', 'Median', '75th', '90th', '99th', 'Mean'],
-    data: [100, 100, 80, 50, 50, 50, 71] });
+  assert.deepEqual(yoy, { hidden: false, type: 'line', xType: 'linear',
+    points: [[10, 100], [25, 100], [50, 80], [75, 50], [90, 50], [99, 50]] });
   assert.match(await page.$eval('#rl-lines-yoy-note', (e) => e.textContent!.replace(/\s+/g, ' ')),
-    /from Q3 2025 to Q3 2026: median \+80%, 90th percentile \+50%, 99th percentile \+50%, mean \+71%\./);
+    /from Q3 2025 to Q3 2026 across the cumulative distribution of reviewers \(from lightest to busiest\): median \+80%, 90th percentile \+50%, 99th percentile \+50%\./);
   assert.deepEqual(charts.turns.labels, charts.reply.labels);
   // The Feedback Index's spread: two shaded bands and the median.
   assert.deepEqual(charts.turns.sets, ['90th percentile', '10th percentile', '75th percentile', '25th percentile', 'Median']);
@@ -4400,7 +4402,7 @@ test('review load: production code filter updates charts, tables, reviewer overl
   await page.click('#rl-period input[value="quarter"]');
   assert.equal(new URL(page.url()).hash, '#code=prod');
   assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets[4].data), [110, 135, 160, 160, 190]);
-  assert.match(await norm('#rl-lines-yoy-note'), /from Q3 2025 to Q3 2026 \(production code only\): median \+73%, 90th percentile \+45%, 99th percentile \+52%, mean \+87%\./);
+  assert.match(await norm('#rl-lines-yoy-note'), /from Q3 2025 to Q3 2026 \(production code only\) across the cumulative distribution of reviewers \(from lightest to busiest\): median \+73%, 90th percentile \+45%, 99th percentile \+52%\./);
   await page.type('#rl-email', 'rev@google.com');
   await page.click('#rl-find button');
   await page.waitForFunction(() => !/Looking/.test(document.querySelector('#rl-find-note')!.textContent ?? ''));

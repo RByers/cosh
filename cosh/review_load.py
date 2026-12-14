@@ -215,6 +215,18 @@ def weighted_pcts(hw, fs=PCTS):
     return out
 
 
+def yoy_quantiles(lists, step):
+    """For the latest period and `step` periods earlier, the 1st..99th percentiles (99 values each)
+    as `dict(prev=[...], cur=[...])`, or None without both periods."""
+    if len(lists) <= step:
+        return None
+    prev, cur = lists[-1 - step], lists[-1]
+    if not prev or not cur:
+        return None
+    q = lambda xs: [round(v, 2) for v in (statistics.quantiles(xs, n=100, method="inclusive") if len(xs) > 1 else xs * 99)]
+    return dict(prev=q(prev), cur=q(cur))
+
+
 def spread(lists, shown=None):
     """Percentiles (10th, 25th, 50th, 75th, 90th, 99th), mean and count of each quarter's values
     (all None where `shown` is false)."""
@@ -646,6 +658,11 @@ class _ViewAcc:
             t = self.row_t.get(k, [[] for _ in range(self.ntq)])
             return [weighted_pcts(x) for x in t], [round(sum(w for _, w in x), 2) for x in t], weighted_pcts(sum(t, []))
         w_att = [t >= self.att_start for t in self.ws_ts]
+        w_lines = [list(d.values()) for d in self.w_people]
+        w_rev_spread = spread(w_lines)
+        w_yoy = yoy_quantiles(w_lines, 52)
+        if w_yoy is not None:
+            w_rev_spread["yoy"] = w_yoy
         weekly = dict(
             **({"weeks": self.ws} if include_weeks else {}),
             commits=self.wn_commits, human=self.wn_human,
@@ -653,18 +670,22 @@ class _ViewAcc:
             reviewers=[len(d) for d in self.w_people],
             reviewers_per_commit=dict(lines=self.w_commit_lines, reviews=self.w_reviews,
                                       multi=self.w_multi, every=self.w_every),
-            reviewer_lines=spread([list(d.values()) for d in self.w_people]),
+            reviewer_lines=w_rev_spread,
             reply=spread(self.w_reply_h, w_att),
             turns=spread(self.w_turn_h, w_att),
         )
+        q_lines = [[byq[q][1] for byq in self.per.values() if q in byq and byq[q][0]] for q in self.qs]
+        q_rev_spread = spread(q_lines)
+        q_yoy = yoy_quantiles(q_lines, 4)
+        if q_yoy is not None:
+            q_rev_spread["yoy"] = q_yoy
         view = dict(
             commits=self.n_commits, human=self.n_human,
             reviewed=self.rev_commits, reviewed_lines=self.rev_lines,
             reviewers=[len(s) for s in self.people_q],
             reviewers_per_commit=dict(lines=self.commit_lines, reviews=self.reviews,
                                       multi=self.multi, every=self.every),
-            reviewer_lines=spread([[byq[q][1] for byq in self.per.values() if q in byq and byq[q][0]]
-                                   for q in self.qs]),
+            reviewer_lines=q_rev_spread,
             reply=spread(self.reply_h, [q >= ATTENTION_FROM for q in self.qs]),
             turns=spread(self.turn_h, [q >= ATTENTION_FROM for q in self.qs]),
             weekly=weekly,
