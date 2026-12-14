@@ -42,6 +42,7 @@ before(async () => {
   // Always a random unforwarded port (argus-config/ports.md), even when the user runs the tests.
   server = await preview({
     root: webDir,
+    configLoader: 'runner',
     logLevel: 'silent',
     preview: { host: 'localhost', port: randomPort(), strictPort: false },
   });
@@ -125,6 +126,7 @@ test('the stylesheet is linked from the HTML, so the first paint is styled even 
   // With the scripts blocked, the dev server's page must still be styled.
   const dev = await createServer({
     root: webDir,
+    configLoader: 'runner',
     logLevel: 'silent',
     server: { host: 'localhost', port: randomPort(), strictPort: false },
   });

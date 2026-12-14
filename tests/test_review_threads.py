@@ -343,7 +343,8 @@ class R2Test(unittest.TestCase):
     def test_last_push_reads_origin_mains_reflog(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertIsNone(r2.last_push(d))
-            env = dict(os.environ, GIT_COMMITTER_DATE="1700000000 +0000", GIT_AUTHOR_DATE="1700000000 +0000")
+            env = dict(os.environ, GIT_COMMITTER_DATE="1700000000 +0000", GIT_AUTHOR_DATE="1700000000 +0000",
+                       GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
             run = lambda *a: subprocess.run(["git", "-C", d, *a], check=True, capture_output=True, env=env)  # noqa: E731
             run("init", "-q")
             run("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "x")

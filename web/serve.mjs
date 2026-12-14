@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 const webDir = fileURLToPath(new URL('.', import.meta.url));
 const publicDir = fileURLToPath(new URL('public', import.meta.url));
 const vite = fileURLToPath(new URL('node_modules/vite/bin/vite.js', import.meta.url));
-const run = (args) => spawn(process.execPath, [vite, ...args], { cwd: webDir, stdio: 'inherit' });
+const run = (args) => spawn(process.execPath, [vite, ...args, '--configLoader', 'runner'], { cwd: webDir, stdio: 'inherit' });
 
 /** Files in web/ whose change means the build's setup changed. */
 const CONFIG_FILES = new Set(['vite.config.ts', 'package.json', 'tsconfig.json']);

@@ -343,7 +343,8 @@ def sync(local, prefix, dry_run=False, jobs=16, max_objects=50_000, max_total_gb
     if not (ups or dels):
         save()
         return left
-    cred = cred or load_credentials()
+    if cred is None:
+        cred = load_credentials()
     skipped = []
 
     def put(item):

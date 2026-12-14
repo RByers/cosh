@@ -5,12 +5,12 @@
   "type": "module",
   "description": "cosh static web UI (GitHub Pages)",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -p . && vite build",
-    "preview": "vite preview",
+    "dev": "vite --configLoader runner",
+    "build": "tsc -p . && vite build --configLoader runner",
+    "preview": "vite preview --configLoader runner",
     "serve": "node serve.mjs",
-    "test:unit": "vitest run test/unit.test.ts",
-    "test:browser": "vitest run test/browser.test.ts",
+    "test:unit": "vitest run --configLoader runner test/unit.test.ts",
+    "test:browser": "vitest run --configLoader runner test/browser.test.ts",
     "test": "npm run build && npm run test:unit && npm run test:browser"
   },
   "dependencies": {

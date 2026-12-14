@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { getPriority, setPriority } from 'node:os';
+import { getPriority, homedir, setPriority, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -30,6 +30,26 @@ if (process.env.VITEST && !process.env.VITEST_WORKER_ID) {
     } catch {
       // Not permitted, or the thread exited: it keeps the caller's priority.
     }
+  }
+  // Vitest writes an API token under $XDG_DATA_HOME/vitest (default ~/.local/share/vitest)
+  // or node_modules/.vitest right after loading this config. In an OS sandbox where home is
+  // hidden and symlinked node_modules is read-only, point XDG_DATA_HOME at tmpdir().
+  if (!process.env.XDG_DATA_HOME) {
+    try {
+      mkdirSync(join(homedir(), '.local', 'share', 'vitest'), { recursive: true });
+    } catch {
+      process.env.XDG_DATA_HOME = join(tmpdir(), `cosh-vitest-${process.getuid?.() ?? 'u'}`);
+    }
+  }
+}
+
+const webDir = fileURLToPath(new URL('.', import.meta.url));
+function writableCacheDir(): string | undefined {
+  try {
+    accessSync(join(webDir, 'node_modules'), constants.W_OK);
+    return undefined;
+  } catch {
+    return join(tmpdir(), `cosh-vite-cache-${process.getuid?.() ?? 'u'}`);
   }
 }
 
@@ -170,6 +190,7 @@ const r2Local = (): Plugin => {
 };
 
 export default defineConfig({
+  cacheDir: writableCacheDir(),
   plugins: [csp(), notFound(), r2Local()],
   // Separate pages, not a single-page app: an unknown URL is a 404, not index.html.
   appType: 'mpa',
