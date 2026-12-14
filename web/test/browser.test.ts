@@ -39,6 +39,9 @@ let valueUrl: string;
 
 before(async () => {
   assert.ok(existsSync(join(webDir, 'dist/value.html')), 'run `npm run build` first');
+  // Match GitHub Actions, where gitignored data/private/ is absent, so any page
+  // fetching unmocked R2 files on load fails locally instead of only in CI.
+  process.env.COSH_DATA_DIR ??= join(webDir, '.no-private-data');
   // Always a random unforwarded port (argus-config/ports.md), even when the user runs the tests.
   server = await preview({
     root: webDir,
@@ -3182,6 +3185,16 @@ test('every analysis page says, under its title, what dates its data covers', as
 });
 
 test('every page carries the Content Security Policy, breaks none of it, and it blocks injected markup', async () => {
+  // review-load.html fetches R2 quarter files on load; serve empty fixtures so the
+  // test doesn't depend on gitignored data/private/ (absent on GitHub Actions).
+  const mockQuarter = (r: HTTPRequest): boolean => {
+    const p = new URL(r.url()).pathname;
+    if (!p.startsWith('/r2/review-load/quarters/v1/')) return false;
+    const quarter = p.slice('/r2/review-load/quarters/v1/'.length).replace(/\.json$/, '');
+    void r.respond({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ v: 1, quarter, people: [], dirs: [], rows: [] }) });
+    return true;
+  };
   for (const path of ['', 'value.html', 'sentiment.html', 'balance.html', 'feedback-index.html', 'review-load.html',
     'review-timezones.html', 'dataflow.html', '404.html']) {
     // The landing page and the 404 page have no script to mark them ready.
@@ -3190,6 +3203,10 @@ test('every page carries the Content Security Policy, breaks none of it, and it 
     const errors: string[] = [];
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(String(e)));
+    if (path === 'review-load.html') {
+      await page.setRequestInterception(true);
+      page.on('request', (r) => { if (!mockQuarter(r)) void r.continue(); });
+    }
     await page.evaluateOnNewDocument(() => {
       (window as unknown as { violations: string[] }).violations = [];
       document.addEventListener('securitypolicyviolation', (e) =>
@@ -3226,7 +3243,7 @@ test('every page carries the Content Security Policy, breaks none of it, and it 
             '<script>window.pwned = 1</script><img src="x" onerror="window.pwned = 2"></body>');
           void r.respond({ status: 200, contentType: 'text/html', body: html });
         });
-      } else void r.continue();
+      } else if (!mockQuarter(r)) void r.continue();
     });
     await hit.goto(baseUrl + path, { waitUntil: 'load' });
     if (scripted) await hit.waitForSelector('body[data-ready]');

@@ -148,8 +148,8 @@ const R2_PATH = /^((?:\d{4}H[12]\/)?[a-z0-9._~-]+@[a-z0-9._@~-]+|\d{4}Q[1-4])\.j
  * local file that is missing or stale shows up instead of being masked by the published copy.
  * Both the dev server and preview use it. */
 const r2Local = (): Plugin => {
-  const data = dataDir();
-  const serve = (middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void }) =>
+  const serve = (middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void }) => {
+    const data = dataDir();
     middlewares.use((req, res, next) => {
       let path = (req.url ?? '/').split(/[?#]/)[0];
       if (!path.startsWith('/r2/')) return next();
@@ -177,6 +177,7 @@ const r2Local = (): Plugin => {
       res.setHeader('Cache-Control', 'no-cache');
       res.end(readFileSync(file));
     });
+  };
   return {
     name: 'cosh-r2-local',
     // Before Vite's own middlewares; returning nothing, as a returned function would run after them.
