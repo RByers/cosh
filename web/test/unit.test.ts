@@ -1980,7 +1980,10 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.ok(Math.abs(allView.owners[3].factor! - 50 / (68 / 5)) < 1e-9);
   assert.equal(allView.owners[4].factor, 0);
   // Bins for [15, 2, 1, 50, 0]: 0->1, 1-2->2, 11-25->1, 26-50->1.
-  assert.deepEqual(allView.counts, [1, 2, 0, 0, 1, 1, 0, 0, 0]);
+  assert.deepEqual(allView.counts, [1, 2, 0, 0, 1, 1, 0, 0, 0, 0, 0]);
+  // Upper-tail histogram boundaries: 101–250, 251–500, 501–1,000, 1,001+.
+  assert.deepEqual(L.histogramCounts([250, 251, 500, 501, 1000, 1001, 5000]).counts,
+    [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2]);
   // Production slice (`prod=true`): q1 uses q1.prod (alice 6, bob 0, dave 20), q2 falls back to q2 (alice 5, carol 1, dave 20).
   const prodOwnView = L.buildOwnerLoad(roster, [q1, q2], 'a/', 'cls', true)!;
   assert.deepEqual(prodOwnView.owners.map((o) => [o.email, o.cls, o.allCls]), [
@@ -1997,7 +2000,7 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   ]);
   assert.ok(Math.abs(aView.owners[0].factor! - 2.5) < 1e-9);
   assert.ok(Math.abs(aView.owners[0].allFactor! - 15 / 13.6) < 1e-9);
-  assert.deepEqual(aView.counts, [0, 2, 0, 0, 1, 0, 0, 0, 0]);
+  assert.deepEqual(aView.counts, [0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
   // Filtered to z/ (no OWNERS of its own -> inherited from (root)/: dave and erin; dave has 0 in z/
   // but 100 comments across Chromium, erin has 0 everywhere).
   const zView = L.buildOwnerLoad(roster, [q1, q2], 'z/', 'comments')!;

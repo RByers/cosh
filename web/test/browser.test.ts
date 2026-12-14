@@ -4432,10 +4432,10 @@ test('review load: owners distribution histogram, quarter range, directory click
   // Overall (5 owners over Q4 2025..Q3 2026): erin 37, alice 20, carol 2, bob 1, dave 0 (mean 12).
   // Bins: 0->1 (0.2), 1-2->2 (0.4), 11-25->1 (0.2), 26-50->1 (0.2).
   const h0 = await hist();
-  assert.deepEqual(h0.labels, ['0', '1–2', '3–5', '6–10', '11–25', '26–50', '51–100', '101–250', '251+']);
+  assert.deepEqual(h0.labels, ['0', '1–2', '3–5', '6–10', '11–25', '26–50', '51–100', '101–250', '251–500', '501–1,000', '1,001+']);
   assert.equal(h0.sets.length, 1);
   assert.equal(h0.sets[0].label, 'All Chromium owners (5)');
-  assert.deepEqual(h0.sets[0].data, [0.2, 0.4, 0, 0, 0.2, 0.2, 0, 0, 0]);
+  assert.deepEqual(h0.sets[0].data, [0.2, 0.4, 0, 0, 0.2, 0.2, 0, 0, 0, 0, 0]);
   assert.deepEqual(await peopleRows(), [
     ['erin@chromium.org', '37', '75', '3.1×', '(root)'],
     ['alice@chromium.org', '20', '45', '1.7×', 'a/'],
@@ -4452,7 +4452,7 @@ test('review load: owners distribution histogram, quarter range, directory click
   assert.equal(await page.$eval('#rl-own-dir', (i) => (i as HTMLInputElement).value), 'a/');
   const hA = await hist();
   assert.deepEqual(hA.sets.map((s) => s.label), ['a/ owners, in a/ (4)']);
-  assert.deepEqual(hA.sets[0].data, [0.25, 0.5, 0, 0, 0.25, 0, 0, 0, 0]);
+  assert.deepEqual(hA.sets[0].data, [0.25, 0.5, 0, 0, 0.25, 0, 0, 0, 0, 0, 0]);
   assert.equal(await page.$$eval('#rl-own-people-head tr', (trs) => trs.length), 1);
   assert.deepEqual(await peopleRows(), [
     ['alice@chromium.org', '20', '45', '3.5×', '1.7×'],

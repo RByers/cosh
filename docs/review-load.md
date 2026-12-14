@@ -326,10 +326,10 @@ is spread across owners and identify who has spare capacity to step up:
   up to `set noparent` (`owners.inherited`, stopping before root `OWNERS`
   when a closer ancestor has owners) and notes where those owners are
   inherited from.
-- **Histogram**: share of owners across nine fixed bins (`0`, `1–2`, `3–5`,
-  `6–10`, `11–25`, `26–50`, `51–100`, `101–250`, `251+`), for either CLs
-  reviewed or comments added, drawn as a single series for all Chromium owners
-  or for the selected directory's owners in that directory.
+- **Histogram**: share of owners across eleven fixed bins (`0`, `1–2`, `3–5`,
+  `6–10`, `11–25`, `26–50`, `51–100`, `101–250`, `251–500`, `501–1,000`,
+  `1,001+`), for either CLs reviewed or comments added, drawn as a single series
+  for all Chromium owners or for the selected directory's owners in that directory.
 - **Per-owner table and factor vs mean**: a single-section table showing each
   owner's CLs reviewed, comments added, and factor compared to the mean per
   listed owner (`CLs vs mean` or `Comments vs mean`, e.g. `5×`, `0.5×`) for

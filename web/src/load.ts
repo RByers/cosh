@@ -476,7 +476,9 @@ export const HIST_BINS: readonly HistBin[] = [
   { label: '26–50', lo: 26, hi: 50 },
   { label: '51–100', lo: 51, hi: 100 },
   { label: '101–250', lo: 101, hi: 250 },
-  { label: '251+', lo: 251, hi: Infinity },
+  { label: '251–500', lo: 251, hi: 500 },
+  { label: '501–1,000', lo: 501, hi: 1000 },
+  { label: '1,001+', lo: 1001, hi: Infinity },
 ];
 
 export interface OwnerLoadView {
