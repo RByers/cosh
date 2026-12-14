@@ -30,10 +30,10 @@ mid-2017), with two switches at the top:
    `config/bots.txt`).
 2. **Lines reviewed per reviewer**: the spread of each reviewer's lines
    reviewed in the quarter or week, over the people who reviewed anything in it,
-   drawn as the Feedback Index draws one (median line, middle half and
-   10th–90th percentile shaded; all three charts of spreads are drawn this
-   way since 2026-11-15). The tooltip gives the median's change on the
-   period before and on a year before; the note also gives the mean.
+   on a log scale: median line, middle half and 10th–90th percentile shaded,
+   and the 99th percentile as a dashed line. The tooltip gives the median's and
+   99th percentile's change on the period before and on a year before; the note
+   also gives the mean.
 3. **Reviewer's turn to first answer** (the same spread, from 2021Q1,
    weekends left out): a reviewer entering the attention set to their own
    first vote or comment. The chart starts in 2021Q1. (Upload
@@ -379,7 +379,7 @@ committed next to `all.json`). On localhost the page reads the local copies:
 
 | File | Holds |
 |---|---|
-| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything, the day of the OWNERS files, and the roster (`people`, `dirs`, `inherited`); and `prod`: the same series, `weekly` (sharing top-level `weeks`), `dirs`, `others` and `owners` restricted to production code |
+| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th, 99th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything, the day of the OWNERS files, and the roster (`people`, `dirs`, `inherited`); and `prod`: the same series, `weekly` (sharing top-level `weeks`), `dirs`, `others` and `owners` restricted to production code |
 | `<name>.json` | one reviewer, in one file (version 2), fetched in one request: `years`, by year, `{"q": {quarter number: [commits reviewed, lines reviewed, attention weekday hours, CLs counted in them, asked-to-answer hours (summed; the reviewer's working hours since 2026-11-16), answers]}}`; `dirs`, by quarter (the table's four), their 3-level directories `[directory, lines]` (until 2026-11-15 also attention hours and CLs); `turns`, by quarter, `[median working hours, turns]`; `rows`, by table row (`d:<dir>`, `o:<dir>` for its "Other", `o:` for what no listed directory covers), their turns over the four quarters `[50th, 75th, 90th percentile, turns]`; and `prod`, the same four fields restricted to production code (omitted when identical to all code, `{}` when the reviewer reviewed only test files) |
 | `<quarter>.json` | one whole quarter (`review-load/quarters/v1/<quarter>.json`, version 1): `people` (active exact-identity addresses), `dirs` (`""` for all of Chromium, then sorted 1-, 2- and 3-level directories), `rows` (parallel flat integer triples `[person_index, cls_reviewed, comments_added, ...]`), and `prod` (`{dirs, rows}` restricted to production code, omitted when identical to all code), independent of today's OWNERS snapshot so finished quarters never change |
 

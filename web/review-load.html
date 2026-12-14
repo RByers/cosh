@@ -114,7 +114,7 @@
         <h3>Lines reviewed per reviewer</h3>
         <ul id="rl-lines-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
         <div class="chart rf-half-chart">
-          <canvas id="rl-lines" role="img" aria-label="Median lines reviewed per reviewer, with the middle half and the 10th to 90th percentile shaded."></canvas>
+          <canvas id="rl-lines" role="img" aria-label="Median lines reviewed per reviewer on a log scale, with the middle half and the 10th to 90th percentile shaded, and the 99th percentile."></canvas>
         </div>
         <p id="rl-lines-note" class="note"></p>
         <template data-msg="lines-note">
@@ -124,9 +124,10 @@
           <slot name="last"></slot>, across <slot name="reviewers"></slot> reviewers, the median reviewer
           reviewed <slot name="median"></slot> lines (<slot name="qoq"></slot> on the <slot name="unit"></slot> before<span data-if="hasYoy"> and
           <slot name="yoy"></slot> on a year before</span>), the middle half <slot name="p25"></slot> to
-          <slot name="p75"></slot> and four in five <slot name="p10"></slot> to <slot name="p90"></slot>. The
+          <slot name="p75"></slot> and four in five <slot name="p10"></slot> to <slot name="p90"></slot><span data-if="p99">;
+          the 99th percentile was <slot name="p99"></slot></span>. The
           mean was <slot name="mean"></slot><span data-if="hasYoy"> (<slot name="meanYoy"></slot> on a year before)</span>, pulled up by the
-          few who review the most. Hover over a <slot name="unit"></slot> for the median's change. Nothing records who read which
+          few who review the most. Hover over a <slot name="unit"></slot> for the median's and 99th percentile's change. Nothing records who read which
           files of a change with several reviewers, so this is an estimate: a file goes to the first of its
           owners among them to approve, to anyone who commented in its directory, and to reviewers who own none
           of the change's files (see “How this is measured”). Counted so, each changed line was read by
@@ -134,7 +135,7 @@
           <slot name="every"></slot> had every reviewer read every file.<span data-if="you"> Your line is the
           lines you reviewed.</span>
         </template>
-        <template data-msg="axis-lines">lines reviewed per reviewer</template>
+        <template data-msg="axis-lines">lines reviewed per reviewer (log scale)</template>
       </section>
 
       <section id="latency" class="card" aria-labelledby="latency-title">
@@ -193,6 +194,7 @@
         <template data-msg="tip-p25">25th percentile</template>
         <template data-msg="tip-p75">75th percentile</template>
         <template data-msg="tip-p90">90th percentile</template>
+        <template data-msg="tip-p99">99th percentile</template>
       </section>
 
       <section id="dirs" class="card" aria-labelledby="dirs-title">

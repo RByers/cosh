@@ -22,6 +22,7 @@ export interface Spread {
   p50: (number | null)[];
   p75: (number | null)[];
   p90: (number | null)[];
+  p99?: (number | null)[];
   mean: (number | null)[];
   n: number[];
 }

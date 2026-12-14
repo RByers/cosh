@@ -216,13 +216,13 @@ def weighted_pcts(hw, fs=PCTS):
 
 
 def spread(lists, shown=None):
-    """Percentiles (10th, 25th, 50th, 75th, 90th), mean and count of each quarter's values (all
-    None where `shown` is false)."""
+    """Percentiles (10th, 25th, 50th, 75th, 90th, 99th), mean and count of each quarter's values
+    (all None where `shown` is false)."""
     shown = shown or [True] * len(lists)
-    out = {k: [] for k in ("p10", "p25", "p50", "p75", "p90", "mean", "n")}
+    out = {k: [] for k in ("p10", "p25", "p50", "p75", "p90", "p99", "mean", "n")}
     for xs, ok in zip(lists, shown):
-        qs = (statistics.quantiles(xs, n=20, method="inclusive") if len(xs) > 1 else xs * 19) if ok and xs else None
-        for k, i in (("p10", 1), ("p25", 4), ("p50", 9), ("p75", 14), ("p90", 17)):
+        qs = (statistics.quantiles(xs, n=100, method="inclusive") if len(xs) > 1 else xs * 99) if ok and xs else None
+        for k, i in (("p10", 9), ("p25", 24), ("p50", 49), ("p75", 74), ("p90", 89), ("p99", 98)):
             out[k].append(round(qs[i], 2) if qs else None)
         out["mean"].append(round(statistics.fmean(xs), 2) if ok and xs else None)
         out["n"].append(len(xs) if ok else 0)

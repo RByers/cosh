@@ -323,9 +323,26 @@ function renderLines() {
   const t = theme();
   const mean = meanLines(ser);
   const s = ser.reviewer_lines;
-  const { datasets, keys } = fanWithYou(s, t, p ? personSeries(p, all.quarters, (val) => val[1]) : null, 'legend-you');
+  const pos = (xs: (number | null)[]) => xs.map((x) => (ok(x) && x > 0 ? x : null));
+  const logSp: Spread = {
+    ...s,
+    p10: pos(s.p10),
+    p25: pos(s.p25),
+    p50: pos(s.p50),
+    p75: pos(s.p75),
+    p90: pos(s.p90),
+    p99: s.p99 ? pos(s.p99) : undefined,
+  };
+  const { datasets, keys } = fanWithYou(logSp, t, p ? pos(personSeries(p, all.quarters, (val) => val[1])) : null, 'legend-you');
+  if (logSp.p99) {
+    // Drawn dashed above the 10th–90th band; inserted right after Median (index 4), before You.
+    datasets.splice(5, 0, line(msg('tip-p99'), logSp.p99, t.series[0], {
+      borderWidth: 1.75, borderDash: [5, 4], tension: 0.3, fill: false, order: 2,
+    }));
+    keys.push({ label: msg('tip-p99'), color: t.series[0], dash: true });
+  }
   legend($('#rl-lines-legend'), keys);
-  // The median's and the reviewer's growth: each period against the one before and against a year before.
+  // The median's, 99th percentile's and reviewer's growth: each period against the one before and a year before.
   const growth = (d: number, k: number) => {
     if (d < 4) return '';
     const ds = datasets[d].data;
@@ -334,7 +351,17 @@ function renderLines() {
     const yoy = k >= v.yoyStep ? fmtChange(change(ds[k], ds[k - v.yoyStep])) : '–';
     return msg('growth-tip', { prev, unit: v.unit, hasYoy, yoy });
   };
-  draw('lines', v, datasets, t, { y: { ...axis(t, msg('axis-lines')), beginAtZero: true } }, (val) => fmtInt(Math.round(val)), growth);
+  const logY = {
+    ...axis(t, msg('axis-lines')),
+    type: 'logarithmic',
+    afterBuildTicks: (a: { ticks: { value: number }[] }) => {
+      // Powers of ten keep multi-decade axes uncrowded; fall back on narrow test ranges.
+      const pow10 = a.ticks.filter((tk) => tk.value > 0 && Math.abs(Math.log10(tk.value) - Math.round(Math.log10(tk.value))) < 1e-9);
+      if (pow10.length >= 2) a.ticks = pow10;
+    },
+    ticks: { color: t.text, font: { family: t.font }, callback: (val: string | number) => fmtInt(Number(val)) },
+  };
+  draw('lines', v, datasets, t, { y: logY }, (val) => fmtInt(Math.round(val)), growth);
   const lines = (val: number | null | undefined) => fmtInt(Math.round(val ?? 0));
   const split = reviewersPerCommit(ser);
   const hasYoy = i >= v.yoyStep;
@@ -342,6 +369,7 @@ function renderLines() {
     factor: fmtNum(split.perLine[i] ?? 0, { maximumFractionDigits: 2 }),
     every: fmtNum(split.perLineAll[i] ?? 0, { maximumFractionDigits: 2 }),
     p25: lines(s.p25[i]), p75: lines(s.p75[i]), p10: lines(s.p10[i]), p90: lines(s.p90[i]),
+    p99: ok(s.p99?.[i]) ? lines(s.p99![i]) : '',
     qoq: fmtChange(i >= 1 ? change(s.p50[i], s.p50[i - 1]) : null),
     hasYoy,
     yoy: fmtChange(hasYoy ? change(s.p50[i], s.p50[i - v.yoyStep]) : null),

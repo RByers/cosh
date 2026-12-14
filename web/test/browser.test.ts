@@ -4079,7 +4079,8 @@ const loadAll = {
   reviewers_per_commit: { lines: [4000, 4400, 5000, 5000, 7000], reviews: [105, 112, 120, 128, 150], multi: [35, 37, 40, 42, 50],
     every: [8000, 9000, 10000, 10000, 14000] },
   reviewer_lines: { p10: [10, 10, 10, 10, 20], p25: [50, 60, 70, 80, 100], p50: [200, 250, 300, 300, 360],
-    p75: [600, 700, 800, 800, 900], p90: [2000, 2200, 2400, 2500, 3000], mean: [700, 800, 900, 1000, 1200], n: [10, 10, 10, 9, 10] },
+    p75: [600, 700, 800, 800, 900], p90: [2000, 2200, 2400, 2500, 3000], p99: [8000, 9000, 10000, 10000, 12000],
+    mean: [700, 800, 900, 1000, 1200], n: [10, 10, 10, 9, 10] },
   reply: { p10: [null, 0.1, 0.1, 0.2, 0.2], p25: [null, 1, 1, 1, 1.5], p50: [null, 3, 3, 4, 4], p75: [null, 15, 14, 16, 17],
     p90: [null, 40, 38, 42, 45], mean: [null, 16, 15, 17, 18], n: [0, 60, 70, 70, 90] },
   turns: { p10: [null, 1, 1, 1, 1], p25: [null, 2, 2, 2, 3], p50: [null, 4, 4, 5, 6], p75: [null, 10, 11, 12, 14],
@@ -4091,7 +4092,7 @@ const loadAll = {
     reviewers_per_commit: { lines: [500, 600, 750, 1000], reviews: [10, 11, 14, 21], multi: [2, 3, 4, 7],
       every: [800, 950, 1200, 1800] },
     reviewer_lines: { p10: [20, 20, 30, 40], p25: [50, 60, 80, 100], p50: [120, 150, 160, 200],
-      p75: [250, 300, 350, 450], p90: [400, 450, 500, 700], mean: [175, 160, 200, 250], n: [4, 5, 5, 6] },
+      p75: [250, 300, 350, 450], p90: [400, 450, 500, 700], p99: [1200, 1400, 1600, 2200], mean: [175, 160, 200, 250], n: [4, 5, 5, 6] },
     reply: { p10: [null, 0.2, 0.2, 0.3], p25: [null, 0.8, 1, 1.2], p50: [null, 2, 2.5, 3],
       p75: [null, 8, 9, 10], p90: [null, 20, 22, 25], mean: [null, 7, 8, 9], n: [0, 10, 12, 15] },
     turns: { p10: [null, 0.5, 0.5, 1], p25: [null, 1.5, 1.5, 2], p50: [null, 3, 3.5, 4],
@@ -4118,7 +4119,8 @@ const loadAll = {
     reviewers_per_commit: { lines: [2200, 2400, 2700, 2700, 3800], reviews: [88, 94, 100, 106, 125], multi: [28, 30, 32, 34, 40],
       every: [4400, 4900, 5400, 5400, 7500] },
     reviewer_lines: { p10: [8, 8, 8, 8, 12], p25: [30, 35, 40, 45, 55], p50: [110, 135, 160, 160, 190],
-      p75: [320, 370, 420, 420, 480], p90: [1100, 1200, 1300, 1350, 1600], mean: [380, 430, 480, 533, 711], n: [10, 10, 10, 9, 9] },
+      p75: [320, 370, 420, 420, 480], p90: [1100, 1200, 1300, 1350, 1600], p99: [4200, 4600, 5000, 5200, 6400],
+      mean: [380, 430, 480, 533, 711], n: [10, 10, 10, 9, 9] },
     reply: { p10: [null, 0.1, 0.1, 0.2, 0.2], p25: [null, 1.1, 1.1, 1.1, 1.6], p50: [null, 3.2, 3.2, 4.2, 4.2], p75: [null, 15, 14, 16, 18],
       p90: [null, 41, 39, 43, 46], mean: [null, 16.5, 15.5, 17.5, 18.5], n: [0, 54, 63, 63, 81] },
     turns: { p10: [null, 1, 1, 1, 1], p25: [null, 2, 2, 2, 3], p50: [null, 4.2, 4.2, 5.2, 6.2], p75: [null, 10, 11, 12, 15],
@@ -4129,7 +4131,7 @@ const loadAll = {
       reviewers_per_commit: { lines: [270, 320, 400, 540], reviews: [8, 9, 11, 17], multi: [1, 2, 3, 5],
         every: [430, 510, 640, 960] },
       reviewer_lines: { p10: [12, 12, 18, 24], p25: [30, 35, 45, 55], p50: [65, 80, 90, 110],
-        p75: [140, 160, 190, 240], p90: [220, 250, 280, 380], mean: [95, 86, 108, 162], n: [4, 5, 5, 5] },
+        p75: [140, 160, 190, 240], p90: [220, 250, 280, 380], p99: [700, 800, 950, 1300], mean: [95, 86, 108, 162], n: [4, 5, 5, 5] },
       reply: { p10: [null, 0.2, 0.2, 0.3], p25: [null, 0.9, 1.1, 1.3], p50: [null, 2.2, 2.7, 3.2],
         p75: [null, 8, 9, 10.5], p90: [null, 21, 23, 26], mean: [null, 7.2, 8.2, 9.2], n: [0, 9, 11, 13] },
       turns: { p10: [null, 0.5, 0.5, 1], p25: [null, 1.6, 1.6, 2.1], p50: [null, 3.2, 3.7, 4.2],
@@ -4214,10 +4216,12 @@ test('review load: four charts over the quarters and a directory table that open
   assert.deepEqual(Object.keys(charts).sort(), ['commits', 'lines', 'reply', 'split', 'turns']);
   // The wait charts start with the attention set.
   assert.deepEqual(charts.reply.labels, ['Q4 2025', 'Q1 2026', 'Q2 2026', 'Q3 2026']);
-  // All three spreads are drawn as the Feedback Index draws one: two shaded bands and the median.
+  // Spreads draw two shaded bands and the median; lines reviewed adds a dashed 99th percentile on a log y-axis.
   const fanSets = ['90th percentile', '10th percentile', '75th percentile', '25th percentile', 'Median'];
   assert.deepEqual(charts.reply.sets, fanSets);
-  assert.deepEqual(charts.lines.sets, fanSets);
+  assert.deepEqual(charts.lines.sets, [...fanSets, '99th percentile']);
+  assert.equal(await page.evaluate(() => window.__rl!.charts.lines.scales.y.type), 'logarithmic');
+  assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets[5].data), [8000, 9000, 10000, 10000, 12000]);
   assert.deepEqual(charts.turns.labels, charts.reply.labels);
   // The Feedback Index's spread: two shaded bands and the median.
   assert.deepEqual(charts.turns.sets, ['90th percentile', '10th percentile', '75th percentile', '25th percentile', 'Median']);
@@ -4229,7 +4233,7 @@ test('review load: four charts over the quarters and a directory table that open
   // Mean lines per reviewer: 12,000 over 10 reviewers, a fifth more than the quarter before (9,000 over 9).
   assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets[4].data), [200, 250, 300, 300, 360]);
   const norm = (sel: string) => page.$eval(sel, (e) => e.textContent!.replace(/\s+/g, ' '));
-  assert.match(await norm('#rl-lines-note'), /across 10 reviewers, the median reviewer reviewed 360 lines \(\+20% on the quarter before and \+80% on a year before\), the middle half 100 to 900 and four in five 20 to 3,000\. The mean was 1,200 \(\+71% on a year before\)/);
+  assert.match(await norm('#rl-lines-note'), /across 10 reviewers, the median reviewer reviewed 360 lines \(\+20% on the quarter before and \+80% on a year before\), the middle half 100 to 900 and four in five 20 to 3,000; the 99th percentile was 12,000\. The mean was 1,200 \(\+71% on a year before\)/);
   // Who read which files: 12,000 lines read of 7,000 changed, against 14,000 had every reviewer read all.
   assert.match(await norm('#rl-lines-note'), /each changed line was read by 1\.71 reviewers on average in Q3 2026, against 2 had every reviewer read every file\./);
   assert.match(await norm('#rl-split-note'), /In Q3 2026, the lines reviewed count each changed line 1\.71 times \(1\.75 in Q3 2025\); had every reviewer read every file, 2 \(2\); had each line been read by one reviewer only, once\. So lines reviewed per reviewer are at most 71% too high and at most 17% too low\. The estimate moved −2% since Q3 2025, .* Per commit there were 1\.5 and 1\.5 reviewers, and 50% and 50% of commits had two or more\./);

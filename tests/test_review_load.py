@@ -128,13 +128,15 @@ class ComputeTest(unittest.TestCase):
         # Asked Friday 13:00, answered Monday 12:00: 23 weekday hours, but 8 of the reviewer's working
         # hours (all of Friday's, none of Monday's). Nothing before the attention set.
         self.assertEqual(data["reply"], dict(p10=[None, 8.0], p25=[None, 8.0], p50=[None, 8.0], p75=[None, 8.0],
-                                             p90=[None, 8.0], mean=[None, 8.0], n=[0, 1]))
+                                             p90=[None, 8.0], p99=[None, 8.0], mean=[None, 8.0], n=[0, 1]))
         # Lines per reviewer: rev's 40 in Q2; rev's and two@x.org's 80 each in Q3.
         q = [40, 80]
-        self.assertEqual(data["reviewer_lines"], dict(p10=q, p25=q, p50=q, p75=q, p90=q, mean=q, n=[1, 2]))
+        self.assertEqual(data["reviewer_lines"], dict(p10=q, p25=q, p50=q, p75=q, p90=q, p99=q, mean=q, n=[1, 2]))
         # Reviewer 7's turns of 20 and 4 hours.
         self.assertEqual(data["turns"], dict(p10=[None, 5.6], p25=[None, 8.0], p50=[None, 12.0], p75=[None, 16.0],
-                                             p90=[None, 18.4], mean=[None, 12.0], n=[0, 2]))
+                                             p90=[None, 18.4], p99=[None, 19.84], mean=[None, 12.0], n=[0, 2]))
+        # Spread's 99th percentile on 101 values 0..100 is exactly 99.
+        self.assertEqual(L.spread([list(range(101))])["p99"], [99.0])
         self.assertEqual(data["table_quarters"], ["2026Q2", "2026Q3"])
         self.assertIsNone(data["owners"])
         # Each row's weighted percentiles; the CL's turns weigh by its lines (60 of 80 in a/b/c/, 20 in a/b/).
