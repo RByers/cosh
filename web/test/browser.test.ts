@@ -4429,7 +4429,7 @@ test('review load: owners distribution histogram, quarter range, directory click
   const peopleRows = () => page.$$eval('#rl-own-people tbody tr', (trs) => trs.map((tr) =>
     [...tr.children].map((c) => c.textContent!.trim())));
 
-  // Overall (5 owners over Q4 2025..Q3 2026): erin 37, alice 20, carol 2, bob 1, dave 0.
+  // Overall (5 owners over Q4 2025..Q3 2026): erin 37, alice 20, carol 2, bob 1, dave 0 (mean 12).
   // Bins: 0->1 (0.2), 1-2->2 (0.4), 11-25->1 (0.2), 26-50->1 (0.2).
   const h0 = await hist();
   assert.deepEqual(h0.labels, ['0', '1–2', '3–5', '6–10', '11–25', '26–50', '51–100', '101–250', '251+']);
@@ -4437,38 +4437,44 @@ test('review load: owners distribution histogram, quarter range, directory click
   assert.equal(h0.sets[0].label, 'All Chromium owners (5)');
   assert.deepEqual(h0.sets[0].data, [0.2, 0.4, 0, 0, 0.2, 0.2, 0, 0, 0]);
   assert.deepEqual(await peopleRows(), [
-    ['erin@chromium.org', '37', '75', '(root)'],
-    ['alice@chromium.org', '20', '45', 'a/'],
-    ['carol@chromium.org', '2', '5', 'a/b/'],
-    ['bob@chromium.org', '1', '2', 'a/'],
-    ['dave@chromium.org', '0', '0', 'a/b/'],
+    ['erin@chromium.org', '37', '75', '3.1×', '(root)'],
+    ['alice@chromium.org', '20', '45', '1.7×', 'a/'],
+    ['carol@chromium.org', '2', '5', '0.2×', 'a/b/'],
+    ['bob@chromium.org', '1', '2', '0.08×', 'a/'],
+    ['dave@chromium.org', '0', '0', '0×', 'a/b/'],
   ]);
 
-  // Clicking a/ in the OWNERS directory table filters to a/'s 4 owners (alice, bob, carol, dave) and
-  // compares their in-directory distribution against the All Chromium baseline.
+  // Clicking a/ in the OWNERS directory table filters to a/'s 4 owners (alice, bob, carol, dave):
+  // single-series histogram for a/, single-section table switched to a/ with both directory and
+  // all-Chromium factors against the mean (a/ mean 5.75, all-Chromium mean 12).
   await page.click('#rl-owners tbody tr:first-child button.rl-dir-pick');
   assert.equal(await page.$eval('#rl-owners tbody tr:first-child', (tr) => tr.getAttribute('aria-selected')), 'true');
   assert.equal(await page.$eval('#rl-own-dir', (i) => (i as HTMLInputElement).value), 'a/');
   const hA = await hist();
-  assert.deepEqual(hA.sets.map((s) => s.label), ['a/ owners, in a/ (4)', 'All Chromium owners (5)']);
+  assert.deepEqual(hA.sets.map((s) => s.label), ['a/ owners, in a/ (4)']);
   assert.deepEqual(hA.sets[0].data, [0.25, 0.5, 0, 0, 0.25, 0, 0, 0, 0]);
-  assert.deepEqual(hA.sets[1].data, [0.2, 0.4, 0, 0, 0.2, 0.2, 0, 0, 0]);
+  assert.equal(await page.$$eval('#rl-own-people-head tr', (trs) => trs.length), 1);
   assert.deepEqual(await peopleRows(), [
-    ['alice@chromium.org', '20', '45', '20', '45'],
-    ['carol@chromium.org', '2', '5', '2', '5'],
-    ['bob@chromium.org', '1', '2', '1', '2'],
-    ['dave@chromium.org', '0', '0', '0', '0'],
+    ['alice@chromium.org', '20', '45', '3.5×', '1.7×'],
+    ['carol@chromium.org', '2', '5', '0.3×', '0.2×'],
+    ['bob@chromium.org', '1', '2', '0.2×', '0.08×'],
+    ['dave@chromium.org', '0', '0', '0×', '0×'],
   ]);
 
-  // Sorting ascending by In a/ CLs reviewed puts lightly loaded owners at the top.
-  await page.click('#rl-own-people-head tr:nth-child(2) th:first-child button.rl-sort');
+  // Sorting ascending by CLs reviewed puts lightly loaded owners at the top.
+  await page.click('#rl-own-people-head th:nth-child(2) button.rl-sort');
   assert.deepEqual((await peopleRows()).map((r) => r[0]),
     ['dave@chromium.org', 'bob@chromium.org', 'carol@chromium.org', 'alice@chromium.org']);
 
-  // Clicking z/ (inherited from (root)/): erin has 0 reviews in z/ yet 37 across Chromium!
+  // Sorting by All Chromium vs mean puts the heaviest cross-Chromium reviewer first.
+  await page.click('#rl-own-people-head th:nth-child(5) button.rl-sort');
+  assert.deepEqual((await peopleRows()).map((r) => r[0]),
+    ['alice@chromium.org', 'carol@chromium.org', 'bob@chromium.org', 'dave@chromium.org']);
+
+  // Clicking z/ (inherited from (root)/): erin has 0 reviews in z/ (mean 0 -> "–") yet 3.1× across Chromium!
   await page.click('#rl-owners tbody tr:nth-child(2) button.rl-dir-pick');
   assert.match(await page.$eval('#rl-own-filter-name', (e) => e.textContent!), /no OWNERS file there; showing 1 owners from \(root\)\//);
-  assert.deepEqual(await peopleRows(), [['erin@chromium.org', '0', '0', '37', '75']]);
+  assert.deepEqual(await peopleRows(), [['erin@chromium.org', '0', '0', '–', '3.1×']]);
 
   // Switching to Production code clears z/ (absent in prod) and filters to the 4 prod owners and prod counts.
   await page.click('#rl-code input[value="prod"]');
@@ -4480,15 +4486,11 @@ test('review load: owners distribution histogram, quarter range, directory click
   // selecting Q3 2025 fetches only 2025Q3.json on demand.
   await page.click('#rl-own-metric input[value="comments"]');
   await page.click('#rl-own-preset input[value="1"]');
-  // Sort stays ascending from earlier, so 0-comment owners come first; clicking Comments flips to descending.
-  assert.deepEqual((await peopleRows()).slice(-2).map((r) => r.slice(0, 3)), [
-    ['alice@chromium.org', '5', '15'],
-    ['erin@chromium.org', '10', '25'],
-  ]);
+  // Clicking Comments sorts descending by comments, and the factor column reflects Comments vs mean (mean 8).
   await page.click('#rl-own-people-head th:nth-child(3) button.rl-sort');
-  assert.deepEqual((await peopleRows()).slice(0, 2).map((r) => r.slice(0, 3)), [
-    ['erin@chromium.org', '10', '25'],
-    ['alice@chromium.org', '5', '15'],
+  assert.deepEqual((await peopleRows()).slice(0, 2).map((r) => r.slice(0, 4)), [
+    ['erin@chromium.org', '10', '25', '3.1×'],
+    ['alice@chromium.org', '5', '15', '1.9×'],
   ]);
   await page.select('#rl-own-from', '2025Q3');
   await page.waitForSelector('body:not([data-owners-pending])');

@@ -303,7 +303,7 @@
               <select id="rl-own-to"></select>
             </div>
             <fieldset id="rl-own-metric" class="segmented chart-toggle">
-              <legend>Histogram</legend>
+              <legend>Metric</legend>
               <label><input type="radio" name="rl-own-metric" value="cls" checked />CLs reviewed</label>
               <label><input type="radio" name="rl-own-metric" value="comments" />Comments added</label>
             </fieldset>
@@ -326,7 +326,7 @@
 
           <ul id="rl-own-hist-legend" class="legend rf-line-legend" aria-label="Bars"></ul>
           <div class="chart rf-half-chart">
-            <canvas id="rl-own-hist" role="img" aria-label="Share of listed owners by their review count over the selected quarters, comparing a selected directory with all of Chromium."></canvas>
+            <canvas id="rl-own-hist" role="img" aria-label="Share of listed owners by their review count over the selected quarters."></canvas>
           </div>
           <p id="rl-own-hist-note" class="note"></p>
           <template data-msg="legend-own-all">All Chromium owners (<slot name="n"></slot>)</template>
@@ -342,14 +342,15 @@
             <span data-if="!dir">all <slot name="n"></slot> listed owners: <slot name="active"></slot> reviewed at
               least one CL, <slot name="zero"></slot> had zero <span data-if="metric=cls">CLs reviewed</span><span
               data-if="metric=comments">comments</span>, and <slot name="half"></slot> accounted for half of the
-              owners' <span data-if="metric=cls">CLs reviewed</span><span data-if="metric=comments">comments</span>.</span>
+              owners' <span data-if="metric=cls">CLs reviewed</span><span data-if="metric=comments">comments</span>
+              (mean <slot name="mean"></slot> per owner).</span>
             <span data-if="dir"><slot name="dir"></slot>'s <slot name="n"></slot> owners<span data-if="inherited">
-              (inherited from <slot name="inherited"></slot>)</span>, against all <slot name="allN"></slot> Chromium
-              owners: <slot name="active"></slot> reviewed at least one CL in <slot name="dir"></slot>,
-              <slot name="zero"></slot> had zero <span data-if="metric=cls">CLs reviewed</span><span
-              data-if="metric=comments">comments</span> there, and <slot name="half"></slot> accounted for half of
-              those owners' <span data-if="metric=cls">CLs reviewed</span><span data-if="metric=comments">comments</span>
-              there.</span>
+              (inherited from <slot name="inherited"></slot>)</span>: <slot name="active"></slot> reviewed at least
+              one CL in <slot name="dir"></slot>, <slot name="zero"></slot> had zero <span data-if="metric=cls">CLs
+              reviewed</span><span data-if="metric=comments">comments</span> there, and <slot name="half"></slot>
+              accounted for half of those owners' <span data-if="metric=cls">CLs reviewed</span><span
+              data-if="metric=comments">comments</span> there (mean <slot name="mean"></slot> per owner there;
+              <slot name="allMean"></slot> across all <slot name="allN"></slot> Chromium owners).</span>
           </template>
 
           <div class="table-wrap">
@@ -363,13 +364,20 @@
           <template data-msg="col-owner">Owner</template>
           <template data-msg="col-own-cls">CLs reviewed</template>
           <template data-msg="col-own-comments">Comments</template>
+          <template data-msg="col-own-factor-cls">CLs vs mean</template>
+          <template data-msg="col-own-factor-comments">Comments vs mean</template>
+          <template data-msg="col-own-all-factor">All Chromium vs mean</template>
           <template data-msg="col-own-dirs">Listed in OWNERS</template>
-          <template data-msg="col-own-in-dir">In <slot name="dir"></slot></template>
-          <template data-msg="col-own-all-chromium">All Chromium</template>
           <template data-msg="title-own-cls">Reviewed commits landed in the selected quarters where this owner approved and read files there (select to sort)</template>
           <template data-msg="title-own-comments">Review comments written in the selected quarters on files there, plus cover notes on changes where they also commented inline (select to sort)</template>
           <template data-msg="title-own-all-cls">Reviewed commits this owner approved across all of Chromium in the selected quarters (select to sort)</template>
           <template data-msg="title-own-all-comments">Review comments this owner wrote across all of Chromium in the selected quarters (select to sort)</template>
+          <template data-msg="title-own-factor-cls">This owner's CLs reviewed there divided by the mean per owner there (select to sort)</template>
+          <template data-msg="title-own-factor-comments">This owner's comments there divided by the mean per owner there (select to sort)</template>
+          <template data-msg="title-own-factor-all-cls">This owner's CLs reviewed divided by the mean across all Chromium owners (select to sort)</template>
+          <template data-msg="title-own-factor-all-comments">This owner's comments divided by the mean across all Chromium owners (select to sort)</template>
+          <template data-msg="title-own-all-factor-cls">This owner's total CLs reviewed across all of Chromium divided by the mean across all Chromium owners (select to sort)</template>
+          <template data-msg="title-own-all-factor-comments">This owner's total comments across all of Chromium divided by the mean across all Chromium owners (select to sort)</template>
           <template data-msg="title-own-dirs">Directories (up to three levels) whose OWNERS files list this person</template>
           <template data-msg="own-dirs-root">(root)</template>
           <template data-msg="own-dirs-extra">+<slot name="n"></slot> more</template>
@@ -378,11 +386,17 @@
             Every person listed in <span data-if="!dir">an OWNERS file across Chromium</span><span data-if="dir"><span
             data-if="!inherited">an OWNERS file in <slot name="dir"></slot> or below</span><span
             data-if="inherited"><slot name="inherited"></slot>'s OWNERS</span></span> as of <slot name="at"></slot>.
-            Select a column heading to sort ascending or descending.<span data-if="dir"> Comparing
-            <strong>In <slot name="dir"></slot></strong> with <strong>All Chromium</strong> separates owners who are
-            already carrying heavy review load elsewhere from active owners with lighter overall load who could take
-            more here.</span> People are listed in OWNERS files for varied roles—including area leads, specialists for
-            parts of a directory and backup coverage—so low counts alone don't mean someone isn't contributing.
+            Select a column heading to sort ascending or descending.
+            <strong><span data-if="metric=cls">CLs</span><span data-if="metric=comments">Comments</span> vs mean</strong>
+            compares each owner's <span data-if="metric=cls">CLs reviewed</span><span
+            data-if="metric=comments">comments</span><span data-if="dir"> in <slot name="dir"></slot></span> to the
+            mean per owner (<slot name="mean"></slot>).<span data-if="dir">
+            <strong>All Chromium vs mean</strong> compares their total <span data-if="metric=cls">CLs reviewed</span><span
+            data-if="metric=comments">comments</span> across all of Chromium to the all-Chromium owner mean
+            (<slot name="allMean"></slot>), separating owners carrying heavy load elsewhere from active owners with
+            lighter overall load who could take more here.</span> People are listed in OWNERS files for varied
+            roles—including area leads, specialists for parts of a directory and backup coverage—so low counts alone
+            don't mean someone isn't contributing.
           </template>
         </div>
       </section>

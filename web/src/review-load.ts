@@ -7,7 +7,7 @@ import { Chart, Filler, type ChartDataset } from 'chart.js';
 import { readTheme, weekAxis, withAlpha, type Theme } from './charts.ts';
 import { weekMonday, weekSunday, weekTitle } from './data.ts';
 import { isPersonFile, looksLikeEmail, personFile } from './feedback.ts';
-import { fmtDay, fmtInt, fmtNum } from './format.ts';
+import { fmtDay, fmtFactor, fmtInt, fmtNum } from './format.ts';
 import {
   buildOwnerLoad,
   buildPersonFromPayload,
@@ -126,6 +126,7 @@ const fmtHours = (v: number | null | undefined) =>
   (ok(v) ? `${fmtNum(v, { maximumFractionDigits: v < 10 ? 1 : 0 })} h` : '–');
 const fmtChange = (v: number | null | undefined) =>
   (ok(v) ? `${v >= 0 ? '+' : '−'}${fmtNum(Math.abs(v), { style: 'percent', maximumFractionDigits: 0 })}` : '–');
+const fmtMean = (v: number) => fmtNum(v, { maximumFractionDigits: v < 10 ? 1 : 0 });
 
 // ---- charts
 
@@ -581,9 +582,7 @@ function renderOwners() {
   if (state.ownerDir && resolveOwnerDir(state.ownerDir, all) === null) {
     state.ownerDir = '';
     state.ownerShowAll = false;
-    if (state.ownerSort === 'allCls' || state.ownerSort === 'allComments') {
-      state.ownerSort = state.ownerSort === 'allCls' ? 'cls' : 'comments';
-    }
+    if (state.ownerSort === 'allFactor') state.ownerSort = 'factor';
     $<HTMLInputElement>('#rl-own-dir').value = '';
     $<HTMLButtonElement>('#rl-own-dir-clear').hidden = true;
     $('#rl-own-dir-status').replaceChildren();
@@ -673,9 +672,7 @@ async function ensureOwnerQuarters(): Promise<void> {
 function setOwnerDir(dir: string) {
   state.ownerDir = dir;
   state.ownerShowAll = false;
-  if (!dir && (state.ownerSort === 'allCls' || state.ownerSort === 'allComments')) {
-    state.ownerSort = state.ownerSort === 'allCls' ? 'cls' : 'comments';
-  }
+  if (!dir && state.ownerSort === 'allFactor') state.ownerSort = 'factor';
   const input = $<HTMLInputElement>('#rl-own-dir');
   input.value = dir;
   $<HTMLButtonElement>('#rl-own-dir-clear').hidden = !dir;
@@ -709,26 +706,17 @@ function renderOwnerLoadView() {
   }
 
   const t = theme();
-  const allLabel = msg('legend-own-all', { n: fmtInt(view.allTotal) });
-  const keys: Key[] = [];
-  const datasets: ChartDataset<'bar', number[]>[] = [];
-  if (view.dir) {
-    const dirLabel = msg('legend-own-dir', { dir: view.dir, n: fmtInt(view.owners.length) });
-    keys.push(
-      { label: dirLabel, color: withAlpha(t.series[0], 0.85), band: true },
-      { label: allLabel, color: withAlpha(t.series[2], 0.32), band: true },
-    );
-    datasets.push(
-      { label: dirLabel, data: view.shares, backgroundColor: withAlpha(t.series[0], 0.85),
-        borderColor: t.series[0], borderWidth: 1 },
-      { label: allLabel, data: view.allShares, backgroundColor: withAlpha(t.series[2], 0.32),
-        borderColor: withAlpha(t.series[2], 0.75), borderWidth: 1 },
-    );
-  } else {
-    keys.push({ label: allLabel, color: withAlpha(t.series[0], 0.85), band: true });
-    datasets.push({ label: allLabel, data: view.allShares, backgroundColor: withAlpha(t.series[0], 0.85),
-      borderColor: t.series[0], borderWidth: 1 });
-  }
+  const seriesLabel = view.dir
+    ? msg('legend-own-dir', { dir: view.dir, n: fmtInt(view.owners.length) })
+    : msg('legend-own-all', { n: fmtInt(view.allTotal) });
+  const keys: Key[] = [{ label: seriesLabel, color: withAlpha(t.series[0], 0.85), band: true }];
+  const datasets: ChartDataset<'bar', number[]>[] = [{
+    label: seriesLabel,
+    data: view.shares,
+    backgroundColor: withAlpha(t.series[0], 0.85),
+    borderColor: t.series[0],
+    borderWidth: 1,
+  }];
   legend($('#rl-own-hist-legend'), keys);
 
   destroyOwnersChart();
@@ -752,10 +740,9 @@ function renderOwnerLoadView() {
         tooltip: {
           callbacks: {
             label: (ctx) => {
-              const isDir = Boolean(view.dir) && ctx.datasetIndex === 0;
-              const n = (isDir ? view.counts : view.allCounts)[ctx.dataIndex] ?? 0;
-              const total = isDir ? view.owners.length : view.allTotal;
-              const share = (isDir ? view.shares : view.allShares)[ctx.dataIndex] ?? 0;
+              const n = view.counts[ctx.dataIndex] ?? 0;
+              const total = view.owners.length;
+              const share = view.shares[ctx.dataIndex] ?? 0;
               return `${ctx.dataset.label}: ${msg('tip-own-bin', {
                 n: fmtInt(n),
                 total: fmtInt(total),
@@ -780,6 +767,8 @@ function renderOwnerLoadView() {
     active: fmtInt(view.activeOwners),
     zero: fmtInt(view.counts[0] ?? 0),
     half: fmtInt(view.halfBy),
+    mean: fmtMean(view.mean),
+    allMean: fmtMean(view.allMean),
   });
 
   renderOwnerTable(view);
@@ -788,10 +777,10 @@ function renderOwnerLoadView() {
 function renderOwnerTable(view: NonNullable<ReturnType<typeof buildOwnerLoad>>) {
   const all = curAll()!;
   const head = $('#rl-own-people-head');
-  const sortTh = (label: string, key: OwnerSortKey, cls = '', title?: string, rowSpan?: number) => {
+  const m = state.ownerMetric;
+  const sortTh = (label: string, key: OwnerSortKey, cls = '', title?: string) => {
     const th = el('th', undefined, cls || undefined);
     th.setAttribute('scope', 'col');
-    if (rowSpan) th.rowSpan = rowSpan;
     const active = state.ownerSort === key;
     th.setAttribute('aria-sort', active ? (state.ownerAsc ? 'ascending' : 'descending') : 'none');
     const btn = el('button', `${label}${active ? (state.ownerAsc ? ' ↑' : ' ↓') : ''}`, 'rl-sort');
@@ -809,37 +798,34 @@ function renderOwnerTable(view: NonNullable<ReturnType<typeof buildOwnerLoad>>) 
     return th;
   };
 
+  const trHead = el('tr');
+  const factorLabel = msg(m === 'cls' ? 'col-own-factor-cls' : 'col-own-factor-comments');
   if (view.dir) {
-    const tr1 = el('tr');
-    const g1 = el('th', msg('col-own-in-dir', { dir: view.dir }), 'rl-group');
-    g1.setAttribute('scope', 'colgroup');
-    g1.colSpan = 2;
-    const g2 = el('th', msg('col-own-all-chromium'), 'rl-group');
-    g2.setAttribute('scope', 'colgroup');
-    g2.colSpan = 2;
-    tr1.append(sortTh(msg('col-owner'), 'owner', '', undefined, 2), g1, g2);
-    const tr2 = el('tr');
-    tr2.append(
-      sortTh(msg('col-own-cls'), 'cls', 'num rl-group', msg('title-own-cls')),
+    trHead.append(
+      sortTh(msg('col-owner'), 'owner'),
+      sortTh(msg('col-own-cls'), 'cls', 'num', msg('title-own-cls')),
       sortTh(msg('col-own-comments'), 'comments', 'num', msg('title-own-comments')),
-      sortTh(msg('col-own-cls'), 'allCls', 'num rl-group', msg('title-own-all-cls')),
-      sortTh(msg('col-own-comments'), 'allComments', 'num', msg('title-own-all-comments')),
+      sortTh(factorLabel, 'factor', 'num', msg(m === 'cls' ? 'title-own-factor-cls' : 'title-own-factor-comments')),
+      sortTh(msg('col-own-all-factor'), 'allFactor', 'num rl-group',
+        msg(m === 'cls' ? 'title-own-all-factor-cls' : 'title-own-all-factor-comments')),
     );
-    head.replaceChildren(tr1, tr2);
   } else {
-    const tr = el('tr');
     const dirsTh = el('th', msg('col-own-dirs'));
     dirsTh.setAttribute('scope', 'col');
     dirsTh.title = msg('title-own-dirs');
-    tr.append(
+    trHead.append(
       sortTh(msg('col-owner'), 'owner'),
       sortTh(msg('col-own-cls'), 'cls', 'num', msg('title-own-all-cls')),
       sortTh(msg('col-own-comments'), 'comments', 'num', msg('title-own-all-comments')),
+      sortTh(factorLabel, 'factor', 'num', msg(m === 'cls' ? 'title-own-factor-all-cls' : 'title-own-factor-all-comments')),
       dirsTh,
     );
-    head.replaceChildren(tr);
   }
+  head.replaceChildren(trHead);
 
+  const unit = m === 'cls' ? 'CLs reviewed' : 'comments';
+  const meanStr = fmtMean(view.mean);
+  const allMeanStr = fmtMean(view.allMean);
   const sorted = sortOwnerLoad(view.owners, state.ownerSort, state.ownerAsc);
   const shown = state.ownerShowAll || sorted.length <= OWNERS_PAGE_SIZE ? sorted : sorted.slice(0, OWNERS_PAGE_SIZE);
   const tbody = $('#rl-own-people tbody');
@@ -848,12 +834,18 @@ function renderOwnerTable(view: NonNullable<ReturnType<typeof buildOwnerLoad>>) 
     const th = el('th', entry.email, 'rl-own-email');
     th.setAttribute('scope', 'row');
     tr.append(th);
+    const val = m === 'cls' ? entry.cls : entry.comments;
+    const factorTd = el('td', fmtFactor(entry.factor), 'num');
+    if (view.mean > 0) factorTd.title = `${fmtInt(val)} ${unit} ÷ ${meanStr} mean`;
     if (view.dir) {
+      const allVal = m === 'cls' ? entry.allCls : entry.allComments;
+      const allFactorTd = el('td', fmtFactor(entry.allFactor), 'num rl-group');
+      if (view.allMean > 0) allFactorTd.title = `${fmtInt(allVal)} ${unit} across Chromium ÷ ${allMeanStr} mean`;
       tr.append(
-        el('td', fmtInt(entry.cls), 'num rl-group'),
+        el('td', fmtInt(entry.cls), 'num'),
         el('td', fmtInt(entry.comments), 'num'),
-        el('td', fmtInt(entry.allCls), 'num rl-group'),
-        el('td', fmtInt(entry.allComments), 'num'),
+        factorTd,
+        allFactorTd,
       );
     } else {
       const dirsTd = el('td', undefined, 'rl-own-dirs');
@@ -877,6 +869,7 @@ function renderOwnerTable(view: NonNullable<ReturnType<typeof buildOwnerLoad>>) 
       tr.append(
         el('td', fmtInt(entry.cls), 'num'),
         el('td', fmtInt(entry.comments), 'num'),
+        factorTd,
         dirsTd,
       );
     }
@@ -891,9 +884,12 @@ function renderOwnerTable(view: NonNullable<ReturnType<typeof buildOwnerLoad>>) 
   }
 
   put($('#rl-own-people-note'), 'own-people-note', {
+    metric: m,
     dir: view.dir,
     inherited: view.inheritedFrom ?? '',
     at: formatAtDate(all.owners!.at),
+    mean: meanStr,
+    allMean: allMeanStr,
   });
 }
 
@@ -1097,9 +1093,7 @@ function init() {
     if (resolved !== state.ownerDir) {
       state.ownerDir = resolved;
       state.ownerShowAll = false;
-      if (!resolved && (state.ownerSort === 'allCls' || state.ownerSort === 'allComments')) {
-        state.ownerSort = state.ownerSort === 'allCls' ? 'cls' : 'comments';
-      }
+      if (!resolved && state.ownerSort === 'allFactor') state.ownerSort = 'factor';
       if (all.owners) renderOwnersTable();
       renderOwnerLoadView();
     }

@@ -15,6 +15,15 @@ export function fmtNum(v: number, opts?: Intl.NumberFormatOptions): string {
 /** An integer with thousands separators: "12,345". */
 export const fmtInt = (v: number) => fmtNum(v);
 
+/** A multiple of the mean: "0×", "<0.01×", "0.08×", "0.5×", "5×", "12×"; "–" without a finite value. */
+export function fmtFactor(v: number | null | undefined): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '–';
+  if (v === 0) return '0×';
+  if (v < 0.01) return '<0.01×';
+  if (v < 0.1) return `${fmtNum(v, { maximumFractionDigits: 2 })}×`;
+  return `${fmtNum(v, { maximumFractionDigits: v < 10 ? 1 : 0 })}×`;
+}
+
 const dayYear = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const dayNoYear = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 

@@ -443,7 +443,7 @@ export interface QuarterLoadFile extends QuarterSlice {
 }
 
 export type OwnerMetric = 'cls' | 'comments';
-export type OwnerSortKey = 'cls' | 'comments' | 'allCls' | 'allComments' | 'owner';
+export type OwnerSortKey = 'cls' | 'comments' | 'factor' | 'allFactor' | 'owner';
 
 export interface OwnerLoadEntry {
   email: string;
@@ -453,6 +453,10 @@ export interface OwnerLoadEntry {
   /** CLs reviewed and comments added across all of Chromium over the selected quarters. */
   allCls: number;
   allComments: number;
+  /** Ratio of this owner's active metric in `dir` (or overall when `dir` is "") to the mean per owner there; null when the mean is 0. */
+  factor: number | null;
+  /** Ratio of this owner's active metric across all of Chromium to the mean across all Chromium owners; null when the mean is 0. */
+  allFactor: number | null;
   /** 3-level OWNERS directories listing this person. */
   ownedDirs: string[];
 }
@@ -485,11 +489,13 @@ export interface OwnerLoadView {
   activeOwners: number;
   /** Fewest owners whose `metric` counts make up half the owners' total there. */
   halfBy: number;
+  /** Mean of the active `metric` per listed owner in `dir` (or across Chromium when `dir` is ""). */
+  mean: number;
+  /** Mean of the active `metric` per listed owner across all of Chromium. */
+  allMean: number;
   bins: readonly HistBin[];
   counts: number[];
   shares: number[];
-  allCounts: number[];
-  allShares: number[];
   allTotal: number;
 }
 
@@ -541,7 +547,7 @@ export function resolveOwnerDir(raw: string, all: Pick<All, 'dirs' | 'owners'>):
 }
 
 /** Sums `quarterFiles` for `roster` overall and (when `dir` is non-empty) in `dir`, returning the
- * owners of `dir` and both histograms (`counts`/`shares` for `dir`, `allCounts`/`allShares` overall). */
+ * owners of `dir`, their single-series histogram, and factors against the directory and all-Chromium means. */
 export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
   quarterFiles: readonly QuarterLoadFile[], dir: string, metric: OwnerMetric, prod = false): OwnerLoadView | null {
   const people = roster?.people;
@@ -611,13 +617,15 @@ export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
   }
 
   const pick = (e: { cls: number; comments: number }) => (metric === 'cls' ? e.cls : e.comments);
-  const allValues = people.map((email) => {
+  const pickAll = (e: { allCls: number; allComments: number }) => (metric === 'cls' ? e.allCls : e.allComments);
+  let allSum = 0;
+  for (const email of people) {
     const t = overall.get(email);
-    return metric === 'cls' ? (t?.[0] ?? 0) : (t?.[1] ?? 0);
-  });
-  const allHist = histogramCounts(allValues);
+    allSum += metric === 'cls' ? (t?.[0] ?? 0) : (t?.[1] ?? 0);
+  }
+  const allMean = people.length ? allSum / people.length : 0;
 
-  const owners: OwnerLoadEntry[] = indices
+  const rawOwners = indices
     .filter((i) => i >= 0 && i < people.length)
     .map((i) => {
       const email = people[i];
@@ -633,19 +641,25 @@ export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
       };
     });
 
-  const values = owners.map(pick);
-  const hist = dir ? histogramCounts(values) : allHist;
+  const values = rawOwners.map(pick);
+  const mean = rawOwners.length ? values.reduce((a, b) => a + b, 0) / rawOwners.length : 0;
+  const owners: OwnerLoadEntry[] = rawOwners.map((o) => ({
+    ...o,
+    factor: mean > 0 ? pick(o) / mean : null,
+    allFactor: allMean > 0 ? pickAll(o) / allMean : null,
+  }));
+  const hist = histogramCounts(values);
   return {
     dir,
     inheritedFrom,
     owners,
     activeOwners: owners.filter((o) => o.cls > 0).length,
     halfBy: halfBy(values),
+    mean,
+    allMean,
     bins: HIST_BINS,
     counts: hist.counts,
     shares: hist.shares,
-    allCounts: allHist.counts,
-    allShares: allHist.shares,
     allTotal: people.length,
   };
 }
@@ -653,15 +667,16 @@ export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
 export function sortOwnerLoad(entries: readonly OwnerLoadEntry[], key: OwnerSortKey, asc: boolean): OwnerLoadEntry[] {
   const s = asc ? 1 : -1;
   const cmpNum = (a: number, b: number) => (a - b) * s;
+  const cmpOpt = (a: number | null, b: number | null) => cmpNum(a ?? -1, b ?? -1);
   return [...entries].sort((a, b) => {
     if (key === 'owner') return (a.email < b.email ? -1 : a.email > b.email ? 1 : 0) * s;
     const primary = key === 'cls'
       ? cmpNum(a.cls, b.cls) || cmpNum(a.comments, b.comments) || cmpNum(a.allCls, b.allCls)
       : key === 'comments'
         ? cmpNum(a.comments, b.comments) || cmpNum(a.cls, b.cls) || cmpNum(a.allComments, b.allComments)
-        : key === 'allCls'
-          ? cmpNum(a.allCls, b.allCls) || cmpNum(a.cls, b.cls) || cmpNum(a.allComments, b.allComments)
-          : cmpNum(a.allComments, b.allComments) || cmpNum(a.comments, b.comments) || cmpNum(a.allCls, b.allCls);
+        : key === 'factor'
+          ? cmpOpt(a.factor, b.factor) || cmpOpt(a.allFactor, b.allFactor) || cmpNum(a.cls, b.cls) || cmpNum(a.comments, b.comments)
+          : cmpOpt(a.allFactor, b.allFactor) || cmpOpt(a.factor, b.factor) || cmpNum(a.allCls, b.allCls) || cmpNum(a.allComments, b.allComments);
     return primary || (a.email < b.email ? -1 : a.email > b.email ? 1 : 0);
   });
 }

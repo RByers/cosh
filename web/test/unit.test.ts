@@ -1975,6 +1975,10 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   const allView = L.buildOwnerLoad(roster, [q1, q2], '', 'cls')!;
   assert.equal(allView.activeOwners, 4);
   assert.equal(allView.halfBy, 1); // dave alone has 50 of 68 CLs
+  assert.ok(Math.abs(allView.mean - 68 / 5) < 1e-9);
+  assert.ok(Math.abs(allView.allMean - 68 / 5) < 1e-9);
+  assert.ok(Math.abs(allView.owners[3].factor! - 50 / (68 / 5)) < 1e-9);
+  assert.equal(allView.owners[4].factor, 0);
   // Bins for [15, 2, 1, 50, 0]: 0->1, 1-2->2, 11-25->1, 26-50->1.
   assert.deepEqual(allView.counts, [1, 2, 0, 0, 1, 1, 0, 0, 0]);
   // Production slice (`prod=true`): q1 uses q1.prod (alice 6, bob 0, dave 20), q2 falls back to q2 (alice 5, carol 1, dave 20).
@@ -1982,25 +1986,42 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.deepEqual(prodOwnView.owners.map((o) => [o.email, o.cls, o.allCls]), [
     ['alice@x.org', 11, 11], ['bob@x.org', 0, 0], ['carol@x.org', 1, 1],
   ]);
-  // Filtered to a/: owners listed in a/ or below are alice (0), bob (1), carol (2); dave is excluded,
-  // while baseline allCounts still holds all 5 owners.
+  // Filtered to a/: owners listed in a/ or below are alice (0), bob (1), carol (2); dave is excluded.
+  // Mean in a/ is (15+2+1)/3 = 6; all-Chromium mean stays 68/5 = 13.6.
   const aView = L.buildOwnerLoad(roster, [q1, q2], 'a/', 'cls')!;
   assert.equal(aView.inheritedFrom, null);
+  assert.equal(aView.mean, 6);
+  assert.ok(Math.abs(aView.allMean - 13.6) < 1e-9);
   assert.deepEqual(aView.owners.map((o) => [o.email, o.cls, o.comments, o.allCls]), [
     ['alice@x.org', 15, 40, 15], ['bob@x.org', 2, 1, 2], ['carol@x.org', 1, 4, 1],
   ]);
+  assert.ok(Math.abs(aView.owners[0].factor! - 2.5) < 1e-9);
+  assert.ok(Math.abs(aView.owners[0].allFactor! - 15 / 13.6) < 1e-9);
   assert.deepEqual(aView.counts, [0, 2, 0, 0, 1, 0, 0, 0, 0]);
-  assert.deepEqual(aView.allCounts, [1, 2, 0, 0, 1, 1, 0, 0, 0]);
   // Filtered to z/ (no OWNERS of its own -> inherited from (root)/: dave and erin; dave has 0 in z/
-  // but 50 across Chromium, erin has 0 everywhere).
+  // but 100 comments across Chromium, erin has 0 everywhere).
   const zView = L.buildOwnerLoad(roster, [q1, q2], 'z/', 'comments')!;
   assert.equal(zView.inheritedFrom, '(root)/');
-  assert.deepEqual(zView.owners.map((o) => [o.email, o.cls, o.comments, o.allCls, o.allComments]), [
-    ['dave@x.org', 0, 0, 50, 100], ['erin@x.org', 0, 0, 0, 0],
+  assert.equal(zView.mean, 0);
+  assert.equal(zView.allMean, 29);
+  assert.deepEqual(zView.owners.map((o) => [o.email, o.cls, o.comments, o.allCls, o.allComments, o.factor]), [
+    ['dave@x.org', 0, 0, 50, 100, null], ['erin@x.org', 0, 0, 0, 0, null],
   ]);
-  // Ascending sort by in-dir CLs puts erin (0 in z/, 0 overall) before dave (0 in z/, 50 overall).
+  assert.ok(Math.abs(zView.owners[0].allFactor! - 100 / 29) < 1e-9);
+  assert.equal(zView.owners[1].allFactor, 0);
+  // Ascending sort by in-dir CLs or factor puts erin (0 overall) before dave (50 CLs / 100 comments overall).
   assert.deepEqual(L.sortOwnerLoad(zView.owners, 'cls', true).map((o) => o.email), ['erin@x.org', 'dave@x.org']);
-  assert.deepEqual(L.sortOwnerLoad(zView.owners, 'allCls', false).map((o) => o.email), ['dave@x.org', 'erin@x.org']);
+  assert.deepEqual(L.sortOwnerLoad(zView.owners, 'factor', true).map((o) => o.email), ['erin@x.org', 'dave@x.org']);
+  assert.deepEqual(L.sortOwnerLoad(zView.owners, 'allFactor', false).map((o) => o.email), ['dave@x.org', 'erin@x.org']);
+  // Factor formatting.
+  const Fmt = await import('../src/format.ts');
+  assert.equal(Fmt.fmtFactor(null), '–');
+  assert.equal(Fmt.fmtFactor(0), '0×');
+  assert.equal(Fmt.fmtFactor(0.004), '<0.01×');
+  assert.equal(Fmt.fmtFactor(0.083), '0.08×');
+  assert.equal(Fmt.fmtFactor(0.5), '0.5×');
+  assert.equal(Fmt.fmtFactor(5), '5×');
+  assert.equal(Fmt.fmtFactor(12.4), '12×');
 });
 
 test('feedback index download: URLs and the Markdown of threads', async () => {

@@ -328,14 +328,16 @@ is spread across owners and identify who has spare capacity to step up:
   inherited from.
 - **Histogram**: share of owners across nine fixed bins (`0`, `1–2`, `3–5`,
   `6–10`, `11–25`, `26–50`, `51–100`, `101–250`, `251+`), for either CLs
-  reviewed or comments added. When a directory is selected, its owners'
-  in-directory distribution is drawn beside the overall Chromium owners
-  distribution so directories of different sizes can be compared directly.
-- **In-directory vs All Chromium columns**: when filtered to a directory, the
-  table shows each owner's CLs reviewed and comments both **in that
-  directory** and across **All Chromium**, separating owners who did few
-  reviews there because they carry heavy review load elsewhere from active
-  owners with light overall load. Every column sorts ascending or descending.
+  reviewed or comments added, drawn as a single series for all Chromium owners
+  or for the selected directory's owners in that directory.
+- **Per-owner table and factor vs mean**: a single-section table showing each
+  owner's CLs reviewed, comments added, and factor compared to the mean per
+  listed owner (`CLs vs mean` or `Comments vs mean`, e.g. `5×`, `0.5×`) for
+  either all of Chromium or the selected directory. When filtered to a
+  directory, an **All Chromium vs mean** column compares each owner's total
+  review load across all of Chromium against the all-Chromium owner mean,
+  separating owners who carry heavy load elsewhere from active owners with
+  lighter overall load. Every column sorts ascending or descending.
 
 ## Data flow
 
