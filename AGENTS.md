@@ -206,8 +206,9 @@ No pull requests, and linear history (never a merge commit).
 **Deploying** is how cosh pushes (only when the user explicitly says push or
 deploy, including in the weekly review session below):
 first `python3 -m cosh.r2 publish` from the main checkout and wait for it to finish, then
-`git push` `main` (GitHub Pages). The site must never go live before the
-R2 files it reads (`docs/r2.md`, "Deploying"); nothing else uploads to R2.
+`git push` `main`, then monitor the GitHub Pages workflow run until it finishes and fix
+and re-push any failure before reporting done (`docs/r2.md`, "Deploying"). The site must
+never go live before the R2 files it reads; nothing else uploads to R2.
 
 ## Scheduled weekly update
 

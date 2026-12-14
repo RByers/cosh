@@ -90,3 +90,5 @@ In the `argusRemote` session opened by `cosh.weekly`:
       live site never goes live before the R2 objects it reads (`docs/r2.md`).
    2. `git -C ~/projects/cosh fetch origin main`, rebase only unpushed commits onto `origin/main`
       if it moved, then `git -C ~/projects/cosh push origin main` (never force-push).
+   3. Monitor the GitHub Pages workflow run until it succeeds, and fix and re-push any failure
+      (`docs/r2.md`, "Deploying").
