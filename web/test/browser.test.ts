@@ -4667,7 +4667,7 @@ test('review load: unfiltered owners list caps at 50 with Show all, while a filt
   await page.close();
 });
 
-test('review load: collapsed top 20 reviewers section renders dual-axis charts when opened', async () => {
+test('review load: collapsed top 50 reviewers section renders dual-axis charts when opened', async () => {
   const { page, errors } = await loadPage('#code=all');
   // Starts collapsed and visible, without creating any top-reviewer charts until opened.
   assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).hidden), false);

@@ -112,7 +112,7 @@ export interface All extends Series {
   others: OtherEntry[];
   /** Everything's OWNERS figures, the day of the OWNERS files read, and the roster; null when unread. */
   owners?: OwnersRoster | null;
-  /** Past-year top 20 reviewers' weekly lines reviewed, comments added and addressed comments. */
+  /** Past-year top 50 reviewers' weekly lines reviewed, comments added and addressed comments. */
   top_reviewers?: TopReviewers | null;
   /** Same figures restricted to production code (tests, non-production directories and unshipped third_party code removed). */
   prod?: ProdView | null;

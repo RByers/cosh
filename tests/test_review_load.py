@@ -907,6 +907,7 @@ class TopReviewersTest(unittest.TestCase):
 
                 data, *_ = L.compute(g, d, t, labels_path=lpath)
 
+            self.assertEqual(L.TOP_REVIEWERS, 50)
             tr = data["top_reviewers"]
             w28 = tr["weeks"].index("2026-W28")
             w29 = tr["weeks"].index("2026-W29")

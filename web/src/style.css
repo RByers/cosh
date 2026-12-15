@@ -3232,7 +3232,7 @@ button.rl-sort:hover {
   overflow-wrap: anywhere;
 }
 
-/* Collapsed Top 20 reviewers sub-analysis on Review Load. */
+/* Collapsed Top 50 reviewers sub-analysis on Review Load. */
 .rl-top-controls {
   margin: 10px 0 8px;
 }

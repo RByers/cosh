@@ -1337,9 +1337,9 @@
       "tier": "published",
       "tracked_in_git": true,
       "rebuildable": true,
-      "size": "734 KB (223 KB gzipped)",
+      "size": "729 KB (231 KB gzipped)",
       "size_as_of": "2026-12-15",
-      "purpose": "Quarters since 2017Q3, last 104 weeks, directory and OWNERS tables and roster, and past-year top 20 reviewers, for all and production code.",
+      "purpose": "Quarters since 2017Q3, last 104 weeks, directory and OWNERS tables and roster, and past-year top 50 reviewers, for all and production code.",
       "notes": "Weekly series updates with each fetched week; the quarterly figures, OWNERS roster and R2 files change only when a quarter completes."
     },
     {
@@ -2382,7 +2382,7 @@
         "cosh/classify.py",
         "cosh/summarize.py"
       ],
-      "purpose": "Writes Review Load's files: quarterly and 2-year weekly series, directory and OWNERS tables, past-year top 20 reviewers, and per-reviewer and per-quarter files (all and `prod`).",
+      "purpose": "Writes Review Load's files: quarterly and 2-year weekly series, directory and OWNERS tables, past-year top 50 reviewers, and per-reviewer and per-quarter files (all and `prod`).",
       "inputs": [
         "shared/chromium",
         "data/private/commits.sqlite",

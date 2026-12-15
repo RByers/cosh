@@ -431,10 +431,10 @@
       </section>
 
       <details id="top-reviewers" class="card rf-method rl-top-reviewers" hidden>
-        <summary><h2><a class="section-anchor" href="#top-reviewers" aria-label="Link to this section" title="Link to this section">#</a>Top 20 reviewers over the past year</h2></summary>
+        <summary><h2><a class="section-anchor" href="#top-reviewers" aria-label="Link to this section" title="Link to this section">#</a>Top 50 reviewers over the past year</h2></summary>
         <p id="rl-top-note" class="note"></p>
         <template data-msg="top-note">
-          The 20 people who reviewed the most <span data-if="prod">production-code </span>CLs from
+          The 50 people who reviewed the most <span data-if="prod">production-code </span>CLs from
           <slot name="from"></slot> to <slot name="to"></slot> (bot-authored CLs, reverts, large-scale changes and
           mechanical commits left out, as above). Each chart pairs weekly lines reviewed (left axis) with total and
           addressed comments per 100 lines reviewed (right axis), and lists the reviewer's top five directories by
@@ -560,7 +560,7 @@
           are <code>OWNERS</code> files inside excluded directories.
         </p>
         <p id="top-reviewers-method" class="note">
-          <a class="section-anchor" href="#top-reviewers-method" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Top 20 reviewers over the past year</strong> selects the 20 reviewers with the most reviewed commits
+          <a class="section-anchor" href="#top-reviewers-method" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Top 50 reviewers over the past year</strong> selects the 50 reviewers with the most reviewed commits
           landed over the newest 52 whole weeks (bot-authored commits, reverts, large-scale changes and mechanical
           commits excluded, and restricted to production code when that switch is on). Weekly <strong>comments added</strong>
           cover all non-bot review comments they wrote on human-owned <code>chromium/src</code> <code>main</code> CLs
