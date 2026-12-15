@@ -3,7 +3,7 @@
 // reviewer up by the address typed (never offering completions: their data
 // is in a bucket that can't be listed) to add their figures. The
 // address is never put in the URL.
-import { Chart, Filler, type ChartDataset } from 'chart.js';
+import { Chart, Filler, type ChartDataset, type Plugin } from 'chart.js';
 import { readTheme, weekAxis, withAlpha, type Theme } from './charts.ts';
 import { weekMonday, weekSunday, weekTitle } from './data.ts';
 import { isPersonFile, looksLikeEmail, personFile } from './feedback.ts';
@@ -70,6 +70,7 @@ declare global {
       charts: Record<string, Chart>;
       linesYoyChart: Chart | null;
       ownersChart: Chart | null;
+      topSummaryChart: Chart | null;
       topCharts: Chart[];
     };
   }
@@ -111,8 +112,9 @@ const state = {
 const charts: Record<string, Chart> = {};
 let linesYoyChart: Chart | null = null;
 let ownersChart: Chart | null = null;
+let topSummaryChart: Chart | null = null;
 const topCharts: Chart[] = [];
-window.__rl = { all: null, person: null, period: state.period, code: state.code, charts, linesYoyChart: null, ownersChart: null, topCharts };
+window.__rl = { all: null, person: null, period: state.period, code: state.code, charts, linesYoyChart: null, ownersChart: null, topSummaryChart: null, topCharts };
 
 const put = (target: Element, key: string, vars: Vars = {}) => target.replaceChildren(fragment(key, vars));
 
@@ -1141,12 +1143,19 @@ function renderCharts() {
 }
 
 function destroyTopCharts() {
+  topSummaryChart?.destroy();
+  topSummaryChart = null;
+  window.__rl!.topSummaryChart = null;
   for (const c of topCharts) c.destroy();
   topCharts.length = 0;
 }
 
 function fmtAfr(v: number | null): string {
   return ok(v) ? fmtNum(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '–';
+}
+
+function fmtPct(v: number | null): string {
+  return ok(v) ? fmtNum(v, { style: 'percent', maximumFractionDigits: 0 }) : '–';
 }
 
 function fmtRate(v: number, smooth: number): string {
@@ -1189,15 +1198,30 @@ function renderTopReviewers() {
   const smoothRadio = document.querySelector<HTMLInputElement>(`#rl-top-smooth input[value="${smooth}"]`);
   if (smoothRadio) smoothRadio.checked = true;
 
-  const cards = top.people.map((r: TopReviewer, idx: number) => {
+  const entries = top.people.map((r: TopReviewer, idx: number) => ({ r, idx, sum: topReviewerSummary(r) }));
+
+  // Summary scatter: 2nd-half / 1st-half lines reviewed ratio (log X) vs 2nd-half addressed rate / 100 lines (Y).
+  interface SumPoint { x: number; y: number; idx: number; label: string; r: TopReviewer; sum: ReturnType<typeof topReviewerSummary> }
+  const sumPoints: SumPoint[] = entries
+    .filter((e) => ok(e.sum.linesRatio) && e.sum.linesRatio > 0 && ok(e.sum.afr2))
+    .map((e) => ({
+      x: e.sum.linesRatio!,
+      y: e.sum.afr2!,
+      idx: e.idx,
+      label: e.r.email.split('@')[0],
+      r: e.r,
+      sum: e.sum,
+    }));
+
+  const cards = entries.map(({ r, idx, sum }) => {
     const card = el('article', undefined, 'rl-top-card');
+    card.id = `rl-top-card-${idx + 1}`;
     const head = el('div', undefined, 'rl-top-head');
     head.append(el('span', `#${idx + 1}`, 'rl-top-rank'));
     if (r.name) head.append(el('span', r.name, 'rl-top-name'));
     head.append(el('span', r.email, 'rl-top-email'));
     card.append(head);
 
-    const sum = topReviewerSummary(r);
     const stats = el('div', undefined, 'rl-top-stats');
     const sCls = el('span');
     put(sCls, 'top-stat-cls', { n: fmtInt(r.cls) });
@@ -1206,18 +1230,16 @@ function renderTopReviewers() {
       n: fmtBig(sum.totalLines),
       chg: ok(sum.linesChange) ? fmtChange(sum.linesChange) : '',
     });
-    const sComm = el('span');
-    put(sComm, 'top-stat-comments', {
-      comm: fmtInt(sum.totalComments),
-      addr: fmtInt(sum.totalAddressed),
-      pct: ok(sum.addressedShare) ? fmtNum(sum.addressedShare, { style: 'percent', maximumFractionDigits: 0 }) : '',
+    const sTot = el('span');
+    put(sTot, 'top-stat-tot-rate', { r1: fmtAfr(sum.totalRate1), r2: fmtAfr(sum.totalRate2) });
+    const sAddr = el('span');
+    put(sAddr, 'top-stat-addr-rate', {
+      a1: fmtAfr(sum.afr1),
+      a2: fmtAfr(sum.afr2),
+      s1: fmtPct(sum.addrShare1),
+      s2: ok(sum.addrShare2) ? fmtPct(sum.addrShare2) : '',
     });
-    stats.append(sCls, sLines, sComm);
-    if (ok(sum.afr1) || ok(sum.afr2)) {
-      const sAfr = el('span');
-      put(sAfr, 'top-stat-afr', { afr1: fmtAfr(sum.afr1), afr2: fmtAfr(sum.afr2) });
-      stats.append(sAfr);
-    }
+    stats.append(sCls, sLines, sTot, sAddr);
     card.append(stats);
 
     const wrap = el('div', undefined, 'chart rl-top-chart');
@@ -1230,6 +1252,127 @@ function renderTopReviewers() {
   });
 
   grid.replaceChildren(...cards.map((c) => c.card));
+
+  const sumCanvas = $<HTMLCanvasElement>('#rl-top-summary');
+  const sumLabels: Plugin<'scatter'> = {
+    id: 'rlTopSummaryLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx, chartArea, scales } = chart;
+      if (!chartArea) return;
+      ctx.save();
+      // Dashed 1x baseline on the horizontal ratio axis.
+      const x1 = scales.x.getPixelForValue(1);
+      if (x1 >= chartArea.left && x1 <= chartArea.right) {
+        ctx.strokeStyle = t.baseline;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x1, chartArea.top);
+        ctx.lineTo(x1, chartArea.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      // Point labels with simple collision dodging.
+      ctx.font = `11px ${t.font}`;
+      ctx.fillStyle = t.text;
+      ctx.textBaseline = 'middle';
+      const meta = chart.getDatasetMeta(0);
+      const placed: { x: number; y: number; w: number; h: number }[] = [];
+      const h = 13;
+      const items = sumPoints.map((pt, i) => ({
+        pt,
+        px: meta.data[i]?.x ?? 0,
+        py: meta.data[i]?.y ?? 0,
+      })).sort((a, b) => a.py - b.py);
+      for (const { pt, px, py } of items) {
+        const w = ctx.measureText(pt.label).width;
+        const rightSide = px + 8 + w <= chartArea.right - 2;
+        const lx = rightSide ? px + 8 : px - 8 - w;
+        let ly = py;
+        for (let step = 0; step < 6; step++) {
+          const hit = placed.some((b) => lx < b.x + b.w + 3 && lx + w + 3 > b.x && Math.abs(ly - b.y) < h);
+          if (!hit) break;
+          ly = py + (step % 2 === 0 ? 1 : -1) * Math.ceil((step + 1) / 2) * h;
+        }
+        ly = Math.max(chartArea.top + 7, Math.min(chartArea.bottom - 7, ly));
+        placed.push({ x: lx, y: ly, w, h });
+        ctx.textAlign = 'left';
+        ctx.fillText(pt.label, lx, ly);
+      }
+      ctx.restore();
+    },
+  };
+
+  topSummaryChart = new Chart<'scatter', SumPoint[]>(sumCanvas, {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        data: sumPoints,
+        backgroundColor: withAlpha(t.series[0], 0.8),
+        borderColor: t.series[0],
+        borderWidth: 1.5,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+      }],
+    },
+    plugins: [sumLabels],
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      onClick: (_ev, els) => {
+        if (!els.length) return;
+        const pt = sumPoints[els[0].index];
+        const target = document.getElementById(`rl-top-card-${pt.idx + 1}`);
+        if (!target) return;
+        for (const elCard of grid.querySelectorAll('.rl-top-card-hit')) elCard.classList.remove('rl-top-card-hit');
+        target.classList.add('rl-top-card-hit');
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: (items) => {
+              if (!items.length) return '';
+              const pt = sumPoints[items[0].dataIndex];
+              return pt.r.name ? `#${pt.idx + 1} ${pt.r.name} (${pt.r.email})` : `#${pt.idx + 1} ${pt.r.email}`;
+            },
+            label: (ctx) => {
+              const pt = sumPoints[ctx.dataIndex];
+              const s = pt.sum;
+              return [
+                msg('top-sum-tip-lines', { l1: fmtBig(s.lines1), l2: fmtBig(s.lines2), ratio: fmtFactor(s.linesRatio) }),
+                msg('top-sum-tip-tot', { r1: fmtAfr(s.totalRate1), r2: fmtAfr(s.totalRate2) }),
+                msg('top-sum-tip-addr', { a1: fmtAfr(s.afr1), a2: fmtAfr(s.afr2) }),
+                msg('top-sum-tip-share', { s1: fmtPct(s.addrShare1), s2: fmtPct(s.addrShare2) }),
+              ];
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          ...axis(t, msg('axis-top-sum-x')),
+          type: 'logarithmic',
+          afterBuildTicks: (scale) => {
+            const ticks = [0.25, 0.5, 1, 2, 4, 8, 16].filter((v) => v >= scale.min * 0.7 && v <= scale.max * 1.4);
+            if (ticks.length >= 2) scale.ticks = ticks.map((value) => ({ value }));
+          },
+          ticks: {
+            color: t.text,
+            font: { family: t.font },
+            callback: (v) => fmtFactor(Number(v)),
+          },
+        },
+        y: {
+          ...axis(t, msg('axis-top-sum-y')),
+          beginAtZero: true,
+        },
+      },
+    },
+  });
+  window.__rl!.topSummaryChart = topSummaryChart;
 
   for (const { canvas, r } of cards) {
     const s = topReviewerSeries(top.weeks, r, smooth);
@@ -1245,14 +1388,16 @@ function renderTopReviewers() {
         backgroundColor: withAlpha(t.series[0], 0.10),
         borderWidth: 2,
       }),
-      line(msg('legend-top-comments'), s.comments, t.series[1], {
+      line(msg('legend-top-comments'), s.commentRate, t.series[1], {
         yAxisID: 'y1',
         borderDash: [5, 3],
         borderWidth: 1.75,
+        spanGaps: true,
       }),
-      line(msg('legend-top-addressed'), s.addressed, t.series[2], {
+      line(msg('legend-top-addressed'), s.addressedRate, t.series[2], {
         yAxisID: 'y1',
         borderWidth: 2,
+        spanGaps: true,
       }),
     ];
     const chart = new Chart<'bar' | 'line', (number | null)[], string>(canvas, {
@@ -1270,19 +1415,14 @@ function renderTopReviewers() {
               label: (ctx) => {
                 const v = ctx.parsed.y;
                 if (v === null || v === undefined) return '';
-                const base = `${ctx.dataset.label}: ${fmtRate(v, smooth)}`;
-                if (ctx.datasetIndex === 2) {
-                  const comm = s.comments[ctx.dataIndex];
-                  if (comm > 0) return `${base} (${fmtNum(v / comm, { style: 'percent', maximumFractionDigits: 0 })})`;
+                const i = ctx.dataIndex;
+                if (ctx.datasetIndex === 0) return `${ctx.dataset.label}: ${fmtRate(v, smooth)} / wk`;
+                if (ctx.datasetIndex === 1) {
+                  return `${ctx.dataset.label}: ${fmtAfr(v)} (${fmtRate(s.comments[i], smooth)} / wk)`;
                 }
-                return base;
-              },
-              afterBody: (items) => {
-                if (!items.length) return [];
-                const i = items[0].dataIndex;
-                const ln = s.lines[i];
-                if (!ln || ln <= 0) return [];
-                return [msg('top-tip-afr', { afr: fmtAfr((100 * s.addressed[i]) / ln) })];
+                const comm = s.comments[i];
+                const share = comm > 0 ? `, ${fmtPct(s.addressed[i] / comm)} addressed` : '';
+                return `${ctx.dataset.label}: ${fmtAfr(v)} (${fmtRate(s.addressed[i], smooth)} / wk${share})`;
               },
             },
           },
@@ -1297,11 +1437,15 @@ function renderTopReviewers() {
             title: { display: true, text: msg('axis-top-lines'), color: t.series[0] },
           },
           y1: {
-            ...axis(t, msg('axis-top-comments')),
+            ...axis(t, msg('axis-top-rate')),
             position: 'right',
             beginAtZero: true,
             grid: { drawOnChartArea: false },
-            ticks: { color: t.text, font: { family: t.font }, callback: (v) => fmtBig(Number(v)) },
+            ticks: {
+              color: t.text,
+              font: { family: t.font },
+              callback: (v) => fmtNum(Number(v), { maximumFractionDigits: 1 }),
+            },
           },
         },
       },

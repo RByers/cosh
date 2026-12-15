@@ -4639,11 +4639,12 @@ test('review load: collapsed top 20 reviewers section renders dual-axis charts w
   // Starts collapsed and visible, without creating any top-reviewer charts until opened.
   assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).hidden), false);
   assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), false);
-  assert.equal(await page.evaluate(() => window.__rl!.topCharts.length), 0);
+  assert.equal(await page.evaluate(() => window.__rl!.topSummaryChart === null && window.__rl!.topCharts.length === 0), true);
 
-  // Opening renders one dual-axis chart per reviewer with the three series (4-week rolling avg by default).
+  // Opening renders the summary scatter plot plus one dual-axis chart per reviewer (4-week average by default).
   await page.click('#top-reviewers > summary');
   assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), true);
+  assert.equal(await page.evaluate(() => window.__rl!.topSummaryChart?.data.datasets[0].data.length), 2);
   const top = () => page.evaluate(() => window.__rl!.topCharts.map((c) => ({
     n: c.data.labels?.length ?? 0,
     sets: c.data.datasets.map((d) => ({ label: d.label, yAxisID: (d as { yAxisID?: string }).yAxisID })),
@@ -4653,8 +4654,8 @@ test('review load: collapsed top 20 reviewers section renders dual-axis charts w
   assert.equal(opened[0].n, 3); // 6 weeks -> 3 points of 4-week rolling avg
   assert.deepEqual(opened[0].sets, [
     { label: 'Lines reviewed (left axis)', yAxisID: 'y' },
-    { label: 'Comments added (right axis)', yAxisID: 'y1' },
-    { label: 'Comments addressed (right axis)', yAxisID: 'y1' },
+    { label: 'Total comments / 100 lines (right axis)', yAxisID: 'y1' },
+    { label: 'Addressed comments / 100 lines (right axis)', yAxisID: 'y1' },
   ]);
   const text = await page.$eval('#top-reviewers', (e) => e.textContent!);
   assert.match(text, /Alice Reviewer/);
@@ -4668,6 +4669,7 @@ test('review load: collapsed top 20 reviewers section renders dual-axis charts w
   const prodTop = await top();
   assert.equal(prodTop.length, 1);
   assert.equal(prodTop[0].n, 6);
+  assert.equal(await page.evaluate(() => window.__rl!.topSummaryChart?.data.datasets[0].data.length), 1);
   assert.match(await page.$eval('#rl-top-note', (e) => e.textContent!), /production-code CLs/);
 
   assert.deepEqual(errors, []);

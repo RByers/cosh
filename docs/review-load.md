@@ -70,10 +70,14 @@ mid-2017), with two switches at the top:
 7. **Top 20 reviewers over the past year** (collapsed by default): for the 20
    reviewers who approved the most reviewed CLs over the newest 52 whole weeks
    (bot-authored CLs, reverts, large-scale changes and mechanical commits left
-   out, respecting the **Code** switch), one dual-axis chart per reviewer
-   showing weekly lines reviewed (left axis) alongside review comments added
-   and comments addressed (both on the right axis), with a 4-week rolling
-   average / weekly toggle and first-half vs second-half summary stats.
+   out, respecting the **Code** switch), a summary scatter plot comparing
+   second-half vs first-half growth in lines reviewed (log scale) against
+   second-half addressed comments per 100 lines reviewed (clicking a point
+   jumps to that reviewer's card), followed by one dual-axis chart per reviewer
+   showing weekly lines reviewed (left axis) alongside total and addressed
+   comments per 100 lines reviewed (both on the right axis, computed from each
+   window's sums), with a 4-week average / weekly toggle and first-half vs
+   second-half summary stats.
 
 Typing an address adds that reviewer: a line on each quarterly chart (commits they
 reviewed, lines they reviewed, their turn-to-answer time, the hours CLs

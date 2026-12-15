@@ -888,41 +888,41 @@ export interface TopReviewerSeries {
   lines: number[];
   comments: number[];
   addressed: number[];
+  /** Total comments per 100 lines reviewed (ratio of sums over each smoothing window; null when lines = 0). */
+  commentRate: (number | null)[];
+  /** Addressed comments per 100 lines reviewed (ratio of sums over each smoothing window; null when lines = 0). */
+  addressedRate: (number | null)[];
 }
 
-/** Smooths a top reviewer's weekly series with a trailing `window`-week mean (1 = raw weekly). */
+/** Smooths a top reviewer's weekly series with a trailing `window`-week mean (1 = raw weekly)
+ * and computes comment and addressed rates per 100 lines reviewed from each window's sums. */
 export function topReviewerSeries(weeks: readonly string[], r: TopReviewer, window: number): TopReviewerSeries {
   const n = Math.min(weeks.length, r.lines.length, r.comments.length, r.addressed.length);
   const w = Math.max(1, Math.floor(window));
-  if (w <= 1 || n < w) {
-    const ws = weeks.slice(0, n);
-    return {
-      weeks: ws,
-      windowStarts: ws,
-      lines: r.lines.slice(0, n),
-      comments: r.comments.slice(0, n),
-      addressed: r.addressed.slice(0, n),
-    };
-  }
+  const eff = w <= 1 || n < w ? 1 : w;
   const outWeeks: string[] = [];
   const windowStarts: string[] = [];
   const lines: number[] = [];
   const comments: number[] = [];
   const addressed: number[] = [];
-  for (let i = w - 1; i < n; i++) {
+  const commentRate: (number | null)[] = [];
+  const addressedRate: (number | null)[] = [];
+  for (let i = eff - 1; i < n; i++) {
     let sl = 0, sc = 0, sa = 0;
-    for (let j = i - w + 1; j <= i; j++) {
+    for (let j = i - eff + 1; j <= i; j++) {
       sl += r.lines[j];
       sc += r.comments[j];
       sa += r.addressed[j];
     }
     outWeeks.push(weeks[i]);
-    windowStarts.push(weeks[i - w + 1]);
-    lines.push(sl / w);
-    comments.push(sc / w);
-    addressed.push(sa / w);
+    windowStarts.push(weeks[i - eff + 1]);
+    lines.push(sl / eff);
+    comments.push(sc / eff);
+    addressed.push(sa / eff);
+    commentRate.push(sl > 0 ? (100 * sc) / sl : null);
+    addressedRate.push(sl > 0 ? (100 * sa) / sl : null);
   }
-  return { weeks: outWeeks, windowStarts, lines, comments, addressed };
+  return { weeks: outWeeks, windowStarts, lines, comments, addressed, commentRate, addressedRate };
 }
 
 export interface TopReviewerSummary {
@@ -930,14 +930,19 @@ export interface TopReviewerSummary {
   lines1: number;
   lines2: number;
   linesChange: number | null;
+  linesRatio: number | null;
   totalComments: number;
   totalAddressed: number;
   addressedShare: number | null;
+  addrShare1: number | null;
+  addrShare2: number | null;
+  totalRate1: number | null;
+  totalRate2: number | null;
   afr1: number | null;
   afr2: number | null;
 }
 
-/** First-half vs second-half totals and reviewer AFR (addressed comments per 100 lines reviewed). */
+/** First-half vs second-half totals, volume ratio, comment rate and reviewer AFR (per 100 lines reviewed). */
 export function topReviewerSummary(r: TopReviewer): TopReviewerSummary {
   const n = Math.min(r.lines.length, r.comments.length, r.addressed.length);
   const mid = Math.floor(n / 2);
@@ -961,9 +966,14 @@ export function topReviewerSummary(r: TopReviewer): TopReviewerSummary {
     lines1,
     lines2,
     linesChange: lines1 > 0 ? (lines2 - lines1) / lines1 : null,
+    linesRatio: lines1 > 0 ? lines2 / lines1 : null,
     totalComments,
     totalAddressed,
     addressedShare: totalComments > 0 ? totalAddressed / totalComments : null,
+    addrShare1: comm1 > 0 ? addr1 / comm1 : null,
+    addrShare2: comm2 > 0 ? addr2 / comm2 : null,
+    totalRate1: lines1 > 0 ? (100 * comm1) / lines1 : null,
+    totalRate2: lines2 > 0 ? (100 * comm2) / lines2 : null,
     afr1: lines1 > 0 ? (100 * addr1) / lines1 : null,
     afr2: lines2 > 0 ? (100 * addr2) / lines2 : null,
   };

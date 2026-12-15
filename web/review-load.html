@@ -431,9 +431,21 @@
         <template data-msg="top-note">
           The 20 people who reviewed the most <span data-if="prod">production-code </span>CLs from
           <slot name="from"></slot> to <slot name="to"></slot> (bot-authored CLs, reverts, large-scale changes and
-          mechanical commits left out, as above). Each chart shows weekly lines reviewed (left axis) alongside review
-          comments added and comments addressed (both on the right axis).
+          mechanical commits left out, as above). The summary plot compares each reviewer's second-half growth in
+          lines reviewed against their second-half addressed comment rate; select any point to jump to their chart
+          below. Each reviewer's chart pairs weekly lines reviewed (left axis) with total and addressed comments per
+          100 lines reviewed (right axis) — a wide gap between the two rates means fewer comments led to changes, while
+          rates can also vary naturally with the kind of code reviewed (deletions, routine cleanups, familiar areas).
         </template>
+        <div class="chart rl-top-summary-chart">
+          <canvas id="rl-top-summary" role="img" aria-label="Scatter plot of the top 20 reviewers: second-half versus first-half ratio of lines reviewed on the horizontal axis against second-half addressed comments per 100 lines reviewed on the vertical axis."></canvas>
+        </div>
+        <template data-msg="axis-top-sum-x">lines reviewed: 2nd half ÷ 1st half (log scale)</template>
+        <template data-msg="axis-top-sum-y">addressed comments / 100 lines (2nd half)</template>
+        <template data-msg="top-sum-tip-lines">Lines reviewed: <slot name="l1"></slot> → <slot name="l2"></slot> (<slot name="ratio"></slot>)</template>
+        <template data-msg="top-sum-tip-tot">Total comment rate: <slot name="r1"></slot> → <slot name="r2"></slot> / 100 lines</template>
+        <template data-msg="top-sum-tip-addr">Addressed rate: <slot name="a1"></slot> → <slot name="a2"></slot> / 100 lines</template>
+        <template data-msg="top-sum-tip-share">Addressed share: <slot name="s1"></slot> → <slot name="s2"></slot></template>
         <div class="toggles rl-top-controls">
           <fieldset id="rl-top-smooth" class="segmented chart-toggle">
             <legend>Smoothing</legend>
@@ -443,17 +455,16 @@
         </div>
         <ul id="rl-top-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
         <template data-msg="legend-top-lines">Lines reviewed (left axis)</template>
-        <template data-msg="legend-top-comments">Comments added (right axis)</template>
-        <template data-msg="legend-top-addressed">Comments addressed (right axis)</template>
+        <template data-msg="legend-top-comments">Total comments / 100 lines (right axis)</template>
+        <template data-msg="legend-top-addressed">Addressed comments / 100 lines (right axis)</template>
         <template data-msg="axis-top-lines">lines / wk</template>
-        <template data-msg="axis-top-comments">comments / wk</template>
+        <template data-msg="axis-top-rate">comments / 100 lines</template>
         <template data-msg="top-stat-cls"><slot name="n"></slot> CLs</template>
         <template data-msg="top-stat-lines"><slot name="n"></slot> lines<span data-if="chg"> (<slot name="chg"></slot> 2nd half)</span></template>
-        <template data-msg="top-stat-comments"><slot name="comm"></slot> comments, <slot name="addr"></slot> addressed<span data-if="pct"> (<slot name="pct"></slot>)</span></template>
-        <template data-msg="top-stat-afr">Reviewer AFR: <slot name="afr1"></slot> → <slot name="afr2"></slot> / 100 lines</template>
-        <template data-msg="top-tip-afr">Reviewer AFR: <slot name="afr"></slot> addressed / 100 lines</template>
+        <template data-msg="top-stat-tot-rate">Total: <slot name="r1"></slot> → <slot name="r2"></slot> / 100 lines</template>
+        <template data-msg="top-stat-addr-rate">Addressed: <slot name="a1"></slot> → <slot name="a2"></slot> / 100 lines<span data-if="s2"> (<slot name="s1"></slot> → <slot name="s2"></slot> of comments)</span></template>
         <template data-msg="top-tip-range">4 weeks: <slot name="start"></slot> – <slot name="end"></slot></template>
-        <template data-msg="top-chart-aria"><slot name="who"></slot>: weekly lines reviewed, comments added and comments addressed</template>
+        <template data-msg="top-chart-aria"><slot name="who"></slot>: weekly lines reviewed, total comments per 100 lines and addressed comments per 100 lines</template>
         <div id="rl-top-grid" class="rl-top-grid"></div>
       </details>
 

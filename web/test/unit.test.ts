@@ -2112,20 +2112,34 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   const raw = L.topReviewerSeries(trWeeks, trAll, 1);
   assert.deepEqual(raw.weeks, trWeeks);
   assert.deepEqual(raw.lines, trAll.lines);
+  assert.deepEqual(raw.commentRate.map((v) => Math.round(v! * 100) / 100), [4, 3, 2.67, 2.5, 2.4, 2]);
+  assert.deepEqual(raw.addressedRate.map((v) => Math.round(v! * 100) / 100), [2, 1.5, 1.33, 1.25, 1.2, 1]);
   const roll4 = L.topReviewerSeries(trWeeks, trAll, 4);
   assert.deepEqual(roll4.weeks, ['2026-W37', '2026-W38', '2026-W39']);
   assert.deepEqual(roll4.windowStarts, ['2026-W34', '2026-W35', '2026-W36']);
   assert.deepEqual(roll4.lines, [250, 350, 475]);
   assert.deepEqual(roll4.comments, [7, 9, 11]);
   assert.deepEqual(roll4.addressed, [3.5, 4.5, 5.5]);
+  // Window rates are ratio of sums (e.g. 28 / 1000 * 100 = 2.8), not mean of weekly ratios.
+  assert.ok(Math.abs(roll4.commentRate[0]! - 2.8) < 1e-9);
+  assert.ok(Math.abs(roll4.addressedRate[0]! - 1.4) < 1e-9);
+  // Zero lines yields null rates rather than Infinity/NaN.
+  const zeroWeek = L.topReviewerSeries(['2026-W39'], { email: 'z@x.org', cls: 0, lines: [0], comments: [2], addressed: [1] }, 1);
+  assert.deepEqual(zeroWeek.commentRate, [null]);
+  assert.deepEqual(zeroWeek.addressedRate, [null]);
   const sum = L.topReviewerSummary(trAll);
   assert.equal(sum.totalLines, 2200);
   assert.equal(sum.lines1, 600);
   assert.equal(sum.lines2, 1600);
   assert.ok(Math.abs(sum.linesChange! - 1000 / 600) < 1e-9);
+  assert.ok(Math.abs(sum.linesRatio! - 1600 / 600) < 1e-9);
   assert.equal(sum.totalComments, 54);
   assert.equal(sum.totalAddressed, 27);
   assert.equal(sum.addressedShare, 0.5);
+  assert.equal(sum.addrShare1, 0.5);
+  assert.equal(sum.addrShare2, 0.5);
+  assert.ok(Math.abs(sum.totalRate1! - 3) < 1e-9);
+  assert.ok(Math.abs(sum.totalRate2! - (100 * 36) / 1600) < 1e-9);
   assert.ok(Math.abs(sum.afr1! - 1.5) < 1e-9);
   assert.ok(Math.abs(sum.afr2! - (100 * 18) / 1600) < 1e-9);
 });
