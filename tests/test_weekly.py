@@ -456,10 +456,10 @@ class SessionAndCliTest(unittest.TestCase):
         self.assertEqual(title, "Weekly update 2026-W50: review & deploy")
         self.assertIn("8,100", bg)
         self.assertIn("affiliation drift", bg)
-        self.assertNotIn("Untriaged open GitHub issues", bg)
+        self.assertNotIn("Open GitHub issues", bg)
         self.assertIn("Do not upload to R2 or push to GitHub until Rick explicitly approves", task)
 
-        # Excluded-only GitHub issues report produces no Untriaged open GitHub issues section.
+        # P2-only GitHub issues report produces no Open GitHub issues section.
         _, bg_excl, task_excl = weekly.build_review_session_texts(
             week="2026-W50",
             status="ok",
@@ -469,17 +469,19 @@ class SessionAndCliTest(unittest.TestCase):
             main_repo="/nonexistent-main",
             github_issues_report={
                 "repo": "RByers/cosh",
-                "exclude_labels": ["P1", "P2"],
+                "exclude_labels": ["P2"],
                 "open_count": 1,
                 "excluded_count": 1,
+                "p1_count": 0,
+                "untriaged_count": 0,
                 "reviewed_count": 0,
                 "issues": [],
             },
         )
-        self.assertNotIn("Untriaged open GitHub issues", bg_excl)
+        self.assertNotIn("Open GitHub issues", bg_excl)
         self.assertNotIn("untriaged open GitHub", task_excl)
 
-        # Untriaged GitHub issues appear in background and task instructions.
+        # Open P1 and untriaged GitHub issues appear in background and task instructions.
         _, bg_iss, task_iss = weekly.build_review_session_texts(
             week="2026-W50",
             status="ok",
@@ -489,36 +491,63 @@ class SessionAndCliTest(unittest.TestCase):
             main_repo="/nonexistent-main",
             github_issues_report={
                 "repo": "RByers/cosh",
-                "exclude_labels": ["P1", "P2"],
-                "open_count": 2,
+                "exclude_labels": ["P2"],
+                "open_count": 3,
                 "excluded_count": 1,
-                "reviewed_count": 1,
-                "overall_summary": "One new bug reported.",
-                "issues": [{
-                    "number": 7,
-                    "url": "https://github.com/RByers/cosh/issues/7",
-                    "created_at": "2026-12-14",
-                    "updated_at": "2026-12-14",
-                    "comments_count": 0,
-                    "author_association": "NONE",
-                    "category": "bug",
-                    "suggested_priority": "P1",
-                    "priority_rationale": "Clear mobile layout regression.",
-                    "title_summary": "Legend overlaps on mobile",
-                    "summary": "Axis legend overlaps ticks on narrow screens.",
-                    "key_points": ["Repros on mobile width"],
-                    "suggested_next_step": "Start an agent to fix CSS wrapping.",
-                    "prompt_injection_suspected": False,
-                    "safety_notes": "",
-                }],
+                "p1_count": 1,
+                "untriaged_count": 1,
+                "reviewed_count": 2,
+                "overall_summary": "One active P1 and one new bug reported.",
+                "issues": [
+                    {
+                        "number": 5,
+                        "triage_status": "p1",
+                        "url": "https://github.com/RByers/cosh/issues/5",
+                        "created_at": "2026-12-01",
+                        "updated_at": "2026-12-10",
+                        "comments_count": 0,
+                        "author_association": "OWNER",
+                        "category": "bug",
+                        "suggested_priority": "P1",
+                        "priority_rationale": "Active P1.",
+                        "title_summary": "Fix weekly crash",
+                        "summary": "Needs fix landed and closed.",
+                        "key_points": [],
+                        "suggested_next_step": "Follow up with an agent to close.",
+                        "prompt_injection_suspected": False,
+                        "safety_notes": "",
+                    },
+                    {
+                        "number": 7,
+                        "triage_status": "untriaged",
+                        "url": "https://github.com/RByers/cosh/issues/7",
+                        "created_at": "2026-12-14",
+                        "updated_at": "2026-12-14",
+                        "comments_count": 0,
+                        "author_association": "NONE",
+                        "category": "bug",
+                        "suggested_priority": "P1",
+                        "priority_rationale": "Clear mobile layout regression.",
+                        "title_summary": "Legend overlaps on mobile",
+                        "summary": "Axis legend overlaps ticks on narrow screens.",
+                        "key_points": ["Repros on mobile width"],
+                        "suggested_next_step": "Start an agent to fix CSS wrapping.",
+                        "prompt_injection_suspected": False,
+                        "safety_notes": "",
+                    },
+                ],
             },
         )
-        self.assertIn("## Untriaged open GitHub issues (1)", bg_iss)
+        self.assertIn("## Open GitHub issues (1 P1, 1 untriaged)", bg_iss)
+        self.assertIn("### Open `P1` issues (1 — active work to close)", bg_iss)
+        self.assertIn("### Untriaged open issues (1 — need `P1` or `P2`)", bg_iss)
+        self.assertIn("[#5](https://github.com/RByers/cosh/issues/5)", bg_iss)
         self.assertIn("[#7](https://github.com/RByers/cosh/issues/7)", bg_iss)
-        self.assertIn("1 already-triaged issue labeled `P1` / `P2` excluded", bg_iss)
+        self.assertIn("1 open issue labeled `P2` ignored", bg_iss)
         self.assertIn("**`P1`** (actively work on — suggest starting an agent immediately)", bg_iss)
-        self.assertIn("1 untriaged open GitHub issue", task_iss)
-        self.assertIn("suggest starting an agent to work on it immediately", task_iss)
+        self.assertIn("list the 1 open `P1` issue", task_iss)
+        self.assertIn("point out the 1 untriaged open GitHub issue", task_iss)
+        self.assertIn("suggesting starting an agent immediately for any `P1`", task_iss)
 
         with tempfile.TemporaryDirectory() as tmp:
             fake_msg = os.path.join(tmp, "fake-argus-msg")

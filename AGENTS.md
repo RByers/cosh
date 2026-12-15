@@ -227,11 +227,12 @@ steps (`cosh classify` and `cosh.sentiment score`), run `cosh update`, verify
 build, offline `cosh.r2 publish --dry-run`, and 4-week anomaly checks, and —
 only if every check passes and `git status` touches only allowlisted data/config
 paths — fast-forward local `main` (updating `cosh-serve` on localhost) **without
-uploading to R2 or pushing to GitHub**. It then checks `RByers/cosh` for
-untriaged open GitHub issues (`cosh.github_issues`, excluding already-triaged
-`P1`/`P2`-labeled issues and summarizing the rest inside `bwrap` with a `P1`/`P2`
-priority suggestion) and opens an `argusRemote` session in `cosh` summarizing
-what changed, proposing `P1`/`P2` triage (suggesting starting an agent
-immediately for `P1`s), and asking the user whether to publish to R2 and push
-`main`. The run reports to argus-health's "Agent job cosh-weekly" tile; its logs
-are in `~/.local/state/scheduled-agent/cosh-weekly/`.
+uploading to R2 or pushing to GitHub**. It then checks `RByers/cosh` for open
+`P1` and untriaged GitHub issues (`cosh.github_issues`, ignoring only
+`P2`-labeled issues and summarizing open `P1`s and untriaged issues inside
+`bwrap` with a `P1`/`P2` priority suggestion for untriaged ones) and opens an
+`argusRemote` session in `cosh` summarizing what changed, listing open `P1`s,
+proposing `P1`/`P2` triage (suggesting starting an agent immediately for
+`P1`s), and asking the user whether to publish to R2 and push `main`. The run
+reports to argus-health's "Agent job cosh-weekly" tile; its logs are in
+`~/.local/state/scheduled-agent/cosh-weekly/`.

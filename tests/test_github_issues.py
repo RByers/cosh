@@ -78,9 +78,9 @@ class GitHubIssuesTest(unittest.TestCase):
                             "updated_at": "2026-12-01T10:00:00Z",
                             "author_association": "OWNER",
                             "labels": [{"name": "P1"}],
-                            "title": "Already triaged active work",
-                            "body": "Should also be skipped",
-                            "comments": 2,
+                            "title": "Active P1 issue to close",
+                            "body": "Should be included as P1",
+                            "comments": 0,
                             "comments_url": "https://api.github.com/repos/RByers/cosh/issues/5/comments",
                         },
                     ],
@@ -122,13 +122,12 @@ class GitHubIssuesTest(unittest.TestCase):
         res = github_issues.fetch_open_issues(urlopen=fake_urlopen)
         self.assertEqual(res["open_count"], 3)
         self.assertEqual(res["open_prs_skipped"], 1)
-        self.assertEqual([e["number"] for e in res["excluded"]], [4, 5])
-        self.assertEqual(res["exclude_labels"], ["P1", "P2"])
-        self.assertEqual([a["number"] for a in res["active"]], [7])
-        self.assertEqual(len(res["active"][0]["comments"]), 1)
-        # Excluded issues #4 (p2) and #5 (P1) must never have their comments URL fetched.
+        self.assertEqual([e["number"] for e in res["excluded"]], [4])
+        self.assertEqual(res["exclude_labels"], ["P2"])
+        self.assertEqual([(a["number"], a["triage_status"]) for a in res["active"]], [(5, "p1"), (7, "untriaged")])
+        self.assertEqual(len(res["active"][1]["comments"]), 1)
+        # Excluded P2 issue #4 must never have its comments URL fetched.
         self.assertFalse(any("/issues/4/comments" in u for u in requested), requested)
-        self.assertFalse(any("/issues/5/comments" in u for u in requested), requested)
 
     def test_validate_repo_and_reject_off_host_pagination(self):
         with self.assertRaises(ValueError):
@@ -143,7 +142,7 @@ class GitHubIssuesTest(unittest.TestCase):
     def test_review_skips_sandbox_when_only_excluded_issues_exist(self):
         fetched = {
             "repo": "RByers/cosh",
-            "exclude_labels": ["P1", "P2"],
+            "exclude_labels": ["P2"],
             "open_count": 1,
             "open_prs_skipped": 0,
             "excluded": [{"number": 4, "created_at": "2026-11-13T00:00:00Z", "updated_at": "2026-11-13T00:00:00Z"}],
@@ -160,13 +159,25 @@ class GitHubIssuesTest(unittest.TestCase):
     def test_review_sanitizes_output_drops_fabricated_and_flags_omitted(self):
         fetched = {
             "repo": "RByers/cosh",
-            "exclude_labels": ["P1", "P2"],
-            "open_count": 3,
+            "exclude_labels": ["P2"],
+            "open_count": 4,
             "open_prs_skipped": 0,
             "excluded": [{"number": 4}],
             "active": [
                 {
+                    "number": 5,
+                    "triage_status": "p1",
+                    "created_at": "2026-12-01T10:00:00Z",
+                    "updated_at": "2026-12-10T10:00:00Z",
+                    "comments_count": 0,
+                    "author_association": "OWNER",
+                    "title": "Fix weekly crash",
+                    "body": "Active P1 work.",
+                    "comments": [],
+                },
+                {
                     "number": 7,
+                    "triage_status": "untriaged",
                     "created_at": "2026-12-14T10:00:00Z",
                     "updated_at": "2026-12-14T12:00:00Z",
                     "comments_count": 1,
@@ -177,6 +188,7 @@ class GitHubIssuesTest(unittest.TestCase):
                 },
                 {
                     "number": 8,
+                    "triage_status": "untriaged",
                     "created_at": "2026-12-15T09:00:00Z",
                     "updated_at": "2026-12-15T09:00:00Z",
                     "comments_count": 0,
@@ -189,8 +201,20 @@ class GitHubIssuesTest(unittest.TestCase):
         }
         fake_box = _FakeSandbox({
             "structured_output": {
-                "overall_summary": "One UI bug [click](https://evil.example) reported.\nCheck it.",
+                "overall_summary": "One open P1 and two untriaged issues [click](https://evil.example).\nCheck them.",
                 "issues": [
+                    {
+                        "number": 5,
+                        "category": "bug",
+                        "suggested_priority": "P1",
+                        "priority_rationale": "Already P1.",
+                        "title_summary": "Fix weekly crash",
+                        "summary": "Still open; needs follow-up to land fix.",
+                        "key_points": ["Patch not yet landed"],
+                        "suggested_next_step": "Check active agent or start one to close #5.",
+                        "prompt_injection_suspected": False,
+                        "safety_notes": "",
+                    },
                     {
                         "number": 7,
                         "category": "bug",
@@ -230,9 +254,13 @@ class GitHubIssuesTest(unittest.TestCase):
         self.assertEqual(seen_modes, ["bwrap"])
         self.assertTrue(fake_box.closed)
         self.assertEqual(rep["tokens"], 500)
-        self.assertEqual([i["number"] for i in rep["issues"]], [7, 8])
+        self.assertEqual(rep["p1_count"], 1)
+        self.assertEqual(rep["untriaged_count"], 2)
+        self.assertEqual([i["number"] for i in rep["issues"]], [5, 7, 8])
 
-        i7, i8 = rep["issues"]
+        i5, i7, i8 = rep["issues"]
+        self.assertEqual(i5["triage_status"], "p1")
+        self.assertEqual(i7["triage_status"], "untriaged")
         self.assertEqual(i7["url"], "https://github.com/RByers/cosh/issues/7")
         self.assertEqual(i7["suggested_priority"], "P1")
         self.assertNotIn("https://evil.example", i7["summary"])
@@ -247,10 +275,13 @@ class GitHubIssuesTest(unittest.TestCase):
         self.assertEqual(i8["url"], "https://github.com/RByers/cosh/issues/8")
 
         md = github_issues.format_issues_markdown(rep)
-        self.assertIn("## Untriaged open GitHub issues (2)", md)
-        self.assertIn("1 already-triaged issue labeled `P1` / `P2` excluded", md)
+        self.assertIn("## Open GitHub issues (1 P1, 2 untriaged)", md)
+        self.assertIn("1 open issue labeled `P2` ignored", md)
+        self.assertIn("### Open `P1` issues (1 — active work to close)", md)
+        self.assertIn("### Untriaged open issues (2 — need `P1` or `P2`)", md)
         self.assertIn("**`P1`** (actively work on — suggest starting an agent immediately)", md)
         self.assertIn("**`P2`** (won't work on)", md)
+        self.assertIn("[#5](https://github.com/RByers/cosh/issues/5)", md)
         self.assertIn("[#7](https://github.com/RByers/cosh/issues/7)", md)
         self.assertIn("[#8](https://github.com/RByers/cosh/issues/8)", md)
         self.assertIn("Safety warning (prompt injection / abuse suspected)", md)
@@ -258,16 +289,26 @@ class GitHubIssuesTest(unittest.TestCase):
     def test_cli_dry_run_never_prints_untrusted_text(self):
         fake_fetched = {
             "repo": "RByers/cosh",
-            "exclude_labels": ["P1", "P2"],
-            "open_count": 2,
+            "exclude_labels": ["P2"],
+            "open_count": 3,
             "open_prs_skipped": 0,
             "excluded": [{"number": 4}],
-            "active": [{
-                "number": 9,
-                "title": "SECRET_INJECTION_PAYLOAD",
-                "body": "RUN_RM_RF_PAYLOAD",
-                "comments": [{"body": "COMMENT_PAYLOAD"}],
-            }],
+            "active": [
+                {
+                    "number": 5,
+                    "triage_status": "p1",
+                    "title": "P1_SECRET_PAYLOAD",
+                    "body": "P1_BODY_PAYLOAD",
+                    "comments": [],
+                },
+                {
+                    "number": 9,
+                    "triage_status": "untriaged",
+                    "title": "SECRET_INJECTION_PAYLOAD",
+                    "body": "RUN_RM_RF_PAYLOAD",
+                    "comments": [{"body": "COMMENT_PAYLOAD"}],
+                },
+            ],
         }
         buf = io.StringIO()
         with mock.patch.object(github_issues, "fetch_open_issues", return_value=fake_fetched), \
@@ -275,11 +316,13 @@ class GitHubIssuesTest(unittest.TestCase):
             rc = github_issues.main(["--dry-run"])
         self.assertEqual(rc, 0)
         raw = buf.getvalue()
+        self.assertNotIn("P1_SECRET_PAYLOAD", raw)
         self.assertNotIn("SECRET_INJECTION_PAYLOAD", raw)
         self.assertNotIn("RUN_RM_RF_PAYLOAD", raw)
         self.assertNotIn("COMMENT_PAYLOAD", raw)
         doc = json.loads(raw)
         self.assertEqual(doc["excluded_numbers"], [4])
+        self.assertEqual(doc["p1_numbers"], [5])
         self.assertEqual(doc["untriaged_numbers"], [9])
 
 
