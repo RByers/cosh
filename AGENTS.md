@@ -188,11 +188,13 @@ No pull requests, and linear history (never a merge commit).
 - Branch from an up-to-date local `main` in a worktree under `.claude/worktrees/`
   (`EnterWorktree`). If the worktree lacks local `main`'s commits (`EnterWorktree` may start it
   from `origin/main`), `git rebase main` first.
-- When work is complete (tests pass, committed; add files by name, never `-f`), run `staged-land`
-  without asking. It rebases onto local `main` and fast-forwards the main checkout, and never
-  pushes; `--help` explains its refusals. Don't hand-roll those steps or get round a refusal with
-  `reset`, `stash` or editing other sessions' commits: fix what it names and rerun. If uncommitted
-  changes in the main checkout block it, leave them and report. `immediate-land` refuses here.
+- When work is complete (tests pass, committed; add files by name, never `-f`;
+  in Antigravity, `worktree-commit` — see `~/projects/argus-config/git-workflows.md`,
+  "Committing from a sandbox"), run `staged-land` without asking. It rebases onto local
+  `main` and fast-forwards the main checkout, and never pushes; `--help` explains its refusals.
+  Don't hand-roll those steps or get round a refusal with `reset`, `stash` or editing other
+  sessions' commits: fix what it names and rerun. If uncommitted changes in the main checkout
+  block it, leave them and report. `immediate-land` refuses here.
   - If you called `EnterWorktree` in this conversation, first `ExitWorktree` with `action: "keep"`
     (never `"remove"`), run it with `.claude/worktrees/<name>` as its argument, and edit nothing
     afterwards. Otherwise (argusRemote, Claude Desktop) run it where you are.
