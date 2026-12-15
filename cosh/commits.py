@@ -903,7 +903,10 @@ def human_commits(db, norm=None, row=dict):
 def mechanical(db, cls):
     """Mechanical CLs: merged CLs (dicts with change_number, status, sha,
     files) whose landed commit has 100 or more files, or 10 or more with a
-    repetition ratio of 0.8 or more."""
+    repetition ratio of 0.8 or more.
+    TODO: expand to also exclude CLs with 5,000+ rename-adjusted changed lines
+    and human-reviewed dependency rolls (matching cosh.review_load's
+    MECH_LINES / is_roll_subject) on the next full update; see docs/plan.md."""
     rep = repetition(db)
     out = set()
     for c in cls:

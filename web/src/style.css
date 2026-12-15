@@ -467,17 +467,6 @@ html {
   display: none;
 }
 
-.rl-excluded-hist {
-  margin-top: 12px;
-}
-
-.rl-excluded-hist > summary {
-  cursor: pointer;
-  color: var(--text-secondary);
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
 .range-summary {
   margin: 6px 0 0;
   font-size: 0.85rem;

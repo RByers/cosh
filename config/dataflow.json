@@ -1337,7 +1337,7 @@
       "tier": "published",
       "tracked_in_git": true,
       "rebuildable": true,
-      "size": "729 KB (231 KB gzipped)",
+      "size": "678 KB (217 KB gzipped)",
       "size_as_of": "2026-12-15",
       "purpose": "Quarters since 2017Q3, last 104 weeks, directory and OWNERS tables and roster, and past-year top 50 reviewers, for all and production code.",
       "notes": "Weekly series updates with each fetched week; the quarterly figures, OWNERS roster and R2 files change only when a quarter completes."
@@ -2399,7 +2399,7 @@
       "network": false,
       "lock": "data/private/r2.lock",
       "incremental": "Rewrites all.json (including the rolling 104-week aggregate series); writes each per-reviewer and per-quarter file only if it changed and removes those no longer written. Per-reviewer and per-quarter files cover whole quarters only, so finished quarters' files never change.",
-      "duration": "141 s, 3.2 GB of memory (2026-12-15)",
+      "duration": "131 s, 3.09 GB of memory (2026-12-15)",
       "token_cost": null,
       "cost_source": "docs/review-load.md",
       "refresh": "routine",

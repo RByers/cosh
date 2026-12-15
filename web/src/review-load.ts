@@ -1389,16 +1389,9 @@ function openExcludedDialog() {
   const dirs = [...ex.dirs, ...ex.segments.map((s) => `**/${s}/`)];
   put($('#rl-excluded-dirs-head'), 'excluded-dirs-head', { n: fmtInt(dirs.length) });
   fillDirList($('#rl-excluded-dirs'), dirs);
-  put($('#rl-excluded-unshipped-head'), 'excluded-unshipped-head', { n: fmtInt(ex.unshipped.length) });
-  fillDirList($('#rl-excluded-unshipped'), ex.unshipped);
-  const hist = ex.unshipped_historical ?? [];
-  const histWrap = $<HTMLDetailsElement>('#rl-excluded-hist-wrap');
-  histWrap.hidden = hist.length === 0;
-  histWrap.open = false;
-  if (hist.length > 0) {
-    put($('#rl-excluded-hist-summary'), 'excluded-hist-summary', { n: fmtInt(hist.length) });
-    fillDirList($('#rl-excluded-hist'), hist);
-  }
+  const kept = ex.third_party_kept ?? [];
+  put($('#rl-excluded-tp-head'), 'excluded-tp-head', { n: fmtInt(kept.length) });
+  fillDirList($('#rl-excluded-tp-kept'), kept);
   const dialog = $<HTMLDialogElement>('#rl-excluded-dialog');
   dialog.scrollTop = 0;
   dialog.showModal();
