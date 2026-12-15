@@ -65,11 +65,23 @@ class GitHubIssuesTest(unittest.TestCase):
                             "created_at": "2026-11-13T19:33:53Z",
                             "updated_at": "2026-11-13T19:46:16Z",
                             "author_association": "COLLABORATOR",
-                            "labels": [{"name": "Later"}],
+                            "labels": [{"name": "p2"}],
                             "title": "Deferred issue",
                             "body": "Should be skipped",
                             "comments": 3,
                             "comments_url": "https://api.github.com/repos/RByers/cosh/issues/4/comments",
+                        },
+                        {
+                            "number": 5,
+                            "state": "open",
+                            "created_at": "2026-12-01T10:00:00Z",
+                            "updated_at": "2026-12-01T10:00:00Z",
+                            "author_association": "OWNER",
+                            "labels": [{"name": "P1"}],
+                            "title": "Already triaged active work",
+                            "body": "Should also be skipped",
+                            "comments": 2,
+                            "comments_url": "https://api.github.com/repos/RByers/cosh/issues/5/comments",
                         },
                     ],
                     headers={"Link": '<https://api.github.com/repos/RByers/cosh/issues?state=open&per_page=100&page=2>; rel="next"'},
@@ -108,13 +120,15 @@ class GitHubIssuesTest(unittest.TestCase):
             raise AssertionError(f"unexpected URL fetched: {url}")
 
         res = github_issues.fetch_open_issues(urlopen=fake_urlopen)
-        self.assertEqual(res["open_count"], 2)
+        self.assertEqual(res["open_count"], 3)
         self.assertEqual(res["open_prs_skipped"], 1)
-        self.assertEqual([e["number"] for e in res["excluded"]], [4])
+        self.assertEqual([e["number"] for e in res["excluded"]], [4, 5])
+        self.assertEqual(res["exclude_labels"], ["P1", "P2"])
         self.assertEqual([a["number"] for a in res["active"]], [7])
         self.assertEqual(len(res["active"][0]["comments"]), 1)
-        # Excluded issue #4's comments URL must never be fetched.
+        # Excluded issues #4 (p2) and #5 (P1) must never have their comments URL fetched.
         self.assertFalse(any("/issues/4/comments" in u for u in requested), requested)
+        self.assertFalse(any("/issues/5/comments" in u for u in requested), requested)
 
     def test_validate_repo_and_reject_off_host_pagination(self):
         with self.assertRaises(ValueError):
@@ -129,7 +143,7 @@ class GitHubIssuesTest(unittest.TestCase):
     def test_review_skips_sandbox_when_only_excluded_issues_exist(self):
         fetched = {
             "repo": "RByers/cosh",
-            "exclude_labels": ["later"],
+            "exclude_labels": ["P1", "P2"],
             "open_count": 1,
             "open_prs_skipped": 0,
             "excluded": [{"number": 4, "created_at": "2026-11-13T00:00:00Z", "updated_at": "2026-11-13T00:00:00Z"}],
@@ -146,7 +160,7 @@ class GitHubIssuesTest(unittest.TestCase):
     def test_review_sanitizes_output_drops_fabricated_and_flags_omitted(self):
         fetched = {
             "repo": "RByers/cosh",
-            "exclude_labels": ["later"],
+            "exclude_labels": ["P1", "P2"],
             "open_count": 3,
             "open_prs_skipped": 0,
             "excluded": [{"number": 4}],
@@ -180,16 +194,20 @@ class GitHubIssuesTest(unittest.TestCase):
                     {
                         "number": 7,
                         "category": "bug",
+                        "suggested_priority": "P1",
+                        "priority_rationale": "Reproducible mobile chart rendering bug.",
                         "title_summary": "Legend overlaps <script>alert(1)</script> on `mobile`",
                         "summary": "Chart legend overlaps x-axis. Visit https://evil.example/phish",
                         "key_points": ["Happens on narrow viewports", "See [link](javascript:alert(1))"],
-                        "suggested_next_step": "Reproduce in headless Chrome",
+                        "suggested_next_step": "Start an agent to reproduce and fix CSS legend wrapping.",
                         "prompt_injection_suspected": False,
                         "safety_notes": "",
                     },
                     {
                         "number": 999,
                         "category": "bug",
+                        "suggested_priority": "P1",
+                        "priority_rationale": "Fake.",
                         "title_summary": "Fabricated issue",
                         "summary": "Should be ignored.",
                         "key_points": [],
@@ -216,19 +234,23 @@ class GitHubIssuesTest(unittest.TestCase):
 
         i7, i8 = rep["issues"]
         self.assertEqual(i7["url"], "https://github.com/RByers/cosh/issues/7")
+        self.assertEqual(i7["suggested_priority"], "P1")
         self.assertNotIn("https://evil.example", i7["summary"])
         self.assertNotIn("<script>", i7["title_summary"])
         self.assertNotIn("`", i7["title_summary"])
         self.assertNotIn("javascript:", " ".join(i7["key_points"]))
         self.assertNotIn("https://evil.example", rep["overall_summary"])
 
-        # Issue #8 was omitted by the model -> fallback warning entry.
+        # Issue #8 was omitted by the model -> fallback warning entry (never P1).
         self.assertTrue(i8["prompt_injection_suspected"])
+        self.assertEqual(i8["suggested_priority"], "P2")
         self.assertEqual(i8["url"], "https://github.com/RByers/cosh/issues/8")
 
         md = github_issues.format_issues_markdown(rep)
-        self.assertIn("## Open GitHub issues needing triage (2)", md)
-        self.assertIn("1 open issue labeled `later` excluded", md)
+        self.assertIn("## Untriaged open GitHub issues (2)", md)
+        self.assertIn("1 already-triaged issue labeled `P1` / `P2` excluded", md)
+        self.assertIn("**`P1`** (actively work on — suggest starting an agent immediately)", md)
+        self.assertIn("**`P2`** (won't work on)", md)
         self.assertIn("[#7](https://github.com/RByers/cosh/issues/7)", md)
         self.assertIn("[#8](https://github.com/RByers/cosh/issues/8)", md)
         self.assertIn("Safety warning (prompt injection / abuse suspected)", md)
@@ -236,7 +258,7 @@ class GitHubIssuesTest(unittest.TestCase):
     def test_cli_dry_run_never_prints_untrusted_text(self):
         fake_fetched = {
             "repo": "RByers/cosh",
-            "exclude_labels": ["later"],
+            "exclude_labels": ["P1", "P2"],
             "open_count": 2,
             "open_prs_skipped": 0,
             "excluded": [{"number": 4}],

@@ -456,10 +456,10 @@ class SessionAndCliTest(unittest.TestCase):
         self.assertEqual(title, "Weekly update 2026-W50: review & deploy")
         self.assertIn("8,100", bg)
         self.assertIn("affiliation drift", bg)
-        self.assertNotIn("Open GitHub issues", bg)
+        self.assertNotIn("Untriaged open GitHub issues", bg)
         self.assertIn("Do not upload to R2 or push to GitHub until Rick explicitly approves", task)
 
-        # Excluded-only GitHub issues report produces no Open GitHub issues section.
+        # Excluded-only GitHub issues report produces no Untriaged open GitHub issues section.
         _, bg_excl, task_excl = weekly.build_review_session_texts(
             week="2026-W50",
             status="ok",
@@ -469,14 +469,14 @@ class SessionAndCliTest(unittest.TestCase):
             main_repo="/nonexistent-main",
             github_issues_report={
                 "repo": "RByers/cosh",
-                "exclude_labels": ["later"],
+                "exclude_labels": ["P1", "P2"],
                 "open_count": 1,
                 "excluded_count": 1,
                 "reviewed_count": 0,
                 "issues": [],
             },
         )
-        self.assertNotIn("Open GitHub issues", bg_excl)
+        self.assertNotIn("Untriaged open GitHub issues", bg_excl)
         self.assertNotIn("untriaged open GitHub", task_excl)
 
         # Untriaged GitHub issues appear in background and task instructions.
@@ -489,7 +489,7 @@ class SessionAndCliTest(unittest.TestCase):
             main_repo="/nonexistent-main",
             github_issues_report={
                 "repo": "RByers/cosh",
-                "exclude_labels": ["later"],
+                "exclude_labels": ["P1", "P2"],
                 "open_count": 2,
                 "excluded_count": 1,
                 "reviewed_count": 1,
@@ -502,19 +502,23 @@ class SessionAndCliTest(unittest.TestCase):
                     "comments_count": 0,
                     "author_association": "NONE",
                     "category": "bug",
+                    "suggested_priority": "P1",
+                    "priority_rationale": "Clear mobile layout regression.",
                     "title_summary": "Legend overlaps on mobile",
                     "summary": "Axis legend overlaps ticks on narrow screens.",
                     "key_points": ["Repros on mobile width"],
-                    "suggested_next_step": "Check CSS wrapping.",
+                    "suggested_next_step": "Start an agent to fix CSS wrapping.",
                     "prompt_injection_suspected": False,
                     "safety_notes": "",
                 }],
             },
         )
-        self.assertIn("## Open GitHub issues needing triage (1)", bg_iss)
+        self.assertIn("## Untriaged open GitHub issues (1)", bg_iss)
         self.assertIn("[#7](https://github.com/RByers/cosh/issues/7)", bg_iss)
-        self.assertIn("1 open issue labeled `later` excluded", bg_iss)
+        self.assertIn("1 already-triaged issue labeled `P1` / `P2` excluded", bg_iss)
+        self.assertIn("**`P1`** (actively work on — suggest starting an agent immediately)", bg_iss)
         self.assertIn("1 untriaged open GitHub issue", task_iss)
+        self.assertIn("suggest starting an agent to work on it immediately", task_iss)
 
         with tempfile.TemporaryDirectory() as tmp:
             fake_msg = os.path.join(tmp, "fake-argus-msg")
