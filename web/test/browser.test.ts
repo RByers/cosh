@@ -7,9 +7,11 @@
 // slows each page down 6x, like a CI runner, to shake out timing races.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll as after, beforeAll as before, test } from 'vitest';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import puppeteer, { type Browser, type HTTPRequest, type Page } from 'puppeteer-core';
 import { createServer, preview, type PreviewServer } from 'vite';
 import { CSP, randomPort } from '../vite.config.ts';
@@ -30,9 +32,34 @@ const namedOn = async (page: Page) => {
 
 const webDir = fileURLToPath(new URL('..', import.meta.url));
 const chromePath = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
+const argusBrowserHelper = join(homedir(), 'projects/argus-config/tools/browser/browser.mjs');
+
+type BrowserHelper = {
+  testLaunchOptions: (
+    profile: string,
+    opts?: { args?: string[] },
+  ) => Parameters<typeof puppeteer.launch>[0];
+};
+
+async function launchOptions(profileDir: string): Promise<Parameters<typeof puppeteer.launch>[0]> {
+  const extraArgs = ['--disable-gpu', '--disable-dev-shm-usage'];
+  if (existsSync(argusBrowserHelper)) {
+    // On argus, use argus-config's helper so Chrome runs inside the agent's sandbox
+    // (--no-sandbox only when inSandbox(), loopback-only, direct binary, XDG dirs in profile).
+    const mod = (await import(/* @vite-ignore */ pathToFileURL(argusBrowserHelper).href)) as BrowserHelper;
+    return mod.testLaunchOptions(profileDir, { args: extraArgs });
+  }
+  return {
+    executablePath: chromePath,
+    headless: true,
+    userDataDir: profileDir,
+    args: ['--no-sandbox', ...extraArgs],
+  };
+}
 
 let server: PreviewServer;
 let browser: Browser;
+let profileDir: string;
 let baseUrl: string;
 /** The Value Exchange dashboard; baseUrl itself is the landing page. */
 let valueUrl: string;
@@ -51,16 +78,14 @@ before(async () => {
   });
   baseUrl = server.resolvedUrls!.local[0];
   valueUrl = baseUrl + 'value.html';
-  browser = await puppeteer.launch({
-    executablePath: chromePath,
-    headless: true,
-    args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
-  });
+  profileDir = await mkdtemp(join(tmpdir(), 'cosh-browser-'));
+  browser = await puppeteer.launch(await launchOptions(profileDir));
 });
 
 after(async () => {
   await browser?.close();
   await server?.close();
+  if (profileDir) await rm(profileDir, { recursive: true, force: true });
 });
 
 /** Opens the page and waits for its first render and then for the directory
