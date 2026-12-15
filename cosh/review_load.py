@@ -715,24 +715,38 @@ class _ViewAcc:
 
 
 def owner_roster(own, ids, listed_dirs, prod=False):
-    """Who is listed in OWNERS (sorted exact identities), which 3-level
-    directories' OWNERS files list them (`dirs`: {dir: [person_idx]}), and for
-    any `listed_dirs` directory with none in it or below, the owners it
-    inherits from above (`inherited`: {dir: [from_dir, [person_idx]]}, stopping
-    before root OWNERS when a closer ancestor has owners). With `prod`, OWNERS
-    files inside test directories are left out, matching `owner_figures`."""
+    """Who is listed in OWNERS (sorted exact identities), which exact 1-, 2-
+    or 3-level directories' OWNERS files list them (`dirs`: {dir: [person_idx]}),
+    any extra owners listed only in 4+-level OWNERS files below a 3-level
+    directory (`deep`: {d3: [person_idx]}, for the unfiltered table's "Listed
+    in OWNERS" column), and for any `listed_dirs` directory with no direct
+    OWNERS addresses of its own, the owners it inherits from above
+    (`inherited`: {dir: [from_dir, [person_idx]]}, stopping before root OWNERS
+    when a closer ancestor has owners). With `prod`, OWNERS files inside test
+    directories are left out, matching `owner_figures`."""
     kept = {d: addrs for d, (addrs, _, _) in own.direct.items()
             if not (prod and d and is_test_path(f"{d}/OWNERS"))}
     people = sorted({ids.find(e) for addrs in kept.values() for e in addrs})
     idx = {p: i for i, p in enumerate(people)}
-    by_d3 = defaultdict(set)
+    direct = {}
+    deep_by_d3 = defaultdict(set)
     for d, addrs in kept.items():
-        if d and addrs:
-            by_d3[C.dir_of(d + "/x", 3)] |= {idx[ids.find(e)] for e in addrs}
-    dirs = {d3: sorted(ixs) for d3, ixs in sorted(by_d3.items()) if ixs}
+        if not d or not addrs:
+            continue
+        ixs = {idx[ids.find(e)] for e in addrs}
+        if d.count("/") < 3:
+            direct[f"{d}/"] = sorted(ixs)
+        else:
+            deep_by_d3[C.dir_of(d + "/x", 3)] |= ixs
+    dirs = dict(sorted(direct.items()))
+    deep = {}
+    for d3, ixs in sorted(deep_by_d3.items()):
+        extra = sorted(ixs - set(dirs.get(d3, ())))
+        if extra:
+            deep[d3] = extra
     inherited = {}
     for ld in sorted(listed_dirs):
-        if any(d3.startswith(ld) for d3 in dirs):
+        if ld in dirs:
             continue
         if ld == "(root)/":
             ixs = sorted({idx[ids.find(e)] for e in kept.get("", ())})
@@ -754,7 +768,7 @@ def owner_roster(own, ids, listed_dirs, prod=False):
             cur_d = os.path.dirname(cur_d)
         if found and from_dir:
             inherited[ld] = [from_dir, sorted(found)]
-    return dict(people=people, dirs=dirs, inherited=inherited)
+    return dict(people=people, dirs=dirs, deep=deep, inherited=inherited)
 
 
 def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None):

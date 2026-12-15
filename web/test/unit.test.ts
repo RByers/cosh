@@ -2019,24 +2019,35 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.deepEqual(L.log1pTicks(37), [0, 1, 3, 10, 30, 100]);
   assert.deepEqual(L.log1pTicks(2514), [0, 1, 10, 100, 1000, 10000]);
   // Production slice (`prod=true`): q1 uses q1.prod (alice 6, bob 0, dave 20), q2 falls back to q2 (alice 5, carol 1, dave 20).
+  // Filtered to a/: only direct owners of a/ (alice, bob); carol (only in a/b/) is excluded.
   const prodOwnView = L.buildOwnerLoad(roster, [q1, q2], 'a/', 'cls', true)!;
   assert.deepEqual(prodOwnView.owners.map((o) => [o.email, o.cls, o.allCls]), [
-    ['alice@x.org', 11, 11], ['bob@x.org', 0, 0], ['carol@x.org', 1, 1],
+    ['alice@x.org', 11, 11], ['bob@x.org', 0, 0],
   ]);
-  // Filtered to a/: owners listed in a/ or below are alice (0), bob (1), carol (2); dave is excluded.
-  // Mean in a/ is (15+2+1)/3 = 6; all-Chromium mean stays 68/5 = 13.6.
+  // Filtered to a/: direct owners are alice (0) and bob (1); carol (in a/b/) and dave are excluded.
+  // Mean in a/ is (15+2)/2 = 8.5; all-Chromium mean stays 68/5 = 13.6.
   const aView = L.buildOwnerLoad(roster, [q1, q2], 'a/', 'cls')!;
   assert.equal(aView.inheritedFrom, null);
-  assert.equal(aView.mean, 6);
+  assert.equal(aView.mean, 8.5);
   assert.ok(Math.abs(aView.allMean - 13.6) < 1e-9);
   assert.deepEqual(aView.owners.map((o) => [o.email, o.cls, o.comments, o.allCls]), [
-    ['alice@x.org', 15, 40, 15], ['bob@x.org', 2, 1, 2], ['carol@x.org', 1, 4, 1],
+    ['alice@x.org', 15, 40, 15], ['bob@x.org', 2, 1, 2],
   ]);
-  assert.ok(Math.abs(aView.owners[0].factor! - 2.5) < 1e-9);
+  assert.ok(Math.abs(aView.owners[0].factor! - 15 / 8.5) < 1e-9);
   assert.ok(Math.abs(aView.owners[0].allFactor! - 15 / 13.6) < 1e-9);
   assert.equal(aView.zeroCount, 0);
-  assert.equal(aView.median, 2);
-  assert.deepEqual(aView.curve, [{ pct: 0, value: 1 }, { pct: 50, value: 2 }, { pct: 100, value: 15 }]);
+  assert.equal(aView.median, 8.5);
+  assert.deepEqual(aView.curve, [{ pct: 0, value: 2 }, { pct: 100, value: 15 }]);
+  // Deep-only owners (4+-level OWNERS files) populate deepDirs without matching the 3-level direct filter.
+  const deepRoster: import('../src/load.ts').OwnersRoster = {
+    ...roster,
+    deep: { 'a/b/': [4] },
+  };
+  const deepAll = L.buildOwnerLoad(deepRoster, [q1, q2], '', 'cls')!;
+  assert.deepEqual(deepAll.owners[4].ownedDirs, []);
+  assert.deepEqual(deepAll.owners[4].deepDirs, ['a/b/']);
+  const abView = L.buildOwnerLoad(deepRoster, [q1, q2], 'a/b/', 'cls')!;
+  assert.deepEqual(abView.owners.map((o) => o.email), ['carol@x.org']);
   // Filtered to z/ (no OWNERS of its own -> inherited from (root)/: dave and erin; dave has 0 in z/
   // but 100 comments across Chromium, erin has 0 everywhere).
   const zView = L.buildOwnerLoad(roster, [q1, q2], 'z/', 'comments')!;
