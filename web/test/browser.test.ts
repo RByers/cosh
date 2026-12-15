@@ -4206,6 +4206,12 @@ const loadAll = {
           lines: [250, 300, 350, 500, 550, 600], comments: [8, 9, 10, 12, 13, 14], addressed: [5, 6, 6, 8, 9, 10] },
       ],
     },
+    excluded: {
+      dirs: ['agents/', 'infra/', 'tools/'],
+      segments: ['_agents', 'docs'],
+      unshipped: ['third_party/mutter/', 'third_party/wpt_tools/'],
+      unshipped_historical: ['third_party/lcov/'],
+    },
   },
 };
 
@@ -4270,7 +4276,7 @@ const loadRows = (page: Page) => page.$$eval('#rl-dirs tbody tr', (trs) => trs.m
   [...tr.children].filter((c) => getComputedStyle(c).display !== 'none').map((c) => c.textContent!.replace(/[▸▾]/g, '').trim())));
 
 test('review load: four charts over the quarters and a directory table that opens, shaded by size and wait', async () => {
-  const { page, errors } = await loadPage();
+  const { page, errors } = await loadPage('#code=all');
   assert.equal(await page.title(), 'Review Load - Chromium Open Source Health');
   const charts = await page.evaluate(() => Object.fromEntries(Object.entries(window.__rl!.charts).map(([k, c]) =>
     [k, { labels: c.data.labels, sets: c.data.datasets.map((d) => d.label) }])));
@@ -4364,7 +4370,7 @@ test('review load: four charts over the quarters and a directory table that open
 });
 
 test('review load: an address adds that reviewer to the charts and the table, with no completions', async () => {
-  const { page, errors, requests } = await loadPage();
+  const { page, errors, requests } = await loadPage('#code=all');
   const input = await page.$eval('#rl-email', (i) => ({ ac: i.getAttribute('autocomplete'), list: i.getAttribute('list'),
     name: i.getAttribute('name') }));
   assert.deepEqual(input, { ac: 'off', list: null, name: null });
@@ -4382,7 +4388,7 @@ test('review load: an address adds that reviewer to the charts and the table, wi
   await lookUp('Rev@google.com');
   assert.match(await page.$eval('#rl-find-note', (e) => e.textContent!),
     /Showing your reviews in 2 quarters, from Q2 2026 to Q3 2026: 14 commits and 3,900 lines reviewed\./);
-  assert.equal(new URL(page.url()).hash, '');
+  assert.equal(new URL(page.url()).hash, '#code=all');
   assert.deepEqual(requests.filter((r) => r.startsWith('people/')), ['people/v2/nobody@example.com.json', 'people/v2/rev@google.com.json', 'people/v2/rev@chromium.org.json']);
   // Every chart but the methodology's gets the reviewer's line.
   const you = await page.evaluate(() => Object.fromEntries(Object.entries(window.__rl!.charts).filter(([k]) => k !== 'split')
@@ -4397,7 +4403,7 @@ test('review load: an address adds that reviewer to the charts and the table, wi
 });
 
 test('review load: weekly timeframe switches every time-series chart, syncs #period=week, and keeps You quarterly', async () => {
-  const { page, errors } = await loadPage('#period=week');
+  const { page, errors } = await loadPage('#period=week&code=all');
   assert.equal(await page.$eval('#rl-period input[value="week"]', (i) => (i as HTMLInputElement).checked), true);
   assert.equal(await page.$eval('#rl-commits-title', (e) => e.textContent), 'Commits landed per week');
   const charts = await page.evaluate(() => Object.fromEntries(Object.entries(window.__rl!.charts).map(([k, c]) =>
@@ -4423,43 +4429,62 @@ test('review load: weekly timeframe switches every time-series chart, syncs #per
   assert.doesNotMatch(shown, /\b\d{4}-W\d{2}\b/);
   assert.doesNotMatch(shown, /ISO week/i);
 
-  // Looking up a reviewer in weekly mode keeps #period=week (no email in the URL), populates Yours
+  // Looking up a reviewer in weekly mode keeps #period=week&code=all (no email in the URL), populates Yours
   // in the four-quarter directory table, and leaves the You line for the quarterly charts.
   await page.type('#rl-email', 'rev@google.com');
   await page.click('#rl-find button');
   await page.waitForFunction(() => !/Looking/.test(document.querySelector('#rl-find-note')!.textContent ?? ''));
-  assert.equal(new URL(page.url()).hash, '#period=week');
+  assert.equal(new URL(page.url()).hash, '#period=week&code=all');
   assert.match(await norm('#rl-find-note'), /switch to Quarters to add them to the charts/);
   assert.equal(await page.evaluate(() => window.__rl!.charts.commits.data.datasets.length), 2);
   assert.deepEqual((await loadRows(page)).map((r) => [r[0], r[10], r[11]]), [['a/', '2K', '70'], ['z/', '', ''], ['Other', '1K', '']]);
 
-  // Switching back to Quarters clears the hash and draws the reviewer's red line on the charts.
+  // Switching back to Quarters keeps #code=all and draws the reviewer's red line on the charts.
   await page.click('#rl-period input[value="quarter"]');
-  assert.equal(new URL(page.url()).hash, '');
+  assert.equal(new URL(page.url()).hash, '#code=all');
   assert.equal(await page.$eval('#rl-commits-title', (e) => e.textContent), 'Commits landed per quarter');
   assert.equal(await page.evaluate(() => window.__rl!.charts.commits.data.datasets.length), 3);
   await page.click('#rl-period input[value="week"]');
-  assert.equal(new URL(page.url()).hash, '#period=week');
+  assert.equal(new URL(page.url()).hash, '#period=week&code=all');
   assert.deepEqual(errors, []);
   await page.close();
 });
 
-test('review load: production code filter updates charts, tables, reviewer overlay, and URL hash', async () => {
-  const { page, errors, requests } = await loadPage('#period=week&code=prod');
-  assert.equal(await page.$eval('#rl-period input[value="week"]', (i) => (i as HTMLInputElement).checked), true);
+test('review load: production code is default, shows excluded-directories popup, and syncs #code=all', async () => {
+  const { page, errors, requests } = await loadPage();
+  // Production code is first in the selector and selected by default with no URL hash.
+  assert.deepEqual(await page.$$eval('#rl-code label', (ls) => ls.map((l) => l.textContent!.trim())),
+    ['Production code', 'All code']);
   assert.equal(await page.$eval('#rl-code input[value="prod"]', (i) => (i as HTMLInputElement).checked), true);
+  assert.equal(new URL(page.url()).hash, '');
   const norm = (sel: string) => page.$eval(sel, (e) => e.textContent!.replace(/\s+/g, ' '));
-  assert.match(await norm('#rl-commits-note'), /touching production code.*16 commits landed, 13 of them excluding bots/);
-  assert.match(await norm('#rl-lines-note'), /Test directories and test files are left out\. In the week of 21 Sept? 2026, across 5 reviewers, the median reviewer reviewed 110 lines/);
+  assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets[4].data), [110, 135, 160, 160, 190]);
+  assert.match(await norm('#rl-lines-yoy-note'), /from Q3 2025 to Q3 2026 \(production code only\) across the cumulative distribution of reviewers \(from lightest to busiest\): median \+73%, 90th percentile \+45%, 99th percentile \+52%\./);
   // Directory table and OWNERS table drop z/ and show production-only lines (a/ has 3.35K lines).
   assert.deepEqual((await loadRows(page)).map((r) => [r[0], r[1], r[9]]), [['a/', '3.4K', '92']]);
   assert.match(await norm('#rl-owners-note'), /3 of 9 reviewers.*5 of 9 across Chromium.*came to 1\.2K lines, and two owners approved 75% of them/);
 
-  // Switch to Quarters while staying on Production code (#code=prod), then look up a reviewer.
+  // Tapping the info button opens a scrollable dialog listing all excluded non-production directories.
+  await page.click('#rl-code-info');
+  assert.equal(await page.$eval('#rl-excluded-dialog', (d) => (d as HTMLDialogElement).open), true);
+  assert.equal(await page.$eval('#rl-excluded-dialog', (d) => getComputedStyle(d).overflowY), 'auto');
+  assert.deepEqual(await page.$$eval('#rl-excluded-dirs li', (ls) => ls.map((l) => l.textContent)),
+    ['agents/', 'infra/', 'tools/', '**/_agents/', '**/docs/']);
+  assert.deepEqual(await page.$$eval('#rl-excluded-unshipped li', (ls) => ls.map((l) => l.textContent)),
+    ['third_party/mutter/', 'third_party/wpt_tools/']);
+  assert.equal(await page.$eval('#rl-excluded-hist-wrap', (d) => (d as HTMLDetailsElement).hidden), false);
+  await page.click('#rl-excluded-close');
+  assert.equal(await page.$eval('#rl-excluded-dialog', (d) => (d as HTMLDialogElement).open), false);
+
+  // Switching to Weeks stays on Production code (#period=week) and shows the broader non-production note.
+  await page.click('#rl-period input[value="week"]');
+  assert.equal(new URL(page.url()).hash, '#period=week');
+  assert.match(await norm('#rl-commits-note'), /touching production code.*16 commits landed, 13 of them excluding bots/);
+  assert.match(await norm('#rl-lines-note'), /Tests, tooling, infra, docs and unshipped third-party code are left out\. In the week of 21 Sept? 2026, across 5 reviewers, the median reviewer reviewed 110 lines/);
   await page.click('#rl-period input[value="quarter"]');
-  assert.equal(new URL(page.url()).hash, '#code=prod');
-  assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets[4].data), [110, 135, 160, 160, 190]);
-  assert.match(await norm('#rl-lines-yoy-note'), /from Q3 2025 to Q3 2026 \(production code only\) across the cumulative distribution of reviewers \(from lightest to busiest\): median \+73%, 90th percentile \+45%, 99th percentile \+52%\./);
+  assert.equal(new URL(page.url()).hash, '');
+
+  // Look up a reviewer under Production code, then toggle to All code (#code=all) without a second R2 request.
   await page.type('#rl-email', 'rev@google.com');
   await page.click('#rl-find button');
   await page.waitForFunction(() => !/Looking/.test(document.querySelector('#rl-find-note')!.textContent ?? ''));
@@ -4467,16 +4492,16 @@ test('review load: production code filter updates charts, tables, reviewer overl
   assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets.at(-1)!.data), [null, null, null, 500, 1400]);
   assert.deepEqual((await loadRows(page)).map((r) => [r[0], r[10], r[11]]), [['a/', '1.4K', '74']]);
 
-  // Toggling to All code updates the reviewer's overlay without making a second R2 request.
   const beforeReqs = requests.length;
   await page.click('#rl-code input[value="all"]');
-  assert.equal(new URL(page.url()).hash, '');
+  assert.equal(new URL(page.url()).hash, '#code=all');
   assert.equal(requests.length, beforeReqs);
   assert.match(await norm('#rl-find-note'), /Showing your reviews in 2 quarters.*14 commits and 3,900 lines reviewed\./);
   assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets.at(-1)!.data), [null, null, null, 900, 3000]);
 
-  // A reviewer who only ever reviewed test files shows find-none-prod under Production code and restores under All code.
+  // A reviewer who only ever reviewed non-production files shows find-none-prod under Production code and restores under All code.
   await page.click('#rl-code input[value="prod"]');
+  assert.equal(new URL(page.url()).hash, '');
   await page.click('#rl-email', { count: 3 });
   await page.keyboard.press('Backspace');
   await page.type('#rl-email', 'testonly@chromium.org');
@@ -4487,18 +4512,25 @@ test('review load: production code filter updates charts, tables, reviewer overl
   await page.click('#rl-code input[value="all"]');
   assert.match(await norm('#rl-find-note'), /3 commits and 800 lines reviewed/);
   assert.equal(await page.evaluate(() => window.__rl!.charts.commits.data.datasets.length), 3);
-  // Fits a narrow phone in dark mode with both filter controls shown.
+  // Fits a narrow phone in dark mode with both filter controls and the info popup shown.
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
   await page.setViewport({ width: 360, height: 800 });
   await page.click('#rl-code input[value="prod"]');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(overflow <= 0, `horizontal overflow ${overflow}px`);
+  await page.click('#rl-code-info');
+  const dialogOverflow = await page.evaluate(() => {
+    const d = document.querySelector('#rl-excluded-dialog') as HTMLElement;
+    return d.scrollWidth - d.clientWidth;
+  });
+  assert.ok(dialogOverflow <= 1, `dialog horizontal overflow ${dialogOverflow}px`);
+  await page.click('#rl-excluded-close');
   assert.deepEqual(errors, []);
   await page.close();
 });
 
 test('review load: owners cumulative distribution line chart, quarter range, directory click filter and sortable owner list', async () => {
-  const { page, errors, requests } = await loadPage();
+  const { page, errors, requests } = await loadPage('#code=all');
   // Default range is the past year (Q4 2025 .. Q3 2026): fetches only those 4 quarter files.
   assert.deepEqual(requests.filter((r) => r.startsWith('quarters/')).sort(), [
     'quarters/v1/2025Q4.json', 'quarters/v1/2026Q1.json', 'quarters/v1/2026Q2.json', 'quarters/v1/2026Q3.json',
@@ -4636,7 +4668,7 @@ test('review load: unfiltered owners list caps at 50 with Show all, while a filt
 });
 
 test('review load: collapsed top 20 reviewers section renders dual-axis charts when opened', async () => {
-  const { page, errors } = await loadPage();
+  const { page, errors } = await loadPage('#code=all');
   // Starts collapsed and visible, without creating any top-reviewer charts until opened.
   assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).hidden), false);
   assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), false);

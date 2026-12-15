@@ -65,7 +65,7 @@
           Try the address you use in Gerrit; chromium.org and google.com addresses are the same here.</template>
         <template data-msg="find-none-prod">No production-code reviews by that address<span data-if="from"> between
           <slot name="from"></slot> and <slot name="to"></slot></span>.
-          Switch to All code to include test and other non-production files.</template>
+          Switch to All code to include tests, tooling, infra, docs and unshipped third-party code.</template>
         <template data-msg="find-error">Couldn't load the data: <slot name="error"></slot></template>
         <template data-msg="find-done">Showing your<span data-if="prod"> production-code</span> reviews in <slot name="n"></slot> quarters, from
           <slot name="from"></slot> to <slot name="to"></slot>: <slot name="commits"></slot> commits and
@@ -79,9 +79,14 @@
           <label><input type="radio" name="rl-period" value="week" />Weeks (past 2 years)</label>
         </fieldset>
         <fieldset id="rl-code" class="segmented" hidden>
-          <legend>Code <span class="legend-note">(production leaves out tests, tooling, infra, docs and unshipped third-party code)</span></legend>
-          <label><input type="radio" name="rl-code" value="all" checked />All code</label>
-          <label><input type="radio" name="rl-code" value="prod" />Production code</label>
+          <legend>
+            Code
+            <span class="legend-note">(production excludes tests, tooling, infra, docs and unshipped third-party code)</span>
+            <button type="button" id="rl-code-info" class="rl-info-btn" aria-label="Show excluded non-production directories"
+              title="Show excluded non-production directories" hidden>i</button>
+          </legend>
+          <label><input type="radio" name="rl-code" value="prod" checked />Production code</label>
+          <label><input type="radio" name="rl-code" value="all" />All code</label>
         </fieldset>
       </div>
 
@@ -96,7 +101,7 @@
         </div>
         <p id="rl-commits-note" class="note"></p>
         <template data-msg="commits-note">
-          Every commit<span data-if="prod"> touching production code</span> on Chromium's main branch from <slot name="from"></slot> to <slot name="to"></slot><span data-if="prod"> (commits changing only test or other non-production files left out)</span>, by
+          Every commit<span data-if="prod"> touching production code</span> on Chromium's main branch from <slot name="from"></slot> to <slot name="to"></slot><span data-if="prod"> (commits changing only tests, tooling, infra, docs or unshipped third-party code left out)</span>, by
           the <slot name="unit"></slot> it landed, and the same excluding bots (rolls of dependencies and other automated
           commits). In <slot name="last"></slot>, <slot name="n"></slot> commits landed,
           <slot name="human"></slot> of them excluding bots<span data-if="change">: <slot name="change"></slot> than in the same
@@ -120,7 +125,7 @@
         <template data-msg="lines-note">
           The changed lines each reviewer reviewed in a <slot name="unit"></slot>, over the people who reviewed anything in it:
           for every commit not made by a bot, each file's added and removed lines count once for each reviewer
-          in its Reviewed-by footers who read that file. Reverts, large-scale changes and other large mechanical commits are left out.<span data-if="prod"> Test files, non-production directories and unshipped third-party code are left out.</span> In
+          in its Reviewed-by footers who read that file. Reverts, large-scale changes and other large mechanical commits are left out.<span data-if="prod"> Tests, tooling, infra, docs and unshipped third-party code are left out.</span> In
           <slot name="last"></slot>, across <slot name="reviewers"></slot> reviewers, the median reviewer
           reviewed <slot name="median"></slot> lines (<slot name="qoq"></slot> on the <slot name="unit"></slot> before<span data-if="hasYoy"> and
           <slot name="yoy"></slot> on a year before</span>), the middle half <slot name="p25"></slot> to
@@ -534,7 +539,7 @@
           reviewer; a commit by anyone else that has two or more reviewers is one that needed two approvals.
         </p>
         <p id="production-code" class="note">
-          <a class="section-anchor" href="#production-code" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Production code</strong> removes changes to: (1) files in directories or with file names carrying the word
+          <a class="section-anchor" href="#production-code" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Production code</strong> (the default) removes changes to: (1) files in directories or with file names carrying the word
           <code>test</code> (such as <code>test/</code>, <code>tests/</code>, <code>testing/</code>, <code>web_tests/</code>,
           <code>javatests/</code>, <code>testdata/</code>, <code>*_unittest</code>, <code>*_browsertest</code> and
           <code>*Test.java</code>), while keeping production names that merely contain those letters
@@ -574,6 +579,39 @@
           <a target="_blank" rel="noopener" href="https://github.com/RByers/cosh/blob/main/docs/review-load.md">docs/review-load.md</a>.
         </p>
       </details>
+
+      <dialog id="rl-excluded-dialog" class="person-dialog rl-excluded-dialog" aria-labelledby="rl-excluded-title">
+        <div class="person-head">
+          <h2 id="rl-excluded-title">Excluded non-production directories</h2>
+          <button type="button" id="rl-excluded-close" class="person-close" aria-label="Close">×</button>
+        </div>
+        <p class="sub">
+          When <strong>Production code</strong> is selected, commits changing only files matched below are left out, and
+          mixed commits count only their remaining production files.
+        </p>
+        <h3>Test directories and files</h3>
+        <p class="note">
+          Any directory or file name carrying the word <code>test</code> (such as <code>test/</code>, <code>tests/</code>,
+          <code>testing/</code>, <code>web_tests/</code>, <code>javatests/</code>, <code>testdata/</code>,
+          <code>*_unittest</code>, <code>*_browsertest</code> and <code>*Test.java</code>), keeping non-test words like
+          <code>hit_test</code>, <code>attestation</code>, <code>latest</code> and <code>ByteStream</code>.
+        </p>
+        <h3 id="rl-excluded-dirs-head">Non-production directories</h3>
+        <ul id="rl-excluded-dirs" class="rl-dir-list"></ul>
+        <h3 id="rl-excluded-unshipped-head">Unshipped third-party directories</h3>
+        <p class="note">
+          <code>third_party/</code> directories whose <code>README.chromium</code> sets <code>Shipped: no</code>
+          (including vendored Rust crates matched to their <code>third_party/rust/</code> <code>README.chromium</code>).
+        </p>
+        <ul id="rl-excluded-unshipped" class="rl-dir-list"></ul>
+        <details id="rl-excluded-hist-wrap" class="rl-excluded-hist" hidden>
+          <summary id="rl-excluded-hist-summary"></summary>
+          <ul id="rl-excluded-hist" class="rl-dir-list"></ul>
+        </details>
+      </dialog>
+      <template data-msg="excluded-dirs-head">Non-production directories (<slot name="n"></slot>)</template>
+      <template data-msg="excluded-unshipped-head">Unshipped third-party directories (<slot name="n"></slot>)</template>
+      <template data-msg="excluded-hist-summary">Deleted historical unshipped third-party directories (<slot name="n"></slot>)</template>
     </main>
     <script type="module" src="/src/review-load.ts"></script>
   </body>

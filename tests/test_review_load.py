@@ -489,6 +489,9 @@ class ProductionCodeTest(unittest.TestCase):
             self.assertTrue(u.is_unshipped("third_party/mutter/a.c"))
             self.assertTrue(u.is_unshipped("third_party/oldtool/a.py"))   # deleted at rev2, found at rev1
             self.assertFalse(u.is_unshipped("third_party/flipped/a.cc"))  # rev2's yes overrides rev1's no
+            ex = L.excluded_summary(u)
+            self.assertEqual(ex["unshipped"], ["third_party/mutter/"])
+            self.assertEqual(ex["unshipped_historical"], ["third_party/oldtool/"])
 
     def test_production_filtering_split_and_owners(self):
         from cosh.owners import Owners
@@ -680,6 +683,9 @@ class ProductionCodeTest(unittest.TestCase):
         self.assertEqual([r[0] for r in prod["dirs"]], ["third_party/", "third_party/liblouis/", "third_party/liblouis/wasm/"])
         # agents/OWNERS and third_party/mutter/OWNERS are excluded from prod owners.
         self.assertEqual(prod["owners"]["people"], ["rev@x.org"])
+        self.assertIn("agents/", prod["excluded"]["dirs"])
+        self.assertEqual(prod["excluded"]["segments"], ["_agents", "docs"])
+        self.assertEqual(prod["excluded"]["unshipped"], ["third_party/mutter/"])
 
 
 

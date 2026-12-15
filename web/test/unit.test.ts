@@ -1820,14 +1820,14 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.equal(L.quarterStartMs('2025Q4'), Date.UTC(2025, 9, 1));
   assert.deepEqual(['', '#period=week', '#period=weeks', '#period=quarter', '#dirs'].map(L.readPeriodHash),
     ['quarter', 'week', 'week', 'quarter', null]);
-  assert.deepEqual(['', '#code=prod', '#code=production', '#code=all', '#period=week&code=prod', '#dirs'].map(L.readCodeHash),
-    ['all', 'prod', 'prod', 'all', 'prod', null]);
+  assert.deepEqual(['', '#code=prod', '#code=production', '#code=all', '#period=week&code=all', '#dirs'].map(L.readCodeHash),
+    ['prod', 'prod', 'prod', 'all', 'all', null]);
   assert.deepEqual([
-    L.formatLoadHash('quarter', 'all'),
-    L.formatLoadHash('week', 'all'),
     L.formatLoadHash('quarter', 'prod'),
     L.formatLoadHash('week', 'prod'),
-  ], ['', '#period=week', '#code=prod', '#period=week&code=prod']);
+    L.formatLoadHash('quarter', 'all'),
+    L.formatLoadHash('week', 'all'),
+  ], ['', '#period=week', '#code=all', '#period=week&code=all']);
   assert.deepEqual(L.yearsOf(['2025Q4', '2026Q1', '2026Q2']), ['2025', '2026']);
   assert.deepEqual(L.meanLines({ reviewed_lines: [100, 0], reviewers: [4, 0] }), [25, null]);
   assert.deepEqual(L.reviewersPerCommit({ reviewed: [4, 0], reviewed_lines: [240, 0],

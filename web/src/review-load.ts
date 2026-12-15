@@ -91,7 +91,7 @@ const state = {
   person: null as Person | null,
   personBundle: null as { all: Person; prod: Person | null } | null,
   period: (readPeriodHash(location.hash) ?? 'quarter') as Period,
-  code: (readCodeHash(location.hash) ?? 'all') as Code,
+  code: (readCodeHash(location.hash) ?? 'prod') as Code,
   expanded: new Set<string>(),
   ownersExpanded: new Set<string>(),
   /** The table's percentile. */
@@ -1123,6 +1123,7 @@ function renderCharts() {
   $('#rl-filters').hidden = !hw && !hp;
   $('#rl-period').hidden = !hw;
   $('#rl-code').hidden = !hp;
+  $('#rl-code-info').hidden = !state.all.prod?.excluded;
   const periodRadio = document.querySelector<HTMLInputElement>(`#rl-period input[value="${v.weekly ? 'week' : 'quarter'}"]`);
   if (periodRadio) periodRadio.checked = true;
   const codeRadio = document.querySelector<HTMLInputElement>(`#rl-code input[value="${isProd() ? 'prod' : 'all'}"]`);
@@ -1374,6 +1375,35 @@ function setPeriod(next: Period, writeUrl: boolean) {
   renderCharts();
 }
 
+function fillDirList(ul: HTMLElement, items: string[]) {
+  ul.replaceChildren(...items.map((d) => {
+    const li = el('li');
+    li.append(el('code', d));
+    return li;
+  }));
+}
+
+function openExcludedDialog() {
+  const ex = state.all?.prod?.excluded;
+  if (!ex) return;
+  const dirs = [...ex.dirs, ...ex.segments.map((s) => `**/${s}/`)];
+  put($('#rl-excluded-dirs-head'), 'excluded-dirs-head', { n: fmtInt(dirs.length) });
+  fillDirList($('#rl-excluded-dirs'), dirs);
+  put($('#rl-excluded-unshipped-head'), 'excluded-unshipped-head', { n: fmtInt(ex.unshipped.length) });
+  fillDirList($('#rl-excluded-unshipped'), ex.unshipped);
+  const hist = ex.unshipped_historical ?? [];
+  const histWrap = $<HTMLDetailsElement>('#rl-excluded-hist-wrap');
+  histWrap.hidden = hist.length === 0;
+  histWrap.open = false;
+  if (hist.length > 0) {
+    put($('#rl-excluded-hist-summary'), 'excluded-hist-summary', { n: fmtInt(hist.length) });
+    fillDirList($('#rl-excluded-hist'), hist);
+  }
+  const dialog = $<HTMLDialogElement>('#rl-excluded-dialog');
+  dialog.scrollTop = 0;
+  dialog.showModal();
+}
+
 function setCode(next: Code, writeUrl: boolean) {
   state.code = next;
   window.__rl!.code = next;
@@ -1397,6 +1427,14 @@ function init() {
     const v = (e.target as HTMLInputElement).value as Code;
     if (!CODES.includes(v)) return;
     setCode(v, true);
+  });
+  const excludedDialog = $<HTMLDialogElement>('#rl-excluded-dialog');
+  $('#rl-code-info').addEventListener('click', () => openExcludedDialog());
+  $('#rl-excluded-close').addEventListener('click', () => excludedDialog.close());
+  excludedDialog.addEventListener('click', (e) => {
+    const r = excludedDialog.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (e.target === excludedDialog && !inside) excludedDialog.close();
   });
   addEventListener('hashchange', () => {
     const p = readPeriodHash(location.hash);

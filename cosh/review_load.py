@@ -177,8 +177,9 @@ class UnshippedThirdParty:
     third_party/rust/<crate_underscored>/v<ver>/ (falling back to the crate's
     other versions if all agree)."""
 
-    def __init__(self, shipped):
+    def __init__(self, shipped, tip_dirs=None):
         self.shipped = dict(shipped)
+        self.tip_dirs = None if tip_dirs is None else frozenset(tip_dirs)
         crate_vals = defaultdict(set)
         for d, val in self.shipped.items():
             if d.startswith("third_party/rust/"):
@@ -225,7 +226,9 @@ def read_unshipped_third_party(repo, revs):
     Shipped: line wins for each directory; earlier revs fill in directories
     deleted before tip."""
     shipped = {}
+    tip_dirs = set()
     seen_revs = set()
+    first = True
     for rev in revs:
         if not rev or rev in seen_revs:
             continue
@@ -247,6 +250,7 @@ def read_unshipped_third_party(repo, revs):
         if p.returncode:
             raise subprocess.CalledProcessError(p.returncode, p.args)
         if not names:
+            first = False
             continue
         out = subprocess.run(["git", "--git-dir", repo, "cat-file", "--batch"],
                              stdout=subprocess.PIPE, env=C.ENV, check=True,
@@ -263,7 +267,41 @@ def read_unshipped_third_party(repo, revs):
             pos = nl + 1 + size + 1
             if val is not None and d not in shipped:
                 shipped[d] = val
-    return UnshippedThirdParty(shipped)
+                if first:
+                    tip_dirs.add(d)
+        first = False
+    return UnshippedThirdParty(shipped, tip_dirs=tip_dirs)
+
+
+def excluded_summary(unshipped=None):
+    """Excluded directory rules for all.json's `prod.excluded` (shown in the
+    Review Load page's info popup). Drops child directories already covered by
+    test/non-production rules or by an unshipped parent README.chromium."""
+    unshipped_cur, unshipped_hist = [], []
+    if unshipped is not None:
+        raw_no = sorted(d for d, val in unshipped.shipped.items()
+                        if not val and not is_non_prod_path(d + "x", None))
+        keep = []
+        for d in raw_no:
+            cur = d.rstrip("/").rpartition("/")[0]
+            covered = False
+            while cur:
+                anc = cur + "/"
+                if anc in unshipped.shipped:
+                    covered = not unshipped.shipped[anc]
+                    break
+                cur = cur.rpartition("/")[0]
+            if not covered:
+                keep.append(d)
+        if unshipped.tip_dirs is None:
+            unshipped_cur = keep
+        else:
+            unshipped_cur = [d for d in keep if d in unshipped.tip_dirs]
+            unshipped_hist = [d for d in keep if d not in unshipped.tip_dirs]
+    out = dict(dirs=sorted(NON_PROD_PREFIXES), segments=sorted(NON_PROD_SEGMENTS), unshipped=unshipped_cur)
+    if unshipped_hist:
+        out["unshipped_historical"] = unshipped_hist
+    return out
 
 
 def is_non_prod_path(path, unshipped=None):
@@ -1295,6 +1333,7 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None,
         roster_prod = owner_roster(latest, ids, acc_prod.listed, prod=True, unshipped=unshipped)
     view_all, people, person_dirs, person_more = acc_all.finish(own_all, own_at, include_weeks=True, roster=roster_all)
     view_prod, prod_people, prod_pdirs, prod_pmore = acc_prod.finish(own_prod, own_at, include_weeks=False, roster=roster_prod)
+    view_prod["excluded"] = excluded_summary(unshipped)
 
     top_ws, top_all_rows = _top_reviewers_select(acc_all)
     _, top_prod_rows = _top_reviewers_select(acc_prod)

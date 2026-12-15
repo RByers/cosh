@@ -19,11 +19,13 @@ mid-2017), with two switches at the top:
   the last two years (104 whole weeks) up to the newest whole week that both
   the fetched Gerrit weeks and main's history cover. The directory tables and
   per-reviewer R2 files stay on whole quarters.
-- **Code** (`#code=prod` in the URL; `#period=week&code=prod` with Weeks)
-  switches every chart, both directory tables, the owners' distribution and
-  list, and the reviewer overlay from **All code** to **Production code**,
-  removing changes to test files, non-production directories and unshipped
-  `third_party/` libraries (below, "Production code").
+- **Code** (`Production code` by default; `#code=all` in the URL switches to
+  **All code**, combinable with `#period=week`) switches every chart, both
+  directory tables, the owners' distribution and list, and the reviewer overlay
+  between **Production code** (removing test files, non-production directories
+  and unshipped `third_party/` libraries; below, "Production code") and **All
+  code**. An info (`i`) button beside the legend opens a scrollable dialog
+  listing every excluded directory from `all.json`'s `prod.excluded`.
 
 1. **Commits landed per quarter / week**: every first-parent commit on `main`, and
    those excluding bots (no `Bot-Commit` footer, author not in

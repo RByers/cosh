@@ -406,6 +406,78 @@ html {
   color: var(--text-muted);
 }
 
+.rl-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45em;
+  height: 1.45em;
+  margin-left: 4px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-style: italic;
+  font-family: Georgia, serif;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.rl-info-btn:hover,
+.rl-info-btn:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+
+.rl-info-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.rl-info-btn[hidden] {
+  display: none;
+}
+
+.rl-excluded-dialog h3 {
+  margin: 14px 0 4px;
+  font-size: 0.95rem;
+}
+
+.rl-excluded-dialog .note {
+  margin: 0 0 8px;
+}
+
+.rl-dir-list {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--page);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.rl-dir-list:empty {
+  display: none;
+}
+
+.rl-excluded-hist {
+  margin-top: 12px;
+}
+
+.rl-excluded-hist > summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
 .range-summary {
   margin: 6px 0 0;
   font-size: 0.85rem;

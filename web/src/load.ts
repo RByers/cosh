@@ -79,6 +79,14 @@ export interface TopReviewers {
   people: TopReviewer[];
 }
 
+/** Excluded non-production directory rules (from cosh/review_load.py) shown in the info popup. */
+export interface ProdExcluded {
+  dirs: string[];
+  segments: string[];
+  unshipped: string[];
+  unshipped_historical?: string[];
+}
+
 /** Production-code slice of `All` (omitting shared metadata like `quarters`, `table_quarters` and `weekly.weeks`). */
 export interface ProdView extends Series {
   weekly?: Series;
@@ -86,6 +94,7 @@ export interface ProdView extends Series {
   others: OtherEntry[];
   owners?: OwnersRoster | null;
   top_reviewers?: { people: TopReviewer[] } | null;
+  excluded?: ProdExcluded;
 }
 
 export interface All extends Series {
@@ -105,13 +114,13 @@ export interface All extends Series {
   owners?: OwnersRoster | null;
   /** Past-year top 20 reviewers' weekly lines reviewed, comments added and addressed comments. */
   top_reviewers?: TopReviewers | null;
-  /** Same figures restricted to production code (test directories and test files removed). */
+  /** Same figures restricted to production code (tests, non-production directories and unshipped third_party code removed). */
   prod?: ProdView | null;
 }
 
 export const PERIODS = ['quarter', 'week'] as const;
 export type Period = (typeof PERIODS)[number];
-export const CODES = ['all', 'prod'] as const;
+export const CODES = ['prod', 'all'] as const;
 export type Code = (typeof CODES)[number];
 
 /** A reviewer's quarter: [commits reviewed, lines reviewed, weekday hours in the attention set, changes in it,
@@ -170,20 +179,20 @@ export function readPeriodHash(hash: string): Period | null {
   return p === 'week' || p === 'weeks' ? 'week' : 'quarter';
 }
 
-/** Parses `#code=prod` / `#code=all` from `location.hash`; null for a bare section anchor (`#dirs`). */
+/** Parses `#code=all` / `#code=prod` from `location.hash`; defaults to `'prod'` (null for a bare section anchor `#dirs`). */
 export function readCodeHash(hash: string): Code | null {
   const raw = hash.replace(/^#/, '');
-  if (!raw) return 'all';
+  if (!raw) return 'prod';
   if (!raw.includes('=')) return null;
   const c = new URLSearchParams(raw).get('code');
-  return c === 'prod' || c === 'production' ? 'prod' : 'all';
+  return c === 'all' ? 'all' : 'prod';
 }
 
-/** Formats non-default `period` and `code` into a URL hash (`""`, `"#period=week"`, `"#code=prod"`, `"#period=week&code=prod"`). */
+/** Formats non-default `period` and `code` into a URL hash (`""`, `"#period=week"`, `"#code=all"`, `"#period=week&code=all"`). */
 export function formatLoadHash(period: Period, code: Code): string {
   const params = new URLSearchParams();
   if (period === 'week') params.set('period', 'week');
-  if (code === 'prod') params.set('code', 'prod');
+  if (code === 'all') params.set('code', 'all');
   const s = params.toString();
   return s ? `#${s}` : '';
 }
