@@ -485,85 +485,13 @@ def comment_dirs(ddb, emails, ids, numbers):
     return out
 
 
-def quarter_comments(ddb, emails, ids, qi, current, levels_of):
-    """Streams reviewer comments one CL at a time (primary-key order):
-    ([quarter_idx -> {dir_level_or_empty: {person: comments}}] for all code,
-    and the same for production files only). Inline comments sit on their own
-    file (mapped to today's path via `current`); patchset-level and
-    commit-message comments go to the reviewer's own inline anchor on that CL,
-    so bare LGTM stamps without inline comments don't count (cosh/paths.py)."""
-    out = [defaultdict(lambda: defaultdict(int)) for _ in range(len(qi))]
-    out_prod = [defaultdict(lambda: defaultdict(int)) for _ in range(len(qi))]
-    cols = {r[1] for r in ddb.execute("PRAGMA table_info(comments)")}
-    if not {"host", "written_at"} <= cols:
-        return out, out_prod
-    acct_cols = {r[1] for r in ddb.execute("PRAGMA table_info(accounts)")}
-    bots = {a for (a,) in ddb.execute("SELECT account_id FROM accounts WHERE is_bot != 0")} \
-        if "is_bot" in acct_cols else set()
-    who_cache = {}
-
-    def person_of(acct):
-        if acct not in who_cache:
-            e = None if acct in bots else emails.get(acct)
-            who_cache[acct] = ids.find(e) if e and not is_bot_email(e) else None
-        return who_cache[acct]
-
-    cur_key = None
-    per_p, inline = defaultdict(list), defaultdict(lambda: defaultdict(int))
-
-    def flush():
-        for p, items in per_p.items():
-            anc = paths.anchor(inline.get(p, {}))
-            for w, path in items:
-                placed = paths.place(path, anc)
-                if placed is None or not w or len(w) < 7:
-                    continue
-                m = w[5:7]
-                if not m.isdigit():
-                    continue
-                i = qi.get(f"{w[:4]}Q{(int(m) - 1) // 3 + 1}")
-                if i is None:
-                    continue
-                now = current.get(placed, placed)
-                is_t = is_non_prod_path(placed) or (now != placed and is_non_prod_path(now))
-                d3 = C.dir_of(now, 3)
-                lvs = levels_of(d3)
-                qmap = out[i]
-                qmap[""][p] += 1
-                for lv in lvs:
-                    qmap[lv][p] += 1
-                if not is_t:
-                    pmap = out_prod[i]
-                    pmap[""][p] += 1
-                    for lv in lvs:
-                        pmap[lv][p] += 1
-        per_p.clear()
-        inline.clear()
-
-    sql = ("SELECT c.host, c.change_number, c.owner_account, x.account_id, x.written_at, x.path "
-           "FROM changes c CROSS JOIN comments x ON x.host = c.host AND x.change_number = c.change_number "
-           "WHERE c.project = 'chromium/src' AND c.branch = 'main' AND c.is_bot_owned = 0 "
-           "ORDER BY c.host, c.change_number")
-    owner_p = None
-    for host, cl, owner_acct, acct, w, path in ddb.execute(sql):
-        key = (host, cl)
-        if key != cur_key:
-            if cur_key is not None:
-                flush()
-            cur_key = key
-            owner_e = emails.get(owner_acct)
-            owner_p = ids.find(owner_e) if owner_e else None
-        if acct == owner_acct:
-            continue
-        p = person_of(acct)
-        if p is None or p == owner_p:
-            continue
-        per_p[p].append((w, path))
-        if paths.is_file(path):
-            inline[p][path] += 1
-    if cur_key is not None:
-        flush()
-    return out, out_prod
+@functools.lru_cache(maxsize=4096)
+def _iso_week_of_day(day):
+    try:
+        y, w, _ = datetime.strptime(day, "%Y-%m-%d").isocalendar()
+        return f"{y}-W{w:02d}"
+    except ValueError:
+        return None
 
 
 def _load_addressed_labels(ddb, labels_path):
@@ -590,27 +518,54 @@ def _load_addressed_labels(ddb, labels_path):
         ldb.close()
 
 
-def top_reviewer_comments(ddb, emails, ids, ws, targets, current, labels_path=None):
-    """Weekly comments added and addressed over `ws` for `targets` (set of exact identities),
-    across all of chromium/src on main (excluding bot-owned CLs, bot commenters, and unanchored
-    patchset-level/commit-message stamps), for all code and production code only.
-    Returns (comm_all, addr_all, comm_prod, addr_prod, names)."""
-    nw = len(ws)
-    comm_all = {p: [0] * nw for p in targets}
-    addr_all = {p: [0] * nw for p in targets}
-    comm_prod = {p: [0] * nw for p in targets}
-    addr_prod = {p: [0] * nw for p in targets}
+def stream_comments(ddb, emails, ids, qi, ws, top_ws, top_targets, current, levels_of=None,
+                    want_quarters=False, labels_path=None):
+    """Streams non-bot reviewer comments on human-owned chromium/src main CLs in
+    primary-key order (one CL at a time), computing in a single pass for both
+    all code and production code:
+    - overall quarterly comments added and addressed (`q_comm_*`, `q_addr_*`),
+    - overall weekly comments added and addressed over `ws` (`w_comm_*`, `w_addr_*`),
+    - per-quarter, per-directory, per-person comment counts (`q_dir_*`, when `want_quarters`),
+    - weekly comments added and addressed over `top_ws` for `top_targets` (`top_*`), plus display names.
+
+    Inline comments sit on their own file (mapped to today's path via `current`);
+    patchset-level and commit-message comments go to the reviewer's own inline anchor
+    on that CL, so bare LGTM stamps without inline comments don't count (cosh/paths.py)."""
+    nq, nw, ntw = len(qi), len(ws), len(top_ws)
+    q_comm_all, q_addr_all = [0] * nq, [0] * nq
+    q_comm_prod, q_addr_prod = [0] * nq, [0] * nq
+    w_comm_all, w_addr_all = [0] * nw, [0] * nw
+    w_comm_prod, w_addr_prod = [0] * nw, [0] * nw
+    q_dir_all = [defaultdict(lambda: defaultdict(int)) for _ in range(nq)] if want_quarters else None
+    q_dir_prod = [defaultdict(lambda: defaultdict(int)) for _ in range(nq)] if want_quarters else None
+    top_comm_all = {p: [0] * ntw for p in top_targets}
+    top_addr_all = {p: [0] * ntw for p in top_targets}
+    top_comm_prod = {p: [0] * ntw for p in top_targets}
+    top_addr_prod = {p: [0] * ntw for p in top_targets}
     names = {}
-    if not ws or not targets:
-        return comm_all, addr_all, comm_prod, addr_prod, names
+
+    def pack():
+        return dict(
+            q_comm_all=q_comm_all, q_addr_all=q_addr_all,
+            q_comm_prod=q_comm_prod, q_addr_prod=q_addr_prod,
+            w_comm_all=w_comm_all, w_addr_all=w_addr_all,
+            w_comm_prod=w_comm_prod, w_addr_prod=w_addr_prod,
+            q_dir_all=q_dir_all, q_dir_prod=q_dir_prod,
+            top_comm_all=top_comm_all, top_addr_all=top_addr_all,
+            top_comm_prod=top_comm_prod, top_addr_prod=top_addr_prod,
+            top_names=names,
+        )
 
     cols = {r[1] for r in ddb.execute("PRAGMA table_info(comments)")}
-    if not {"host", "iso_week", "path"} <= cols:
-        return comm_all, addr_all, comm_prod, addr_prod, names
+    has_written = {"host", "written_at", "path"} <= cols
+    has_iso_week = {"host", "iso_week", "path"} <= cols
+    if not (has_written or has_iso_week):
+        return pack()
+
     acct_cols = {r[1] for r in ddb.execute("PRAGMA table_info(accounts)")}
     bots = {a for (a,) in ddb.execute("SELECT account_id FROM accounts WHERE is_bot != 0")} \
         if "is_bot" in acct_cols else set()
-    if "name" in acct_cols:
+    if top_targets and "name" in acct_cols:
         by_email = {}
         order = "ORDER BY is_bot, account_id DESC" if "is_bot" in acct_cols else "ORDER BY account_id DESC"
         where = "WHERE is_bot = 0" if "is_bot" in acct_cols else ""
@@ -618,7 +573,7 @@ def top_reviewer_comments(ddb, emails, ids, ws, targets, current, labels_path=No
             if email and name:
                 by_email.setdefault(email.strip().lower(), name.strip())
         groups = ids.groups()
-        for p in targets:
+        for p in top_targets:
             if p in by_email:
                 names[p] = by_email[p]
             else:
@@ -643,6 +598,7 @@ def top_reviewer_comments(ddb, emails, ids, ws, targets, current, labels_path=No
         point_joins = ""
 
     wi_of = {w: i for i, w in enumerate(ws)}
+    top_wi_of = {w: i for i, w in enumerate(top_ws)}
     who_cache = {}
 
     def person_of(acct):
@@ -657,31 +613,75 @@ def top_reviewer_comments(ddb, emails, ids, ws, targets, current, labels_path=No
     def flush():
         for p, items in per_p.items():
             anc = paths.anchor(inline.get(p, {}))
-            ca, aa = comm_all[p], addr_all[p]
-            cp, ap = comm_prod[p], addr_prod[p]
-            for wi, path, pt in items:
+            in_top = p in top_targets
+            tca = top_comm_all[p] if in_top else None
+            taa = top_addr_all[p] if in_top else None
+            tcp = top_comm_prod[p] if in_top else None
+            tap = top_addr_prod[p] if in_top else None
+            for w_at, iw, path, pt in items:
                 placed = paths.place(path, anc)
                 if placed is None:
                     continue
-                ca[wi] += 1
-                if pt == 1:
-                    aa[wi] += 1
                 now = current.get(placed, placed)
-                if not (is_non_prod_path(placed) or (now != placed and is_non_prod_path(now))):
-                    cp[wi] += 1
-                    if pt == 1:
-                        ap[wi] += 1
+                is_t = is_non_prod_path(placed) or (now != placed and is_non_prod_path(now))
+                addr = pt == 1
+                if w_at and len(w_at) >= 7:
+                    m = w_at[5:7]
+                    if m.isdigit():
+                        i = qi.get(f"{w_at[:4]}Q{(int(m) - 1) // 3 + 1}")
+                        if i is not None:
+                            q_comm_all[i] += 1
+                            if addr:
+                                q_addr_all[i] += 1
+                            if not is_t:
+                                q_comm_prod[i] += 1
+                                if addr:
+                                    q_addr_prod[i] += 1
+                            if want_quarters:
+                                d3 = C.dir_of(now, 3)
+                                lvs = levels_of(d3)
+                                qmap = q_dir_all[i]
+                                qmap[""][p] += 1
+                                for lv in lvs:
+                                    qmap[lv][p] += 1
+                                if not is_t:
+                                    pmap = q_dir_prod[i]
+                                    pmap[""][p] += 1
+                                    for lv in lvs:
+                                        pmap[lv][p] += 1
+                wk = iw or (_iso_week_of_day(w_at[:10]) if w_at and len(w_at) >= 10 else None)
+                if wk:
+                    wi = wi_of.get(wk)
+                    if wi is not None:
+                        w_comm_all[wi] += 1
+                        if addr:
+                            w_addr_all[wi] += 1
+                        if not is_t:
+                            w_comm_prod[wi] += 1
+                            if addr:
+                                w_addr_prod[wi] += 1
+                    if in_top:
+                        ti = top_wi_of.get(wk)
+                        if ti is not None:
+                            tca[ti] += 1
+                            if addr:
+                                taa[ti] += 1
+                            if not is_t:
+                                tcp[ti] += 1
+                                if addr:
+                                    tap[ti] += 1
         per_p.clear()
         inline.clear()
 
-    sql = (f"SELECT c.host, c.change_number, c.owner_account, x.account_id, x.iso_week, x.path, {point_sql} "
-           f"FROM comments x CROSS JOIN changes c ON c.host = x.host AND c.change_number = x.change_number "
+    w_col = "x.written_at" if has_written else "NULL"
+    iw_col = "x.iso_week" if has_iso_week else "NULL"
+    sql = (f"SELECT c.host, c.change_number, c.owner_account, x.account_id, {w_col}, {iw_col}, x.path, {point_sql} "
+           f"FROM changes c CROSS JOIN comments x ON x.host = c.host AND x.change_number = c.change_number "
            f"{point_joins} "
            "WHERE c.project = 'chromium/src' AND c.branch = 'main' AND c.is_bot_owned = 0 "
-           "AND x.iso_week >= ? AND x.iso_week <= ? "
            "ORDER BY c.host, c.change_number")
     owner_p, skip_cl = None, False
-    for host, cl, owner_acct, acct, w, path, pt in ddb.execute(sql, (ws[0], ws[-1])):
+    for host, cl, owner_acct, acct, w_at, iw, path, pt in ddb.execute(sql):
         key = (host, cl)
         if key != cur_key:
             if cur_key is not None:
@@ -693,17 +693,14 @@ def top_reviewer_comments(ddb, emails, ids, ws, targets, current, labels_path=No
         if skip_cl or acct == owner_acct:
             continue
         p = person_of(acct)
-        if p is None or p == owner_p or p not in targets:
+        if p is None or p == owner_p:
             continue
-        wi = wi_of.get(w)
-        if wi is None:
-            continue
-        per_p[p].append((wi, path, pt))
+        per_p[p].append((w_at, iw, path, pt))
         if paths.is_file(path):
             inline[p][path] += 1
     if cur_key is not None:
         flush()
-    return comm_all, addr_all, comm_prod, addr_prod, names
+    return pack()
 
 
 def committer_since(tdb, emails, ids, reviewed):
@@ -1099,8 +1096,6 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None)
           f"({len(too_big):,} oversized, {len(rolls):,} roll CLs)", flush=True)
     emails = ids.accounts          # with the addresses found for accounts Gerrit shows without one
     levels_of = functools.lru_cache(maxsize=None)(lambda d: tuple(dir_levels(d)))
-    q_comm_all, q_comm_prod = (quarter_comments(ddb, emails, ids, qi, current, levels_of)
-                               if quarter_loads is not None else (None, None))
     # Who read which files of a commit with two or more reviewers: OWNERS as they stood at the end of
     # its quarter, the reviewers' approvals and the directories they commented on.
     numbers = {reviewed[cid]["n"] for cid in split} - {None}
@@ -1246,9 +1241,20 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None)
     top_ws, top_all_rows = _top_reviewers_select(acc_all)
     _, top_prod_rows = _top_reviewers_select(acc_prod)
     targets = {p for p, _, _, _ in top_all_rows} | {p for p, _, _, _ in top_prod_rows}
+    sc = stream_comments(
+        ddb, emails, ids, qi, ws, top_ws, targets, current,
+        levels_of=levels_of, want_quarters=quarter_loads is not None, labels_path=labels_path)
+    view_all["comments"] = sc["q_comm_all"]
+    view_all["addressed"] = sc["q_addr_all"]
+    view_all["weekly"]["comments"] = sc["w_comm_all"]
+    view_all["weekly"]["addressed"] = sc["w_addr_all"]
+    view_prod["comments"] = sc["q_comm_prod"]
+    view_prod["addressed"] = sc["q_addr_prod"]
+    view_prod["weekly"]["comments"] = sc["w_comm_prod"]
+    view_prod["weekly"]["addressed"] = sc["w_addr_prod"]
+    q_comm_all, q_comm_prod = sc["q_dir_all"], sc["q_dir_prod"]
     if top_ws and targets:
-        comm_all, addr_all, comm_prod, addr_prod, top_names = top_reviewer_comments(
-            ddb, emails, ids, top_ws, targets, current, labels_path=labels_path)
+        top_names = sc["top_names"]
         def _pack_top(rows, comm_map, addr_map, with_weeks):
             items = []
             for p, cls_n, lines_w, dirs in rows:
@@ -1258,9 +1264,9 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None)
                 items.append(entry)
             return dict(weeks=top_ws, people=items) if with_weeks else dict(people=items)
         if top_all_rows:
-            view_all["top_reviewers"] = _pack_top(top_all_rows, comm_all, addr_all, True)
+            view_all["top_reviewers"] = _pack_top(top_all_rows, sc["top_comm_all"], sc["top_addr_all"], True)
         if top_prod_rows:
-            view_prod["top_reviewers"] = _pack_top(top_prod_rows, comm_prod, addr_prod, False)
+            view_prod["top_reviewers"] = _pack_top(top_prod_rows, sc["top_comm_prod"], sc["top_addr_prod"], False)
     del current
 
     data = dict(

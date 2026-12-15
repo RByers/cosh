@@ -4129,6 +4129,7 @@ const loadAll = {
     p90: [null, 40, 38, 42, 45], mean: [null, 16, 15, 17, 18], n: [0, 60, 70, 70, 90] },
   turns: { p10: [null, 1, 1, 1, 1], p25: [null, 2, 2, 2, 3], p50: [null, 4, 4, 5, 6], p75: [null, 10, 11, 12, 14],
     p90: [null, 30, 32, 34, 40], mean: [null, 12, 13, 14, 16], n: [0, 80, 85, 90, 100] },
+  comments: [140, 160, 180, 180, 180], addressed: [84, 96, 108, 108, 108],
   weekly: {
     weeks: ['2025-W39', '2026-W37', '2026-W38', '2026-W39'],
     commits: [10, 12, 15, 20], human: [8, 10, 12, 16], reviewed: [7, 8, 10, 14],
@@ -4141,6 +4142,7 @@ const loadAll = {
       p75: [null, 8, 9, 10], p90: [null, 20, 22, 25], mean: [null, 7, 8, 9], n: [0, 10, 12, 15] },
     turns: { p10: [null, 0.5, 0.5, 1], p25: [null, 1.5, 1.5, 2], p50: [null, 3, 3.5, 4],
       p75: [null, 7, 8, 9], p90: [null, 18, 20, 24], mean: [null, 6, 7, 8], n: [0, 14, 16, 20] },
+    comments: [14, 16, 20, 24], addressed: [7, 8, 10, 12],
   },
   table_quarters: ['2025Q3', '2025Q4', '2026Q1', '2026Q2', '2026Q3'],
   dirs: [['a/', [1000, 1100, 1200, 1300, 2600], [[5, 12, 40], [5, 12, 40], [6, 13, 42], [12, 30, 90]], [20, 20, 20, 20],
@@ -4178,6 +4180,7 @@ const loadAll = {
       p90: [null, 41, 39, 43, 46], mean: [null, 16.5, 15.5, 17.5, 18.5], n: [0, 54, 63, 63, 81] },
     turns: { p10: [null, 1, 1, 1, 1], p25: [null, 2, 2, 2, 3], p50: [null, 4.2, 4.2, 5.2, 6.2], p75: [null, 10, 11, 12, 15],
       p90: [null, 31, 33, 35, 42], mean: [null, 12.5, 13.5, 14.5, 16.5], n: [0, 72, 76, 81, 90] },
+    comments: [114, 129, 144, 144, 160], addressed: [76, 86, 96, 96, 96],
     weekly: {
       commits: [8, 10, 12, 16], human: [7, 8, 10, 13], reviewed: [6, 7, 8, 12],
       reviewed_lines: [380, 430, 540, 810], reviewers: [4, 5, 5, 5],
@@ -4189,6 +4192,7 @@ const loadAll = {
         p75: [null, 8, 9, 10.5], p90: [null, 21, 23, 26], mean: [null, 7.2, 8.2, 9.2], n: [0, 9, 11, 13] },
       turns: { p10: [null, 0.5, 0.5, 1], p25: [null, 1.6, 1.6, 2.1], p50: [null, 3.2, 3.7, 4.2],
         p75: [null, 7.2, 8.2, 9.2], p90: [null, 19, 21, 25], mean: [null, 6.2, 7.2, 8.2], n: [0, 12, 14, 18] },
+      comments: [11, 13, 16, 18], addressed: [7, 8, 10, 11],
     },
     dirs: [['a/', [500, 600, 650, 700, 1400], [[5, 12, 42], [5, 12, 42], [6, 13, 44], [12, 30, 92]], [18, 18, 18, 18],
       [7, 15, 52], [7, 2, 4, 4, 2680, 1200, 900]]],
@@ -4279,7 +4283,7 @@ test('review load: four charts over the quarters and a directory table that open
   assert.equal(await page.title(), 'Review Load - Chromium Open Source Health');
   const charts = await page.evaluate(() => Object.fromEntries(Object.entries(window.__rl!.charts).map(([k, c]) =>
     [k, { labels: c.data.labels, sets: c.data.datasets.map((d) => d.label) }])));
-  assert.deepEqual(Object.keys(charts).sort(), ['commits', 'lines', 'reply', 'split', 'turns']);
+  assert.deepEqual(Object.keys(charts).sort(), ['comments', 'commits', 'lines', 'reply', 'split', 'turns']);
   // The wait charts start with the attention set.
   assert.deepEqual(charts.reply.labels, ['Q4 2025', 'Q1 2026', 'Q2 2026', 'Q3 2026']);
   // Spreads draw two shaded bands and the median; lines reviewed adds a dashed 99th percentile on a log y-axis.
@@ -4300,6 +4304,14 @@ test('review load: four charts over the quarters and a directory table that open
     points: [[10, 100], [25, 100], [50, 80], [75, 50], [90, 50], [99, 50]] });
   assert.match(await page.$eval('#rl-lines-yoy-note', (e) => e.textContent!.replace(/\s+/g, ' ')),
     /from Q3 2025 to Q3 2026 across the cumulative distribution of reviewers \(from lightest to busiest\): median \+80%, 90th percentile \+50%, 99th percentile \+50%\./);
+  // Overall comments added and addressed per 100 lines reviewed sit right below YoY growth.
+  assert.equal(await page.$eval('#rl-comments-wrap', (e) => (e as HTMLElement).hidden), false);
+  assert.deepEqual(charts.comments.labels, ['Q3 2025', 'Q4 2025', 'Q1 2026', 'Q2 2026', 'Q3 2026']);
+  assert.deepEqual(charts.comments.sets, ['Comments added / 100 lines', 'Addressed comments / 100 lines']);
+  assert.deepEqual(await page.evaluate(() => window.__rl!.charts.comments.data.datasets.map((d) => d.data)),
+    [[2, 2, 2, 2, 1.5], [1.2, 1.2, 1.2, 1.2, 0.9]]);
+  assert.match(await page.$eval('#rl-comments-note', (e) => e.textContent!.replace(/\s+/g, ' ')),
+    /In Q3 2026, reviewers added 1\.50 comments per 100 lines \(180 comments, −25% on a year before\), of which 0\.90 per 100 lines \(108, 60%; −25% on a year before\) were addressed\./);
   assert.deepEqual(charts.turns.labels, charts.reply.labels);
   // The Feedback Index's spread: two shaded bands and the median.
   assert.deepEqual(charts.turns.sets, ['90th percentile', '10th percentile', '75th percentile', '25th percentile', 'Median']);
@@ -4389,8 +4401,8 @@ test('review load: an address adds that reviewer to the charts and the table, wi
     /Showing your reviews in 2 quarters, from Q2 2026 to Q3 2026: 14 commits and 3,900 lines reviewed\./);
   assert.equal(new URL(page.url()).hash, '#code=all');
   assert.deepEqual(requests.filter((r) => r.startsWith('people/')), ['people/v2/nobody@example.com.json', 'people/v2/rev@google.com.json', 'people/v2/rev@chromium.org.json']);
-  // Every chart but the methodology's gets the reviewer's line.
-  const you = await page.evaluate(() => Object.fromEntries(Object.entries(window.__rl!.charts).filter(([k]) => k !== 'split')
+  // Every chart except the methodology's and the unfiltered comment-rate chart gets the reviewer's line.
+  const you = await page.evaluate(() => Object.fromEntries(Object.entries(window.__rl!.charts).filter(([k]) => k !== 'split' && k !== 'comments')
     .map(([k, c]) => [k, c.data.datasets.at(-1)!.data])));
   assert.deepEqual(you, { commits: [null, null, null, 5, 9], lines: [null, null, null, 900, 3000],
     reply: [null, null, 8, 10], turns: [null, null, 7, 9] });
@@ -4414,6 +4426,8 @@ test('review load: weekly timeframe switches every time-series chart, syncs #per
   const norm = (sel: string) => page.$eval(sel, (e) => e.textContent!.replace(/\s+/g, ' '));
   assert.match(await norm('#rl-commits-note'), /In the week of 21 Sept? 2026, 20 commits landed, 16 of them excluding bots/);
   assert.match(await norm('#rl-lines-note'), /across 6 reviewers, the median reviewer reviewed 200 lines \(\+25% on the week before\)/);
+  assert.equal(charts.comments.labels!.length, 4);
+  assert.match(await norm('#rl-comments-note'), /In the week of 21 Sept? 2026, reviewers added 1\.60 comments per 100 lines \(24 comments\), of which 0\.80 per 100 lines \(12, 50%\) were addressed\./);
   // The 4-week fixture has no year-earlier week, so the YoY growth bar chart hides cleanly.
   assert.equal(await page.$eval('#rl-lines-yoy-wrap', (e) => (e as HTMLElement).hidden), true);
   assert.equal(await page.evaluate(() => window.__rl!.linesYoyChart), null);
@@ -4459,6 +4473,9 @@ test('review load: production code is default, shows excluded-directories popup,
   const norm = (sel: string) => page.$eval(sel, (e) => e.textContent!.replace(/\s+/g, ' '));
   assert.deepEqual(await page.evaluate(() => window.__rl!.charts.lines.data.datasets[4].data), [110, 135, 160, 160, 190]);
   assert.match(await norm('#rl-lines-yoy-note'), /from Q3 2025 to Q3 2026 \(production code only\) across the cumulative distribution of reviewers \(from lightest to busiest\): median \+73%, 90th percentile \+45%, 99th percentile \+52%\./);
+  assert.deepEqual(await page.evaluate(() => window.__rl!.charts.comments.data.datasets.map((d) => d.data)),
+    [[3, 3, 3, 3, 2.5], [2, 2, 2, 2, 1.5]]);
+  assert.match(await norm('#rl-comments-note'), /per 100 lines reviewed \(production code only\).*In Q3 2026, reviewers added 2\.50 comments per 100 lines \(160 comments, −17% on a year before\), of which 1\.50 per 100 lines \(96, 60%; −25% on a year before\) were addressed\./);
   // Directory table and OWNERS table drop z/ and show production-only lines (a/ has 3.35K lines).
   assert.deepEqual((await loadRows(page)).map((r) => [r[0], r[1], r[9]]), [['a/', '3.4K', '92']]);
   assert.match(await norm('#rl-owners-note'), /3 of 9 reviewers.*5 of 9 across Chromium.*came to 1\.2K lines, and two owners approved 75% of them/);

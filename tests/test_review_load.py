@@ -940,6 +940,16 @@ class TopReviewersTest(unittest.TestCase):
             pa = tr_prod["people"][0]
             self.assertEqual((pa["cls"], pa["lines"][w28], pa["lines"][w29]), (2, 100, 50))
             self.assertEqual((pa["comments"][w28], pa["addressed"][w28]), (3, 1))
+
+            # Overall quarterly and weekly comment/addressed series match all-code and prod-code totals.
+            self.assertEqual((data["comments"], data["addressed"]), ([0, 5], [0, 2]))
+            self.assertEqual((data["prod"]["comments"], data["prod"]["addressed"]), ([0, 3], [0, 1]))
+            gw28 = data["weekly"]["weeks"].index("2026-W28")
+            gw29 = data["weekly"]["weeks"].index("2026-W29")
+            self.assertEqual((data["weekly"]["comments"][gw28], data["weekly"]["addressed"][gw28]), (5, 2))
+            self.assertEqual((data["weekly"]["comments"][gw29], data["weekly"]["addressed"][gw29]), (0, 0))
+            self.assertEqual((data["prod"]["weekly"]["comments"][gw28], data["prod"]["weekly"]["addressed"][gw28]), (3, 1))
+            self.assertEqual((data["prod"]["weekly"]["comments"][gw29], data["prod"]["weekly"]["addressed"][gw29]), (0, 0))
         finally:
             L.FIRST_QUARTER, L.ATTENTION_FROM, L.MIN_DIR_LINES = old
 

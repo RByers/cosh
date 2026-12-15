@@ -1963,6 +1963,13 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.equal(dense.points.length, 98);
   assert.deepEqual([dense.points[0].pct, dense.points.at(-1)!.pct, dense.points[48].growth, dense.you], [2, 99, 1, null]);
 
+  // Overall comments added and addressed per 100 lines reviewed.
+  assert.equal(L.commentRates({ reviewed_lines: [100] }), null);
+  assert.deepEqual(
+    L.commentRates({ reviewed_lines: [1000, 0, 500], comments: [25, 4, 0], addressed: [15, 2, 0] }),
+    { comments: [2.5, null, 0], addressed: [1.5, null, 0], share: [0.6, 0.5, null] },
+  );
+
   // Individual OWNERS review load: directory resolution, multi-quarter sums, direct vs inherited owners,
   // continuous cumulative distribution curve, log1p scale ticks, sorting, and production-code slice.
   const roster: import('../src/load.ts').OwnersRoster = {

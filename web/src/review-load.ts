@@ -14,6 +14,7 @@ import {
   change,
   codeAll,
   CODES,
+  commentRates,
   dirRows,
   dirTree,
   formatLoadHash,
@@ -518,6 +519,76 @@ function renderLinesYoy(v: View, t: Theme, youRaw: (number | null)[] | null) {
     p99: fmtPct(99),
     you: curve.you ? fmtChange(curve.you.growth) : '',
     youPct: curve.you ? ordinal(curve.you.pct) : '',
+  });
+}
+
+function renderComments() {
+  const all = curAll()!;
+  const v = activeView(all);
+  const { s, i } = v;
+  const wrap = $('#rl-comments-wrap');
+  const rates = commentRates(s);
+  if (!rates || (!rates.comments.some(ok) && !rates.addressed.some(ok))) {
+    destroy('comments');
+    wrap.hidden = true;
+    return;
+  }
+  wrap.hidden = false;
+  const t = theme();
+  const keys: Key[] = [
+    { label: msg('legend-comments'), color: t.series[0] },
+    { label: msg('legend-addressed'), color: t.series[2] },
+  ];
+  const datasets: Line[] = [
+    line(keys[0].label, rates.comments, keys[0].color, { spanGaps: true }),
+    line(keys[1].label, rates.addressed, keys[1].color, { spanGaps: true }),
+  ];
+  legend($('#rl-comments-legend'), keys);
+  const extra = (d: number, k: number) => {
+    const ds = datasets[d].data;
+    const prevChg = k >= 1 ? change(ds[k], ds[k - 1]) : null;
+    const prev = ok(prevChg) ? fmtChange(prevChg) : '';
+    const yoyChg = ds.length > v.yoyStep && k >= v.yoyStep ? change(ds[k], ds[k - v.yoyStep]) : null;
+    const hasYoy = ok(yoyChg);
+    const yoy = hasYoy ? fmtChange(yoyChg) : '';
+    if (d === 0) {
+      return msg('comments-tip-total', { n: fmtInt(s.comments![k]), prev, unit: v.unit, hasYoy, yoy });
+    }
+    const sh = rates.share[k];
+    return msg('comments-tip-addr', {
+      n: fmtInt(s.addressed![k]),
+      share: ok(sh) ? fmtPct(sh) : '',
+      prev,
+      unit: v.unit,
+      hasYoy,
+      yoy,
+    });
+  };
+  draw('comments', v, datasets, t, {
+    y: {
+      ...axis(t, msg('axis-comments-rate')),
+      beginAtZero: true,
+      ticks: {
+        color: t.text,
+        font: { family: t.font },
+        callback: (val: string | number) => fmtNum(Number(val), { maximumFractionDigits: 1 }),
+      },
+    },
+  }, (val) => fmtAfr(val), extra);
+  const yoyChg = i >= v.yoyStep ? change(rates.comments[i], rates.comments[i - v.yoyStep]) : null;
+  const addrYoyChg = i >= v.yoyStep ? change(rates.addressed[i], rates.addressed[i - v.yoyStep]) : null;
+  const sh = rates.share[i];
+  put($('#rl-comments-note'), 'comments-note', {
+    prod: isProd(),
+    unit: v.unit,
+    last: v.last,
+    rate: fmtAfr(rates.comments[i]),
+    comments: fmtInt(s.comments![i]),
+    addrRate: fmtAfr(rates.addressed[i]),
+    addressed: fmtInt(s.addressed![i]),
+    share: ok(sh) ? fmtPct(sh) : '',
+    yoy: ok(yoyChg) ? fmtChange(yoyChg) : '',
+    addrYoy: ok(addrYoyChg) ? fmtChange(addrYoyChg) : '',
   });
 }
 
@@ -1131,6 +1202,7 @@ function renderCharts() {
   $('#rl-att-sentence').hidden = v.weekly && v.attFrom === 0;
   renderCommits();
   renderLines();
+  renderComments();
   renderSplit();
   renderReply();
   renderTurns();

@@ -58,6 +58,10 @@ export interface Series {
   reply: Spread;
   /** Reviewers' turns that ended before their change closed. */
   turns: Spread;
+  /** Non-bot review comments added per period (unanchored stamps excluded). */
+  comments?: number[];
+  /** Of `comments`, those in addressed reviewer-started threads. */
+  addressed?: number[];
 }
 
 export interface Weekly extends Series {
@@ -254,6 +258,34 @@ export const ratio = (a: number | null | undefined, b: number | null | undefined
 /** Mean lines reviewed per reviewer, per period. */
 export const meanLines = (all: Pick<Series, 'reviewed_lines' | 'reviewers'>) =>
   all.reviewed_lines.map((v, i) => ratio(v, all.reviewers[i]));
+
+export interface CommentRates {
+  /** Total review comments added per 100 lines reviewed (null when lines = 0). */
+  comments: (number | null)[];
+  /** Addressed review comments per 100 lines reviewed (null when lines = 0). */
+  addressed: (number | null)[];
+  /** Share of comments that were addressed (addressed / comments; null when comments = 0). */
+  share: (number | null)[];
+}
+
+/** Overall review comments added and addressed per 100 lines reviewed, per period; null when comment counts are absent. */
+export function commentRates(s: Pick<Series, 'reviewed_lines' | 'comments' | 'addressed'>): CommentRates | null {
+  if (!s.comments || !s.addressed) return null;
+  const n = Math.min(s.reviewed_lines.length, s.comments.length, s.addressed.length);
+  if (!n) return null;
+  const comments: (number | null)[] = [];
+  const addressed: (number | null)[] = [];
+  const share: (number | null)[] = [];
+  for (let i = 0; i < n; i++) {
+    const ln = s.reviewed_lines[i];
+    const c = s.comments[i];
+    const a = s.addressed[i];
+    comments.push(ln > 0 ? (100 * c) / ln : null);
+    addressed.push(ln > 0 ? (100 * a) / ln : null);
+    share.push(c > 0 ? a / c : null);
+  }
+  return { comments, addressed, share };
+}
 
 export interface LinesYoyPoint {
   /** Cumulative share of reviewers (percentile, 1..99). */

@@ -162,6 +162,29 @@
         <template data-msg="tip-pct"><slot name="ord"></slot> percentile<span data-if="median"> (median)</span></template>
         <template data-msg="tip-lines-yoy"><slot name="pct"></slot> (<slot name="prev"></slot> → <slot name="cur"></slot> lines)</template>
         <template data-msg="tip-lines-yoy-you">You (~<slot name="ord"></slot> percentile): <slot name="pct"></slot> (<slot name="prev"></slot> → <slot name="cur"></slot> lines)</template>
+
+        <div id="rl-comments-wrap" hidden>
+          <h3>Comments per 100 lines reviewed</h3>
+          <ul id="rl-comments-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
+          <div class="chart rf-half-chart">
+            <canvas id="rl-comments" role="img" aria-label="Review comments added and addressed review comments per 100 lines reviewed over time."></canvas>
+          </div>
+          <p id="rl-comments-note" class="note"></p>
+        </div>
+        <template data-msg="legend-comments">Comments added / 100 lines</template>
+        <template data-msg="legend-addressed">Addressed comments / 100 lines</template>
+        <template data-msg="axis-comments-rate">comments / 100 lines</template>
+        <template data-msg="comments-tip-total"> (<slot name="n"></slot> comments<span data-if="prev">; <slot name="prev"></slot> on the <slot name="unit"></slot> before<span data-if="hasYoy">, <slot name="yoy"></slot> on a year before</span></span>)</template>
+        <template data-msg="comments-tip-addr"> (<slot name="n"></slot> comments<span data-if="share">, <slot name="share"></slot> addressed</span><span data-if="prev">; <slot name="prev"></slot> on the <slot name="unit"></slot> before<span data-if="hasYoy">, <slot name="yoy"></slot> on a year before</span></span>)</template>
+        <template data-msg="comments-note">
+          Non-bot review comments added and addressed review comments per 100 lines reviewed<span data-if="prod"> (production code only)</span>,
+          by the <slot name="unit"></slot> each comment was written against lines reviewed of commits landed in that <slot name="unit"></slot>
+          (bare patchset-level or commit-message notes without inline comments left out). In <slot name="last"></slot>,
+          reviewers added <slot name="rate"></slot> comments per 100 lines (<slot name="comments"></slot> comments<span data-if="yoy">,
+          <slot name="yoy"></slot> on a year before</span>), of which <slot name="addrRate"></slot> per 100 lines
+          (<slot name="addressed"></slot><span data-if="share">, <slot name="share"></slot></span><span data-if="addrYoy">;
+          <slot name="addrYoy"></slot> on a year before</span>) were addressed.
+        </template>
       </section>
 
       <section id="latency" class="card" aria-labelledby="latency-title">
@@ -561,6 +584,14 @@
           counted (after splitting multi-reviewer changes across approvers on the full commit first, so an approver added
           only for a non-production directory isn't credited with production files); commits changing only non-production files are left out, as
           are <code>OWNERS</code> files inside excluded directories.
+        </p>
+        <p id="comments-rate-method" class="note">
+          <a class="section-anchor" href="#comments-rate-method" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Comments per 100 lines reviewed</strong> divides all non-bot review comments written on human-owned
+          <code>chromium/src</code> <code>main</code> CLs (excluding comments on one's own CLs, bare patchset-level or
+          commit-message notes where the reviewer wrote no inline comment, and test or other non-production files under
+          Production code) by total lines reviewed in the same quarter or week. <strong>Addressed comments</strong>
+          counts those in reviewer-started threads at or before the owner's last reply where the owner's reply matched
+          the Done-style regex or the addressed-comment classifier marked the thread addressed.
         </p>
         <p id="top-reviewers-method" class="note">
           <a class="section-anchor" href="#top-reviewers-method" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Top 50 reviewers over the past year</strong> selects the 50 reviewers with the most reviewed commits
