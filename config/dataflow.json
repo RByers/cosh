@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated": "2026-12-11",
+  "updated": "2026-12-15",
   "about": "Every external source, data store, processing step and page of cosh, and the flows between them. Read by web/dataflow.html, scripts/dataflow.py (check, plan) and `python3 -m cosh update`. Field meanings and the flow rules: docs/data-architecture.md. Keep it current: AGENTS.md, Conventions. Building and deploying the site (npm run build; the Pages workflow on push) is not a data step and isn't listed.",
   "sources": [
     {
@@ -1337,9 +1337,9 @@
       "tier": "published",
       "tracked_in_git": true,
       "rebuildable": true,
-      "size": "668 KB (204 KB gzipped)",
-      "size_as_of": "2026-12-11",
-      "purpose": "Every whole quarter since 2017Q3, the last 104 whole weeks, the directory and OWNERS tables, and the OWNERS roster, for all code and production code (`prod`).",
+      "size": "729 KB (221 KB gzipped)",
+      "size_as_of": "2026-12-15",
+      "purpose": "Quarters since 2017Q3, last 104 weeks, directory and OWNERS tables and roster, and past-year top 20 reviewers, for all and production code.",
       "notes": "Weekly series updates with each fetched week; the quarterly figures, OWNERS roster and R2 files change only when a quarter completes."
     },
     {
@@ -2378,14 +2378,17 @@
         "cosh/review_timeline.py",
         "cosh/commits.py",
         "cosh/people.py",
-        "cosh/review_feedback.py"
+        "cosh/review_feedback.py",
+        "cosh/classify.py",
+        "cosh/summarize.py"
       ],
-      "purpose": "Writes Review Load's files: quarterly and 2-year weekly series, directory tables and OWNERS roster, per-reviewer files, and per-quarter reviewer counts (all and `prod`).",
+      "purpose": "Writes Review Load's files: quarterly and 2-year weekly series, directory and OWNERS tables, past-year top 20 reviewers, and per-reviewer and per-quarter files (all and `prod`).",
       "inputs": [
         "shared/chromium",
         "data/private/commits.sqlite",
         "data/private/reviews.sqlite",
         "data/private/review-timeline.sqlite",
+        "data/private/addressed.sqlite",
         "config/bots.txt"
       ],
       "outputs": [

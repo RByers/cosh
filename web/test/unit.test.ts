@@ -2098,6 +2098,36 @@ test('review load: quarter figures, a reviewer\'s files and the directory tree',
   assert.equal(Fmt.fmtFactor(0.5), '0.5×');
   assert.equal(Fmt.fmtFactor(5), '5×');
   assert.equal(Fmt.fmtFactor(12.4), '12×');
+
+  // Top reviewers smoothing, summary and codeAll projection.
+  const trAll: import('../src/load.ts').TopReviewer = {
+    email: 'alice@chromium.org',
+    name: 'Alice',
+    cls: 20,
+    lines: [100, 200, 300, 400, 500, 700],
+    comments: [4, 6, 8, 10, 12, 14],
+    addressed: [2, 3, 4, 5, 6, 7],
+  };
+  const trWeeks = ['2026-W34', '2026-W35', '2026-W36', '2026-W37', '2026-W38', '2026-W39'];
+  const raw = L.topReviewerSeries(trWeeks, trAll, 1);
+  assert.deepEqual(raw.weeks, trWeeks);
+  assert.deepEqual(raw.lines, trAll.lines);
+  const roll4 = L.topReviewerSeries(trWeeks, trAll, 4);
+  assert.deepEqual(roll4.weeks, ['2026-W37', '2026-W38', '2026-W39']);
+  assert.deepEqual(roll4.windowStarts, ['2026-W34', '2026-W35', '2026-W36']);
+  assert.deepEqual(roll4.lines, [250, 350, 475]);
+  assert.deepEqual(roll4.comments, [7, 9, 11]);
+  assert.deepEqual(roll4.addressed, [3.5, 4.5, 5.5]);
+  const sum = L.topReviewerSummary(trAll);
+  assert.equal(sum.totalLines, 2200);
+  assert.equal(sum.lines1, 600);
+  assert.equal(sum.lines2, 1600);
+  assert.ok(Math.abs(sum.linesChange! - 1000 / 600) < 1e-9);
+  assert.equal(sum.totalComments, 54);
+  assert.equal(sum.totalAddressed, 27);
+  assert.equal(sum.addressedShare, 0.5);
+  assert.ok(Math.abs(sum.afr1! - 1.5) < 1e-9);
+  assert.ok(Math.abs(sum.afr2! - (100 * 18) / 1600) < 1e-9);
 });
 
 test('feedback index download: URLs and the Markdown of threads', async () => {

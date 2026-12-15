@@ -37,6 +37,8 @@ import {
   quarterLabel,
   ratio,
   sortOwnerLoad,
+  topReviewerSeries,
+  topReviewerSummary,
   totalLines,
   waitShade,
   type All,
@@ -51,6 +53,7 @@ import {
   type Series,
   type Spread,
   type PersonFile,
+  type TopReviewer,
 } from './load.ts';
 import { LOAD_PEOPLE, LOAD_QUARTERS, r2Url } from './r2.ts';
 import { fragment, msg, type Vars } from './text.ts';
@@ -67,6 +70,7 @@ declare global {
       charts: Record<string, Chart>;
       linesYoyChart: Chart | null;
       ownersChart: Chart | null;
+      topCharts: Chart[];
     };
   }
 }
@@ -102,11 +106,13 @@ const state = {
   ownerShowAll: false,
   quarterCache: new Map<string, QuarterLoadFile | null>(),
   ownerSeq: 0,
+  topSmooth: 4 as 4 | 1,
 };
 const charts: Record<string, Chart> = {};
 let linesYoyChart: Chart | null = null;
 let ownersChart: Chart | null = null;
-window.__rl = { all: null, person: null, period: state.period, code: state.code, charts, linesYoyChart: null, ownersChart: null };
+const topCharts: Chart[] = [];
+window.__rl = { all: null, person: null, period: state.period, code: state.code, charts, linesYoyChart: null, ownersChart: null, topCharts };
 
 const put = (target: Element, key: string, vars: Vars = {}) => target.replaceChildren(fragment(key, vars));
 
@@ -1134,12 +1140,183 @@ function renderCharts() {
   renderFindDone();
 }
 
+function destroyTopCharts() {
+  for (const c of topCharts) c.destroy();
+  topCharts.length = 0;
+}
+
+function fmtAfr(v: number | null): string {
+  return ok(v) ? fmtNum(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '–';
+}
+
+function fmtRate(v: number, smooth: number): string {
+  return smooth > 1 && v < 100
+    ? fmtNum(v, { maximumFractionDigits: 1 })
+    : fmtInt(Math.round(v));
+}
+
+function renderTopReviewers() {
+  const details = $<HTMLDetailsElement>('#top-reviewers');
+  const grid = $('#rl-top-grid');
+  const all = curAll();
+  const top = all?.top_reviewers;
+  if (!top || !top.weeks.length || !top.people.length) {
+    destroyTopCharts();
+    grid.replaceChildren();
+    details.hidden = true;
+    return;
+  }
+  details.hidden = false;
+  put($('#rl-top-note'), 'top-note', {
+    from: fmtDay(weekMonday(top.weeks[0])),
+    to: fmtDay(weekSunday(top.weeks.at(-1)!)),
+    prod: isProd(),
+  });
+  const t = theme();
+  legend($('#rl-top-legend'), [
+    { label: msg('legend-top-lines'), color: t.series[0] },
+    { label: msg('legend-top-comments'), color: t.series[1], dash: true },
+    { label: msg('legend-top-addressed'), color: t.series[2] },
+  ]);
+
+  destroyTopCharts();
+  if (!details.open) {
+    grid.replaceChildren();
+    return;
+  }
+
+  const smooth = state.topSmooth;
+  const smoothRadio = document.querySelector<HTMLInputElement>(`#rl-top-smooth input[value="${smooth}"]`);
+  if (smoothRadio) smoothRadio.checked = true;
+
+  const cards = top.people.map((r: TopReviewer, idx: number) => {
+    const card = el('article', undefined, 'rl-top-card');
+    const head = el('div', undefined, 'rl-top-head');
+    head.append(el('span', `#${idx + 1}`, 'rl-top-rank'));
+    if (r.name) head.append(el('span', r.name, 'rl-top-name'));
+    head.append(el('span', r.email, 'rl-top-email'));
+    card.append(head);
+
+    const sum = topReviewerSummary(r);
+    const stats = el('div', undefined, 'rl-top-stats');
+    const sCls = el('span');
+    put(sCls, 'top-stat-cls', { n: fmtInt(r.cls) });
+    const sLines = el('span');
+    put(sLines, 'top-stat-lines', {
+      n: fmtBig(sum.totalLines),
+      chg: ok(sum.linesChange) ? fmtChange(sum.linesChange) : '',
+    });
+    const sComm = el('span');
+    put(sComm, 'top-stat-comments', {
+      comm: fmtInt(sum.totalComments),
+      addr: fmtInt(sum.totalAddressed),
+      pct: ok(sum.addressedShare) ? fmtNum(sum.addressedShare, { style: 'percent', maximumFractionDigits: 0 }) : '',
+    });
+    stats.append(sCls, sLines, sComm);
+    if (ok(sum.afr1) || ok(sum.afr2)) {
+      const sAfr = el('span');
+      put(sAfr, 'top-stat-afr', { afr1: fmtAfr(sum.afr1), afr2: fmtAfr(sum.afr2) });
+      stats.append(sAfr);
+    }
+    card.append(stats);
+
+    const wrap = el('div', undefined, 'chart rl-top-chart');
+    const canvas = el('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', msg('top-chart-aria', { who: r.name || r.email }));
+    wrap.append(canvas);
+    card.append(wrap);
+    return { card, canvas, r };
+  });
+
+  grid.replaceChildren(...cards.map((c) => c.card));
+
+  for (const { canvas, r } of cards) {
+    const s = topReviewerSeries(top.weeks, r, smooth);
+    const labels = s.weeks.map((w, i) => (
+      smooth > 1 && s.windowStarts[i] !== w
+        ? msg('top-tip-range', { start: fmtDay(weekMonday(s.windowStarts[i])), end: fmtDay(weekSunday(w)) })
+        : weekTitle(w)
+    ));
+    const datasets: Line[] = [
+      line(msg('legend-top-lines'), s.lines, t.series[0], {
+        yAxisID: 'y',
+        fill: 'origin',
+        backgroundColor: withAlpha(t.series[0], 0.10),
+        borderWidth: 2,
+      }),
+      line(msg('legend-top-comments'), s.comments, t.series[1], {
+        yAxisID: 'y1',
+        borderDash: [5, 3],
+        borderWidth: 1.75,
+      }),
+      line(msg('legend-top-addressed'), s.addressed, t.series[2], {
+        yAxisID: 'y1',
+        borderWidth: 2,
+      }),
+    ];
+    const chart = new Chart<'bar' | 'line', (number | null)[], string>(canvas, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const v = ctx.parsed.y;
+                if (v === null || v === undefined) return '';
+                const base = `${ctx.dataset.label}: ${fmtRate(v, smooth)}`;
+                if (ctx.datasetIndex === 2) {
+                  const comm = s.comments[ctx.dataIndex];
+                  if (comm > 0) return `${base} (${fmtNum(v / comm, { style: 'percent', maximumFractionDigits: 0 })})`;
+                }
+                return base;
+              },
+              afterBody: (items) => {
+                if (!items.length) return [];
+                const i = items[0].dataIndex;
+                const ln = s.lines[i];
+                if (!ln || ln <= 0) return [];
+                return [msg('top-tip-afr', { afr: fmtAfr((100 * s.addressed[i]) / ln) })];
+              },
+            },
+          },
+        },
+        scales: {
+          x: weekAxis(t, s.weeks),
+          y: {
+            ...axis(t, msg('axis-top-lines')),
+            position: 'left',
+            beginAtZero: true,
+            ticks: { color: t.series[0], font: { family: t.font }, callback: (v) => fmtBig(Number(v)) },
+            title: { display: true, text: msg('axis-top-lines'), color: t.series[0] },
+          },
+          y1: {
+            ...axis(t, msg('axis-top-comments')),
+            position: 'right',
+            beginAtZero: true,
+            grid: { drawOnChartArea: false },
+            ticks: { color: t.text, font: { family: t.font }, callback: (v) => fmtBig(Number(v)) },
+          },
+        },
+      },
+    });
+    topCharts.push(chart);
+  }
+}
+
 function render() {
   if (!state.all) return;
   syncActivePerson();
   renderCharts();
   renderDirs();
   renderOwners();
+  renderTopReviewers();
   for (const id of ['#rl-att-from', '#rl-att-from-2']) $(id).textContent = quarterLabel(state.all.attention_from);
 }
 
@@ -1310,6 +1487,13 @@ function init() {
   $('#rl-own-more').addEventListener('click', () => {
     state.ownerShowAll = true;
     renderOwnerLoadView();
+  });
+  $('#top-reviewers').addEventListener('toggle', () => renderTopReviewers());
+  $('#rl-top-smooth').addEventListener('change', (e) => {
+    const v = Number((e.target as HTMLInputElement).value);
+    if (v !== 1 && v !== 4) return;
+    state.topSmooth = v;
+    renderTopReviewers();
   });
 
   void getJson<All>(`${DATA}all.json`).then(async (a) => {

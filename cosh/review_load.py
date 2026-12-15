@@ -60,8 +60,8 @@ import time
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from . import commits as C
-from . import data_span, owners, paths, r2, review_timeline, store
+from . import classify, commits as C
+from . import data_span, owners, paths, r2, review_timeline, store, summarize
 from .people import exact_identities, is_bot_email
 from .review_feedback import file_name
 from . import work_hours
@@ -72,6 +72,8 @@ FIRST_QUARTER = "2017Q3"       # Gerrit and Reviewed-by footers start mid-2017
 ATTENTION_FROM = "2021Q1"      # Chromium's Gerrit got the attention set in late 2020
 TABLE_QUARTERS = 4             # the directory table's quarters (plus one before, for the first change)
 WEEKS = 104                    # two years of whole weeks, for the weekly charts
+TOP_REVIEWERS = 20             # top reviewers in the past-year sub-analysis
+TOP_WEEKS = 52                 # newest complete weeks shown for the top reviewers
 MIN_DIR_LINES = 5_000          # a directory is listed with this many reviewed lines in the table's quarters
 MECH_FILES, MECH_REP_FILES, MECH_REP = 100, 10, 0.8      # as commits.mechanical
 WEEK = 7 * 86400
@@ -441,6 +443,146 @@ def quarter_comments(ddb, emails, ids, qi, current, levels_of):
     return out, out_prod
 
 
+def _load_addressed_labels(ddb, labels_path):
+    """Fill temp.lab on `ddb` from `labels_path` (addressed.sqlite) for active classifiers."""
+    ddb.execute("CREATE TEMP TABLE IF NOT EXISTS lab (change_number INTEGER, root_uuid TEXT, input_hash INTEGER, "
+                "addressed INTEGER, PRIMARY KEY (change_number, root_uuid, input_hash)) WITHOUT ROWID")
+    ddb.execute("DELETE FROM temp.lab")
+    if not labels_path or not os.path.exists(labels_path):
+        return False
+    ldb = sqlite3.connect(f"file:{labels_path}?mode=ro", uri=True)
+    try:
+        if not store.has_table(ldb, "classifiers"):
+            return False
+        active = classify.active_classifiers(ldb)
+        if not active:
+            return False
+        cids = [c[0] for c in active]
+        ddb.executemany("INSERT OR REPLACE INTO temp.lab VALUES (?,?,?,?)", ldb.execute(
+            f"SELECT change_number, root_uuid, input_hash, addressed FROM labels "
+            f"WHERE classifier_id IN ({','.join('?' * len(cids))}) ORDER BY classifier_id ASC",
+            cids))
+        return True
+    finally:
+        ldb.close()
+
+
+def top_reviewer_comments(ddb, emails, ids, ws, targets, current, labels_path=None):
+    """Weekly comments added and addressed over `ws` for `targets` (set of exact identities),
+    across all of chromium/src on main (excluding bot-owned CLs, bot commenters, and unanchored
+    patchset-level/commit-message stamps), for all code and production code only.
+    Returns (comm_all, addr_all, comm_prod, addr_prod, names)."""
+    nw = len(ws)
+    comm_all = {p: [0] * nw for p in targets}
+    addr_all = {p: [0] * nw for p in targets}
+    comm_prod = {p: [0] * nw for p in targets}
+    addr_prod = {p: [0] * nw for p in targets}
+    names = {}
+    if not ws or not targets:
+        return comm_all, addr_all, comm_prod, addr_prod, names
+
+    cols = {r[1] for r in ddb.execute("PRAGMA table_info(comments)")}
+    if not {"host", "iso_week", "path"} <= cols:
+        return comm_all, addr_all, comm_prod, addr_prod, names
+    acct_cols = {r[1] for r in ddb.execute("PRAGMA table_info(accounts)")}
+    bots = {a for (a,) in ddb.execute("SELECT account_id FROM accounts WHERE is_bot != 0")} \
+        if "is_bot" in acct_cols else set()
+    if "name" in acct_cols:
+        by_email = {}
+        order = "ORDER BY is_bot, account_id DESC" if "is_bot" in acct_cols else "ORDER BY account_id DESC"
+        where = "WHERE is_bot = 0" if "is_bot" in acct_cols else ""
+        for email, name in ddb.execute(f"SELECT email, name FROM accounts {where} {order}"):
+            if email and name:
+                by_email.setdefault(email.strip().lower(), name.strip())
+        groups = ids.groups()
+        for p in targets:
+            if p in by_email:
+                names[p] = by_email[p]
+            else:
+                for alias in sorted(groups.get(p, ())):
+                    if alias in by_email:
+                        names[p] = by_email[alias]
+                        break
+
+    has_threads = store.has_table(ddb, "threads") and {"root_uuid", "written_at"} <= cols
+    if has_threads:
+        _load_addressed_labels(ddb, labels_path)
+        ra_bot = "WHEN ra.is_bot = 1 THEN 0" if "is_bot" in acct_cols else ""
+        point_sql = f"""CASE WHEN x.root_uuid IS NULL THEN NULL
+                             WHEN t.root_uuid IS NULL THEN 0
+                             WHEN t.last_owner_reply_at IS NULL OR x.written_at > t.last_owner_reply_at THEN 0
+                             WHEN t.regex_addressed = 1 THEN 1
+                             {ra_bot}
+                             ELSE l.addressed END"""
+        point_joins = summarize.POINT_JOINS
+    else:
+        point_sql = "0"
+        point_joins = ""
+
+    wi_of = {w: i for i, w in enumerate(ws)}
+    who_cache = {}
+
+    def person_of(acct):
+        if acct not in who_cache:
+            e = None if acct in bots else emails.get(acct)
+            who_cache[acct] = ids.find(e) if e and not is_bot_email(e) else None
+        return who_cache[acct]
+
+    cur_key = None
+    per_p, inline = defaultdict(list), defaultdict(lambda: defaultdict(int))
+
+    def flush():
+        for p, items in per_p.items():
+            anc = paths.anchor(inline.get(p, {}))
+            ca, aa = comm_all[p], addr_all[p]
+            cp, ap = comm_prod[p], addr_prod[p]
+            for wi, path, pt in items:
+                placed = paths.place(path, anc)
+                if placed is None:
+                    continue
+                ca[wi] += 1
+                if pt == 1:
+                    aa[wi] += 1
+                now = current.get(placed, placed)
+                if not (is_test_path(placed) or (now != placed and is_test_path(now))):
+                    cp[wi] += 1
+                    if pt == 1:
+                        ap[wi] += 1
+        per_p.clear()
+        inline.clear()
+
+    sql = (f"SELECT c.host, c.change_number, c.owner_account, x.account_id, x.iso_week, x.path, {point_sql} "
+           f"FROM comments x CROSS JOIN changes c ON c.host = x.host AND c.change_number = x.change_number "
+           f"{point_joins} "
+           "WHERE c.project = 'chromium/src' AND c.branch = 'main' AND c.is_bot_owned = 0 "
+           "AND x.iso_week >= ? AND x.iso_week <= ? "
+           "ORDER BY c.host, c.change_number")
+    owner_p, skip_cl = None, False
+    for host, cl, owner_acct, acct, w, path, pt in ddb.execute(sql, (ws[0], ws[-1])):
+        key = (host, cl)
+        if key != cur_key:
+            if cur_key is not None:
+                flush()
+            cur_key = key
+            owner_e = emails.get(owner_acct)
+            skip_cl = bool(owner_e and is_bot_email(owner_e))
+            owner_p = None if skip_cl else (ids.find(owner_e) if owner_e else None)
+        if skip_cl or acct == owner_acct:
+            continue
+        p = person_of(acct)
+        if p is None or p == owner_p or p not in targets:
+            continue
+        wi = wi_of.get(w)
+        if wi is None:
+            continue
+        per_p[p].append((wi, path, pt))
+        if paths.is_file(path):
+            inline[p][path] += 1
+    if cur_key is not None:
+        flush()
+    return comm_all, addr_all, comm_prod, addr_prod, names
+
+
 def committer_since(tdb, emails, ids, reviewed):
     """{person: when they could first be seen to approve changes}: their
     first Code-Review vote, or their first commit that landed with a single
@@ -542,6 +684,7 @@ class _ViewAcc:
         self.w_rev_lines, self.w_rev_commits = [0] * nw, [0] * nw
         self.w_commit_lines, self.w_reviews, self.w_multi, self.w_every = [0] * nw, [0] * nw, [0] * nw, [0] * nw
         self.w_people = [defaultdict(int) for _ in ws]
+        self.w_cls = [defaultdict(int) for _ in ws]
         self.per = defaultdict(lambda: defaultdict(lambda: [0, 0, 0.0, 0, 0.0, 0]))
         self.people_q = [set() for _ in qs]
         self.dirs = defaultdict(lambda: [0] * len(table_qs))
@@ -606,6 +749,7 @@ class _ViewAcc:
             if wi is not None:
                 self.w_rev_lines[wi] += mlines
                 self.w_people[wi][p] += mlines
+                self.w_cls[wi][p] += 1
 
     def build_tree(self):
         for d, v in self.dirs.items():
@@ -771,11 +915,32 @@ def owner_roster(own, ids, listed_dirs, prod=False):
     return dict(people=people, dirs=dirs, deep=deep, inherited=inherited)
 
 
-def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None):
+def _top_reviewers_select(acc, top_n=TOP_REVIEWERS, top_weeks=TOP_WEEKS):
+    """Top `top_n` reviewers over the newest `top_weeks` whole weeks in `acc`,
+    ranked by reviewed CLs (ties by reviewed lines, then address).
+    Returns (weeks, [(person, total_cls, weekly_lines)])."""
+    if not acc.ws:
+        return [], []
+    n_w = min(top_weeks, len(acc.ws))
+    off = len(acc.ws) - n_w
+    cls_tot, line_tot = defaultdict(int), defaultdict(int)
+    for j in range(n_w):
+        for p, k in acc.w_cls[off + j].items():
+            cls_tot[p] += k
+        for p, ln in acc.w_people[off + j].items():
+            line_tot[p] += ln
+    ranked = sorted(cls_tot, key=lambda p: (-cls_tot[p], -line_tot[p], p))[:top_n]
+    rows = [(p, cls_tot[p], [acc.w_people[off + j].get(p, 0) for j in range(n_w)]) for p in ranked]
+    return acc.ws[off:], rows
+
+
+def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None):
     """`owners_at(sha)` gives the cosh.owners.Owners of that commit's tree;
     without it the OWNERS figures are left out, and every reviewer of a
     commit is taken to have read all of it. When `quarter_loads` (a dict) is
-    passed, fills {quarter: QuarterLoadFile} for each whole quarter."""
+    passed, fills {quarter: QuarterLoadFile} for each whole quarter.
+    `labels_path`, when given, points to addressed.sqlite for the past-year
+    top reviewers' addressed comment counts."""
     end = data_end(ddb, gdb)
     last = last_whole_quarter(end)
     qs = quarters(FIRST_QUARTER, last)
@@ -805,7 +970,6 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None):
     levels_of = functools.lru_cache(maxsize=None)(lambda d: tuple(dir_levels(d)))
     q_comm_all, q_comm_prod = (quarter_comments(ddb, emails, ids, qi, current, levels_of)
                                if quarter_loads is not None else (None, None))
-    del current
     # Who read which files of a commit with two or more reviewers: OWNERS as they stood at the end of
     # its quarter, the reviewers' approvals and the directories they commented on.
     numbers = {reviewed[cid]["n"] for cid in split} - {None}
@@ -945,6 +1109,27 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None):
         roster_prod = owner_roster(latest, ids, acc_prod.listed, prod=True)
     view_all, people, person_dirs, person_more = acc_all.finish(own_all, own_at, include_weeks=True, roster=roster_all)
     view_prod, prod_people, prod_pdirs, prod_pmore = acc_prod.finish(own_prod, own_at, include_weeks=False, roster=roster_prod)
+
+    top_ws, top_all_rows = _top_reviewers_select(acc_all)
+    _, top_prod_rows = _top_reviewers_select(acc_prod)
+    targets = {p for p, _, _ in top_all_rows} | {p for p, _, _ in top_prod_rows}
+    if top_ws and targets:
+        comm_all, addr_all, comm_prod, addr_prod, top_names = top_reviewer_comments(
+            ddb, emails, ids, top_ws, targets, current, labels_path=labels_path)
+        def _pack_top(rows, comm_map, addr_map, with_weeks):
+            items = []
+            for p, cls_n, lines_w in rows:
+                entry = dict(email=p, cls=cls_n, lines=lines_w, comments=comm_map[p], addressed=addr_map[p])
+                if top_names.get(p):
+                    entry["name"] = top_names[p]
+                items.append(entry)
+            return dict(weeks=top_ws, people=items) if with_weeks else dict(people=items)
+        if top_all_rows:
+            view_all["top_reviewers"] = _pack_top(top_all_rows, comm_all, addr_all, True)
+        if top_prod_rows:
+            view_prod["top_reviewers"] = _pack_top(top_prod_rows, comm_prod, addr_prod, False)
+    del current
+
     data = dict(
         # cosh.data_span: Gerrit's first week to the end of the newest quarter or week published
         data_span=data_span.of_data(end=max(q_end, w_end), ddb=ddb, cdb=gdb),
@@ -1056,7 +1241,8 @@ def main(argv=None):
     quarter_loads = None if args.no_people else {}
     data, people, person_dirs, aliases, person_more = compute(
         ro(C.db_path(args.data_dir)), ro(os.path.join(args.data_dir, store.DERIVED_FILE)), review_timeline.open_ro(tpath),
-        lambda sha: owners.Owners(owners.read(C.repo_path(), sha)), quarter_loads=quarter_loads)
+        lambda sha: owners.Owners(owners.read(C.repo_path(), sha)), quarter_loads=quarter_loads,
+        labels_path=classify.labels_path(args.data_dir))
     files = write(args.out, data, people, person_dirs, args.people_out, aliases, person_more,
                   args.quarters_out, quarter_loads, write_people=not args.no_people, data_dir=args.data_dir)
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 * 1024)

@@ -425,6 +425,38 @@
         </div>
       </section>
 
+      <details id="top-reviewers" class="card rf-method rl-top-reviewers" hidden>
+        <summary><h2>Top 20 reviewers over the past year</h2></summary>
+        <p id="rl-top-note" class="note"></p>
+        <template data-msg="top-note">
+          The 20 people who reviewed the most <span data-if="prod">production-code </span>CLs from
+          <slot name="from"></slot> to <slot name="to"></slot> (bot-authored CLs, reverts, large-scale changes and
+          mechanical commits left out, as above). Each chart shows weekly lines reviewed (left axis) alongside review
+          comments added and comments addressed (both on the right axis).
+        </template>
+        <div class="toggles rl-top-controls">
+          <fieldset id="rl-top-smooth" class="segmented chart-toggle">
+            <legend>Smoothing</legend>
+            <label><input type="radio" name="rl-top-smooth" value="4" checked />4-week average</label>
+            <label><input type="radio" name="rl-top-smooth" value="1" />Weekly</label>
+          </fieldset>
+        </div>
+        <ul id="rl-top-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
+        <template data-msg="legend-top-lines">Lines reviewed (left axis)</template>
+        <template data-msg="legend-top-comments">Comments added (right axis)</template>
+        <template data-msg="legend-top-addressed">Comments addressed (right axis)</template>
+        <template data-msg="axis-top-lines">lines / wk</template>
+        <template data-msg="axis-top-comments">comments / wk</template>
+        <template data-msg="top-stat-cls"><slot name="n"></slot> CLs</template>
+        <template data-msg="top-stat-lines"><slot name="n"></slot> lines<span data-if="chg"> (<slot name="chg"></slot> 2nd half)</span></template>
+        <template data-msg="top-stat-comments"><slot name="comm"></slot> comments, <slot name="addr"></slot> addressed<span data-if="pct"> (<slot name="pct"></slot>)</span></template>
+        <template data-msg="top-stat-afr">Reviewer AFR: <slot name="afr1"></slot> → <slot name="afr2"></slot> / 100 lines</template>
+        <template data-msg="top-tip-afr">Reviewer AFR: <slot name="afr"></slot> addressed / 100 lines</template>
+        <template data-msg="top-tip-range">4 weeks: <slot name="start"></slot> – <slot name="end"></slot></template>
+        <template data-msg="top-chart-aria"><slot name="who"></slot>: weekly lines reviewed, comments added and comments addressed</template>
+        <div id="rl-top-grid" class="rl-top-grid"></div>
+      </details>
+
       <details id="method" class="card rf-method">
         <summary><h2>How this is measured</h2></summary>
         <p id="commits" class="note">
@@ -511,6 +543,16 @@
           counted (after splitting multi-reviewer changes across approvers on the full commit first, so an approver added
           only for a test directory isn't credited with production files); commits changing only test files are left out, as
           are <code>OWNERS</code> files inside test directories.
+        </p>
+        <p id="top-reviewers-method" class="note">
+          <a class="section-anchor" href="#top-reviewers-method" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Top 20 reviewers over the past year</strong> selects the 20 reviewers with the most reviewed commits
+          landed over the newest 52 whole weeks (bot-authored commits, reverts, large-scale changes and mechanical
+          commits excluded, and restricted to production code when that switch is on). Weekly <strong>comments added</strong>
+          cover all non-bot review comments they wrote on human-owned <code>chromium/src</code> <code>main</code> CLs
+          (leaving out bare patchset-level or commit-message notes on CLs where they wrote no inline comment, and test
+          files under Production code). <strong>Comments addressed</strong> counts those in reviewer-started threads at
+          or before the owner's last reply where the owner's reply matched the Done-style regex or the addressed-comment
+          classifier marked the thread addressed.
         </p>
         <p id="addresses" class="note">
           <a class="section-anchor" href="#addresses" aria-label="Link to this paragraph" title="Link to this paragraph">#</a>Addresses are matched as in the Feedback Index, only on evidence: a Gerrit owner and the git author

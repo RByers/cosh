@@ -66,12 +66,27 @@ export interface Weekly extends Series {
   weeks: string[];
 }
 
+export interface TopReviewer {
+  email: string;
+  name?: string;
+  cls: number;
+  lines: number[];
+  comments: number[];
+  addressed: number[];
+}
+
+export interface TopReviewers {
+  weeks: string[];
+  people: TopReviewer[];
+}
+
 /** Production-code slice of `All` (omitting shared metadata like `quarters`, `table_quarters` and `weekly.weeks`). */
 export interface ProdView extends Series {
   weekly?: Series;
   dirs: DirEntry[];
   others: OtherEntry[];
   owners?: OwnersRoster | null;
+  top_reviewers?: { people: TopReviewer[] } | null;
 }
 
 export interface All extends Series {
@@ -89,6 +104,8 @@ export interface All extends Series {
   others: OtherEntry[];
   /** Everything's OWNERS figures, the day of the OWNERS files read, and the roster; null when unread. */
   owners?: OwnersRoster | null;
+  /** Past-year top 20 reviewers' weekly lines reviewed, comments added and addressed comments. */
+  top_reviewers?: TopReviewers | null;
   /** Same figures restricted to production code (test directories and test files removed). */
   prod?: ProdView | null;
 }
@@ -180,6 +197,9 @@ export function codeAll(all: All, code: Code): All {
     ...all,
     ...p,
     weekly: all.weekly && p.weekly ? { weeks: all.weekly.weeks, ...p.weekly } : undefined,
+    top_reviewers: all.top_reviewers && p.top_reviewers
+      ? { weeks: all.top_reviewers.weeks, people: p.top_reviewers.people }
+      : undefined,
     prod: all.prod,
   };
 }
@@ -860,4 +880,91 @@ export function sortOwnerLoad(entries: readonly OwnerLoadEntry[], key: OwnerSort
           : cmpOpt(a.allFactor, b.allFactor) || cmpOpt(a.factor, b.factor) || cmpNum(a.allCls, b.allCls) || cmpNum(a.allComments, b.allComments);
     return primary || (a.email < b.email ? -1 : a.email > b.email ? 1 : 0);
   });
+}
+
+export interface TopReviewerSeries {
+  weeks: string[];
+  windowStarts: string[];
+  lines: number[];
+  comments: number[];
+  addressed: number[];
+}
+
+/** Smooths a top reviewer's weekly series with a trailing `window`-week mean (1 = raw weekly). */
+export function topReviewerSeries(weeks: readonly string[], r: TopReviewer, window: number): TopReviewerSeries {
+  const n = Math.min(weeks.length, r.lines.length, r.comments.length, r.addressed.length);
+  const w = Math.max(1, Math.floor(window));
+  if (w <= 1 || n < w) {
+    const ws = weeks.slice(0, n);
+    return {
+      weeks: ws,
+      windowStarts: ws,
+      lines: r.lines.slice(0, n),
+      comments: r.comments.slice(0, n),
+      addressed: r.addressed.slice(0, n),
+    };
+  }
+  const outWeeks: string[] = [];
+  const windowStarts: string[] = [];
+  const lines: number[] = [];
+  const comments: number[] = [];
+  const addressed: number[] = [];
+  for (let i = w - 1; i < n; i++) {
+    let sl = 0, sc = 0, sa = 0;
+    for (let j = i - w + 1; j <= i; j++) {
+      sl += r.lines[j];
+      sc += r.comments[j];
+      sa += r.addressed[j];
+    }
+    outWeeks.push(weeks[i]);
+    windowStarts.push(weeks[i - w + 1]);
+    lines.push(sl / w);
+    comments.push(sc / w);
+    addressed.push(sa / w);
+  }
+  return { weeks: outWeeks, windowStarts, lines, comments, addressed };
+}
+
+export interface TopReviewerSummary {
+  totalLines: number;
+  lines1: number;
+  lines2: number;
+  linesChange: number | null;
+  totalComments: number;
+  totalAddressed: number;
+  addressedShare: number | null;
+  afr1: number | null;
+  afr2: number | null;
+}
+
+/** First-half vs second-half totals and reviewer AFR (addressed comments per 100 lines reviewed). */
+export function topReviewerSummary(r: TopReviewer): TopReviewerSummary {
+  const n = Math.min(r.lines.length, r.comments.length, r.addressed.length);
+  const mid = Math.floor(n / 2);
+  let lines1 = 0, lines2 = 0, comm1 = 0, comm2 = 0, addr1 = 0, addr2 = 0;
+  for (let i = 0; i < n; i++) {
+    if (i < mid) {
+      lines1 += r.lines[i];
+      comm1 += r.comments[i];
+      addr1 += r.addressed[i];
+    } else {
+      lines2 += r.lines[i];
+      comm2 += r.comments[i];
+      addr2 += r.addressed[i];
+    }
+  }
+  const totalLines = lines1 + lines2;
+  const totalComments = comm1 + comm2;
+  const totalAddressed = addr1 + addr2;
+  return {
+    totalLines,
+    lines1,
+    lines2,
+    linesChange: lines1 > 0 ? (lines2 - lines1) / lines1 : null,
+    totalComments,
+    totalAddressed,
+    addressedShare: totalComments > 0 ? totalAddressed / totalComments : null,
+    afr1: lines1 > 0 ? (100 * addr1) / lines1 : null,
+    afr2: lines2 > 0 ? (100 * addr2) / lines2 : null,
+  };
 }

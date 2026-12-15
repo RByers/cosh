@@ -67,6 +67,13 @@ mid-2017), with two switches at the top:
    owner's CLs reviewed and review comments added over any chosen range of
    whole quarters, filterable to any directory by selecting it in the
    directory table or typing its path.
+7. **Top 20 reviewers over the past year** (collapsed by default): for the 20
+   reviewers who approved the most reviewed CLs over the newest 52 whole weeks
+   (bot-authored CLs, reverts, large-scale changes and mechanical commits left
+   out, respecting the **Code** switch), one dual-axis chart per reviewer
+   showing weekly lines reviewed (left axis) alongside review comments added
+   and comments addressed (both on the right axis), with a 4-week rolling
+   average / weekly toggle and first-half vs second-half summary stats.
 
 Typing an address adds that reviewer: a line on each quarterly chart (commits they
 reviewed, lines they reviewed, their turn-to-answer time, the hours CLs
@@ -357,9 +364,9 @@ is spread across owners and identify who has spare capacity to step up:
 ```
 gerrit.sqlite + notedb/ ─┐
 reviews.sqlite ──────────┴─ review-timeline ─▶ review-timeline.sqlite ─┬─▶ balance-interdiff, balance-cl, …
-commits.sqlite, reviews.sqlite, OWNERS in shared/chromium ────────────┴─ review-load ─▶ web/public/review-load/all.json
-                                                                                     ├▶ data/private/review-load-people/ ───┬─ r2 publish ─▶ R2
-                                                                                     └▶ data/private/review-load-quarters/ ─┘
+commits.sqlite, reviews.sqlite, addressed.sqlite, OWNERS ─────────────┴─ review-load ─▶ web/public/review-load/all.json
+                                                                                      ├▶ data/private/review-load-people/ ───┬─ r2 publish ─▶ R2
+                                                                                      └▶ data/private/review-load-quarters/ ─┘
 ```
 
 - `python3 -m cosh.review_timeline` (`cosh/review_timeline.py`) writes
@@ -392,7 +399,7 @@ committed next to `all.json`). On localhost the page reads the local copies:
 
 | File | Holds |
 |---|---|
-| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th, 99th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything, the day of the OWNERS files, and the roster (`people`, exact 1..3-level `dirs`, 4+-level `deep`, and `inherited`); and `prod`: the same series, `weekly` (sharing top-level `weeks`), `dirs`, `others` and `owners` restricted to production code |
+| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th, 99th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything, the day of the OWNERS files, and the roster (`people`, exact 1..3-level `dirs`, 4+-level `deep`, and `inherited`); `top_reviewers`: the top 20 reviewers by CLs reviewed over the newest 52 whole weeks (`weeks` and each reviewer's email, name, CL count, and weekly lines reviewed, comments added and addressed comments); and `prod`: the same series, `weekly` (sharing top-level `weeks`), `dirs`, `others`, `owners` and `top_reviewers` (sharing top-level `weeks`) restricted to production code |
 | `<name>.json` | one reviewer, in one file (version 2), fetched in one request: `years`, by year, `{"q": {quarter number: [commits reviewed, lines reviewed, attention weekday hours, CLs counted in them, asked-to-answer hours (summed; the reviewer's working hours since 2026-11-16), answers]}}`; `dirs`, by quarter (the table's four), their 3-level directories `[directory, lines]` (until 2026-11-15 also attention hours and CLs); `turns`, by quarter, `[median working hours, turns]`; `rows`, by table row (`d:<dir>`, `o:<dir>` for its "Other", `o:` for what no listed directory covers), their turns over the four quarters `[50th, 75th, 90th percentile, turns]`; and `prod`, the same four fields restricted to production code (omitted when identical to all code, `{}` when the reviewer reviewed only test files) |
 | `<quarter>.json` | one whole quarter (`review-load/quarters/v1/<quarter>.json`, version 1): `people` (active exact-identity addresses), `dirs` (`""` for all of Chromium, then sorted 1-, 2- and 3-level directories), `rows` (parallel flat integer triples `[person_index, cls_reviewed, comments_added, ...]`), and `prod` (`{dirs, rows}` restricted to production code, omitted when identical to all code), independent of today's OWNERS snapshot so finished quarters never change |
 
@@ -430,8 +437,8 @@ about 100 bytes each for one lookup.
   `all.json`'s rolling 104-week aggregate series; because per-reviewer and per-quarter R2 files
   cover only whole quarters and `<quarter>.json` doesn't depend on today's OWNERS snapshot,
   finished quarters never change and no R2 file changes until a quarter completes.
-- **Repository volume (goal 4).** `all.json` is 668 KB (204 KB gzipped) on 2026-12-12,
-  including the 104-week aggregate series, the OWNERS roster, and `prod`.
+- **Repository volume (goal 4).** `all.json` is 729 KB (221 KB gzipped) on 2026-12-15,
+  including the 104-week aggregate series, the OWNERS roster, the past-year top 20 reviewers, and `prod`.
   Per-reviewer files (`review-load/people/v2/`, 3.8 MB gzipped across 6,345 files; `prod`
   omitted for the 37% of reviewers with no test files) and per-quarter files
   (`review-load/quarters/v1/`, 6.6 MB gzipped across 37 files, 229 KB for 2026Q3) live in R2: a completed

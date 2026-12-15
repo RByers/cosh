@@ -640,5 +640,127 @@ class IdentityTest(unittest.TestCase):
         self.assertNotEqual(P.exact_identities(d, g).find("rev@google.com"), "rev@chromium.org")
 
 
+class TopReviewersTest(unittest.TestCase):
+    """Past-year top reviewers: bot exclusion, prod filtering, regex + model addressed labels."""
+
+    def test_top_reviewers_all_and_prod(self):
+        from cosh import classify
+        old = L.FIRST_QUARTER, L.ATTENTION_FROM, L.MIN_DIR_LINES
+        L.FIRST_QUARTER, L.ATTENTION_FROM, L.MIN_DIR_LINES = "2026Q2", "2026Q3", 10
+        try:
+            g = sqlite3.connect(":memory:")
+            g.executescript(C.SCHEMA)
+            w1 = ts("2026-07-06 12:00")  # 2026-W28
+            w2 = ts("2026-07-13 12:00")  # 2026-W29
+            w_end = ts("2026-10-05 12:00")
+
+            def commit(cid, email, at, n, reviewed, bot=0):
+                g.execute("INSERT INTO commits VALUES (?,?,?,?,?,?,?,?,?,NULL,0,0,0,1,0,0,0)",
+                          (cid, f"sha{cid}", email, "n", at, at, n, bot, json.dumps(reviewed)))
+
+            # alice reviews 2 prod commits (W28, W29); bob reviews 1 test-only commit (W28) + 1 bot commit (ignored)
+            commit(1, "author@chromium.org", w1, 201, ["alice@chromium.org"])
+            commit(2, "author@chromium.org", w2, 202, ["alice@chromium.org"])
+            commit(3, "author@chromium.org", w1, 203, ["bob@chromium.org"])
+            commit(4, "chromium-autoroll@skia-public.iam.gserviceaccount.com", w1, 204, ["bob@chromium.org"], bot=1)
+            commit(5, "author@chromium.org", w_end, 205, ["alice@chromium.org"])  # completes 2026Q3
+            g.executescript("""
+                INSERT INTO paths VALUES (1, 'base/foo.cc'), (2, 'base/foo_unittest.cc');
+                INSERT INTO tip_paths VALUES (1), (2);
+                INSERT INTO commit_files VALUES (1, 1, 80, 20), (1, 2, 30, 10), (2, 1, 50, 0),
+                                                (3, 2, 200, 0), (4, 1, 900, 0);
+            """)
+
+            d = sqlite3.connect(":memory:")
+            d.executescript("""
+                CREATE TABLE meta (k TEXT, v TEXT);
+                CREATE TABLE accounts (host TEXT DEFAULT 'chromium-review.googlesource.com',
+                                       account_id INTEGER, email TEXT, name TEXT, is_bot INTEGER DEFAULT 0);
+                CREATE TABLE changes (host TEXT DEFAULT 'chromium-review.googlesource.com',
+                                      change_number INTEGER, created_at TEXT, updated_at TEXT,
+                                      is_bot_owned INTEGER, status TEXT, owner_account INTEGER,
+                                      project TEXT DEFAULT 'chromium/src', branch TEXT DEFAULT 'main');
+                CREATE TABLE comments (host TEXT DEFAULT 'chromium-review.googlesource.com',
+                                       change_number INTEGER, comment_id TEXT, account_id INTEGER,
+                                       written_at TEXT, iso_week TEXT, path TEXT,
+                                       chars INTEGER DEFAULT 10, is_ai INTEGER DEFAULT 0,
+                                       after_close INTEGER DEFAULT 0, root_uuid TEXT);
+                CREATE TABLE threads (host TEXT DEFAULT 'chromium-review.googlesource.com',
+                                      change_number INTEGER, root_uuid TEXT, root_account INTEGER,
+                                      n_comments INTEGER, last_owner_reply_at TEXT,
+                                      input_hash INTEGER, regex_addressed INTEGER);
+                INSERT INTO meta VALUES ('fetched_weeks', '["2026-W18", "2026-W44"]');
+                INSERT INTO accounts (account_id, email, name, is_bot) VALUES
+                    (1, 'author@chromium.org', 'Author', 0),
+                    (2, 'alice@chromium.org', 'Alice Reviewer', 0),
+                    (3, 'bob@chromium.org', 'Bob Reviewer', 0),
+                    (4, 'chromium-autoroll@skia-public.iam.gserviceaccount.com', 'Roll Bot', 1);
+                INSERT INTO changes (change_number, created_at, updated_at, is_bot_owned, status, owner_account) VALUES
+                    (201, '2026-07-06 08:00:00', '2026-07-06 12:00:00', 0, 'MERGED', 1),
+                    (202, '2026-07-13 08:00:00', '2026-07-13 12:00:00', 0, 'MERGED', 1),
+                    (203, '2026-07-06 08:00:00', '2026-07-06 12:00:00', 0, 'MERGED', 1),
+                    (204, '2026-07-06 08:00:00', '2026-07-06 12:00:00', 1, 'MERGED', 4);
+                INSERT INTO threads (change_number, root_uuid, root_account, n_comments, last_owner_reply_at, input_hash, regex_addressed) VALUES
+                    (201, 'r1', 2, 2, '2026-07-06 10:00:00', 111, 1),
+                    (201, 'r2', 2, 2, '2026-07-06 10:00:00', 222, 0),
+                    (201, 'r3', 2, 2, '2026-07-06 10:00:00', 333, 0),
+                    (202, 'r4', 2, 2, '2026-07-13 10:00:00', 444, 1);
+                INSERT INTO comments (change_number, comment_id, account_id, written_at, iso_week, path, root_uuid) VALUES
+                    (201, 'r1', 2, '2026-07-06 09:00:00', '2026-W28', 'base/foo.cc', 'r1'),
+                    (201, 'r2', 2, '2026-07-06 09:05:00', '2026-W28', 'base/foo_unittest.cc', 'r2'),
+                    (201, 'r3', 2, '2026-07-06 09:10:00', '2026-W28', 'base/foo.cc', 'r3'),
+                    (201, 'c_late', 2, '2026-07-06 11:00:00', '2026-W28', 'base/foo.cc', 'r1'),
+                    (202, 'r4', 2, '2026-07-13 09:00:00', '2026-W29', '/PATCHSET_LEVEL', 'r4'),
+                    (203, 'c_bob', 3, '2026-07-06 09:00:00', '2026-W28', 'base/foo_unittest.cc', NULL),
+                    (204, 'c_botcl', 2, '2026-07-06 09:00:00', '2026-W28', 'base/foo.cc', NULL);
+            """)
+            t = rt.connect(":memory:")
+            t.executescript(rt.SCHEMA + rt.REVIEWERS_SCHEMA)
+
+            with tempfile.TemporaryDirectory() as tmp:
+                lpath = os.path.join(tmp, "addressed.sqlite")
+                ldb = classify.open_labels(path=lpath)
+                ldb.execute("INSERT INTO classifiers VALUES (1, 'test-model', ?, ?, '2026-07-01')",
+                            (classify.DEF_VERSION, classify.PROMPT_SHA))
+                # r2 (test file) labeled addressed=1 by model; r3 (prod file) labeled addressed=0
+                ldb.executemany("INSERT INTO labels VALUES (?,?,?,?,?,1)", [
+                    (201, "r2", 1, 222, 1),
+                    (201, "r3", 1, 333, 0),
+                ])
+                ldb.commit()
+                ldb.close()
+
+                data, *_ = L.compute(g, d, t, labels_path=lpath)
+
+            tr = data["top_reviewers"]
+            w28 = tr["weeks"].index("2026-W28")
+            w29 = tr["weeks"].index("2026-W29")
+            # All code: alice (2 CLs) first, bob (1 CL; bot commit 4 excluded) second.
+            self.assertEqual([p["email"] for p in tr["people"]], ["alice@chromium.org", "bob@chromium.org"])
+            alice, bob = tr["people"]
+            self.assertEqual(alice["name"], "Alice Reviewer")
+            self.assertEqual(alice["cls"], 2)
+            # W28: 100 prod + 40 test = 140 lines; W29: 50 lines.
+            self.assertEqual((alice["lines"][w28], alice["lines"][w29]), (140, 50))
+            # W28 comments: r1 (addressed via regex), r2 (addressed via model), r3 (not addressed),
+            # c_late (after owner reply -> not addressed). Bot CL 204 excluded.
+            # W29 comment: r4 is unanchored /PATCHSET_LEVEL -> excluded.
+            self.assertEqual((alice["comments"][w28], alice["addressed"][w28]), (4, 2))
+            self.assertEqual((alice["comments"][w29], alice["addressed"][w29]), (0, 0))
+            # Bob: 1 test-only commit (200 lines), 1 comment, 0 addressed; bot commit 4 (900 lines) excluded.
+            self.assertEqual((bob["cls"], bob["lines"][w28], bob["comments"][w28], bob["addressed"][w28]),
+                             (1, 200, 1, 0))
+
+            # Prod code: bob drops out (his only human commit was test-only); alice's test file lines & r2 comment drop out.
+            tr_prod = data["prod"]["top_reviewers"]
+            self.assertNotIn("weeks", tr_prod)
+            self.assertEqual([p["email"] for p in tr_prod["people"]], ["alice@chromium.org"])
+            pa = tr_prod["people"][0]
+            self.assertEqual((pa["cls"], pa["lines"][w28], pa["lines"][w29]), (2, 100, 50))
+            self.assertEqual((pa["comments"][w28], pa["addressed"][w28]), (3, 1))
+        finally:
+            L.FIRST_QUARTER, L.ATTENTION_FROM, L.MIN_DIR_LINES = old
+
+
 if __name__ == "__main__":
     unittest.main()

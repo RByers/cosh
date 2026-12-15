@@ -54,8 +54,8 @@ Antigravity / Gemini: classify, comments-score, tone-publish's screening        
   review-threads ─▶ full threads ─ r2-feedback ─▶ threads in R2 ──────┘
   (its CL index + NoteDb + reviews.sqlite + addressed.sqlite)
   review-timeline   ─▶ review-timeline.sqlite ─ review-load ─▶ all.json ────────────────────▶ Review Load
-  (NoteDb + listings + reviews.sqlite)          (+ commits.sqlite) ├▶ per-reviewer files ─┬─ r2-review-load ─▶ in R2 ─┘
-                                                                   └▶ per-quarter files ──┘
+  (NoteDb + listings + reviews.sqlite)          (+ commits.sqlite, addressed.sqlite) ├▶ per-reviewer files ─┬─ r2-review-load ─▶ in R2 ─┘
+                                                                                     └▶ per-quarter files ──┘
 ```
 
 `review-timeline.sqlite` (each CL's uploads, attention-set changes and

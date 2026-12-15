@@ -3160,6 +3160,68 @@ button.rl-sort:hover {
   overflow-wrap: anywhere;
 }
 
+/* Collapsed Top 20 reviewers sub-analysis on Review Load. */
+.rl-top-controls {
+  margin: 10px 0 8px;
+}
+
+.rl-top-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.rl-top-card {
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px 10px;
+  min-width: 0;
+}
+
+.rl-top-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+}
+
+.rl-top-rank {
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.rl-top-name {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.rl-top-email {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.rl-top-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+
+.chart.rl-top-chart {
+  height: 195px;
+}
+
 /* ---- Review Timezones (review-timezones.html) ---- */
 
 /* A region with no owner at work is dimmed; the author's own region, in the table of who reviews

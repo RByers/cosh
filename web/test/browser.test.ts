@@ -4157,6 +4157,15 @@ const loadAll = {
     dirs: { '.agents/': [0], 'a/': [0, 1], 'a/b/': [2, 3], 'b/': [0], 'c/': [0] },
     inherited: { 'z/': ['(root)/', [4]] },
   },
+  top_reviewers: {
+    weeks: ['2026-W34', '2026-W35', '2026-W36', '2026-W37', '2026-W38', '2026-W39'],
+    people: [
+      { email: 'alice@chromium.org', name: 'Alice Reviewer', cls: 42,
+        lines: [400, 500, 600, 800, 900, 1000], comments: [10, 12, 14, 16, 18, 20], addressed: [6, 8, 8, 10, 12, 14] },
+      { email: 'bob@chromium.org', name: 'Bob Reviewer', cls: 25,
+        lines: [200, 200, 200, 400, 400, 400], comments: [5, 5, 5, 4, 4, 4], addressed: [4, 4, 4, 2, 2, 2] },
+    ],
+  },
   prod: {
     commits: [85, 92, 100, 110, 125], human: [68, 72, 76, 80, 100], reviewed: [60, 64, 68, 72, 85],
     reviewed_lines: [3800, 4300, 4800, 4800, 6400], reviewers: [10, 10, 10, 9, 9],
@@ -4190,6 +4199,12 @@ const loadAll = {
       people: ['alice@chromium.org', 'bob@chromium.org', 'carol@chromium.org', 'dave@chromium.org'],
       dirs: { 'a/': [0, 1], 'a/b/': [2, 3] },
       inherited: {},
+    },
+    top_reviewers: {
+      people: [
+        { email: 'alice@chromium.org', name: 'Alice Reviewer', cls: 30,
+          lines: [250, 300, 350, 500, 550, 600], comments: [8, 9, 10, 12, 13, 14], addressed: [5, 6, 6, 8, 9, 10] },
+      ],
     },
   },
 };
@@ -4615,6 +4630,46 @@ test('review load: unfiltered owners list caps at 50 with Show all, while a filt
   await page.click('#rl-owners tbody tr:first-child button.rl-dir-pick');
   assert.equal(await page.$$eval('#rl-own-people tbody tr', (trs) => trs.length), 55);
   assert.equal(await page.$eval('#rl-own-more', (b) => (b as HTMLElement).hidden), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('review load: collapsed top 20 reviewers section renders dual-axis charts when opened', async () => {
+  const { page, errors } = await loadPage();
+  // Starts collapsed and visible, without creating any top-reviewer charts until opened.
+  assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).hidden), false);
+  assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), false);
+  assert.equal(await page.evaluate(() => window.__rl!.topCharts.length), 0);
+
+  // Opening renders one dual-axis chart per reviewer with the three series (4-week rolling avg by default).
+  await page.click('#top-reviewers > summary');
+  assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), true);
+  const top = () => page.evaluate(() => window.__rl!.topCharts.map((c) => ({
+    n: c.data.labels?.length ?? 0,
+    sets: c.data.datasets.map((d) => ({ label: d.label, yAxisID: (d as { yAxisID?: string }).yAxisID })),
+  })));
+  const opened = await top();
+  assert.equal(opened.length, 2);
+  assert.equal(opened[0].n, 3); // 6 weeks -> 3 points of 4-week rolling avg
+  assert.deepEqual(opened[0].sets, [
+    { label: 'Lines reviewed (left axis)', yAxisID: 'y' },
+    { label: 'Comments added (right axis)', yAxisID: 'y1' },
+    { label: 'Comments addressed (right axis)', yAxisID: 'y1' },
+  ]);
+  const text = await page.$eval('#top-reviewers', (e) => e.textContent!);
+  assert.match(text, /Alice Reviewer/);
+  assert.match(text, /alice@chromium\.org/);
+  assert.doesNotMatch(text, /\b20\d\d-W\d\d\b/);
+
+  // Switching to Weekly shows all 6 weekly points; switching Code to Production narrows to prod top reviewers.
+  await page.click('#rl-top-smooth input[value="1"]');
+  assert.equal((await top())[0].n, 6);
+  await page.click('#rl-code input[value="prod"]');
+  const prodTop = await top();
+  assert.equal(prodTop.length, 1);
+  assert.equal(prodTop[0].n, 6);
+  assert.match(await page.$eval('#rl-top-note', (e) => e.textContent!), /production-code CLs/);
+
   assert.deepEqual(errors, []);
   await page.close();
 });
