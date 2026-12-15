@@ -4709,6 +4709,65 @@ test('review load: collapsed top 20 reviewers section renders dual-axis charts w
   await page.close();
 });
 
+test('review load: #top-reviewers anchor link expands the section and renders charts', async () => {
+  const scrolledTo = async (page: Page, sel: string) => {
+    const at = () => page.evaluate((s) => {
+      const t = document.querySelector(s)!.getBoundingClientRect().top -
+        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      const atEnd = window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 1;
+      return { t: Math.round(t), atEnd };
+    }, sel);
+    await page.waitForFunction((s) => {
+      const t = document.querySelector(s)!.getBoundingClientRect().top -
+        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      return Math.abs(t) < 2 || (t > 0 && window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 1);
+    }, { timeout: 5000 }, sel).catch(async () => assert.fail(`${sel} not scrolled to: ${JSON.stringify(await at())}`));
+  };
+
+  // Opening with #top-reviewers directly expands the details, renders charts and scrolls there.
+  {
+    const { page, errors } = await loadPage('#top-reviewers');
+    assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).hidden), false);
+    assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), true);
+    await page.waitForSelector('#rl-top-grid canvas');
+    assert.equal(await page.evaluate(() => window.__rl!.topCharts.length), 1);
+    await scrolledTo(page, '#top-reviewers');
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+
+  // Clicking the "#" anchor link expands a collapsed section, keeps an open one open,
+  // and re-expands it even when #top-reviewers is already the active hash.
+  {
+    const { page, errors } = await loadPage();
+    assert.equal(await page.$eval('#top-reviewers .section-anchor', (a) => (a as HTMLAnchorElement).getAttribute('href')), '#top-reviewers');
+    assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), false);
+    await page.click('#top-reviewers .section-anchor');
+    assert.equal(await page.evaluate(() => location.hash), '#top-reviewers');
+    await page.waitForSelector('#rl-top-grid canvas');
+    assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), true);
+    assert.equal(await page.evaluate(() => window.__rl!.topCharts.length), 1);
+    await scrolledTo(page, '#top-reviewers');
+
+    // Clicking "#" while already open does not collapse the section.
+    await page.click('#top-reviewers .section-anchor');
+    assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), true);
+    assert.equal(await page.evaluate(() => window.__rl!.topCharts.length), 1);
+
+    // Collapsing via summary and clicking "#" again (same hash) re-expands and re-renders.
+    await page.click('#top-reviewers > summary');
+    assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), false);
+    await page.waitForFunction(() => window.__rl!.topCharts.length === 0);
+    await page.click('#top-reviewers .section-anchor');
+    await page.waitForSelector('#rl-top-grid canvas');
+    assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), true);
+    assert.equal(await page.evaluate(() => window.__rl!.topCharts.length), 1);
+
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
 // ---- Review Timezones (review-timezones.html), on the committed all.json.
 
 test('review timezones: the overlap chart, who reviews whom and the OWNERS table', async () => {
