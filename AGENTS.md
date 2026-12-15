@@ -186,7 +186,8 @@ Work lands on local `main` in batches; the operator tests the dev server and dec
 No pull requests, and linear history (never a merge commit).
 
 - Branch from an up-to-date local `main` in a worktree under `.claude/worktrees/`
-  (`EnterWorktree`).
+  (`EnterWorktree`). If the worktree lacks local `main`'s commits (`EnterWorktree` may start it
+  from `origin/main`), `git rebase main` first.
 - When work is complete (tests pass, committed; add files by name, never `-f`), run `staged-land`
   without asking. It rebases onto local `main` and fast-forwards the main checkout, and never
   pushes; `--help` explains its refusals. Don't hand-roll those steps or get round a refusal with
