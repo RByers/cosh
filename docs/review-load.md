@@ -22,8 +22,8 @@ mid-2017), with two switches at the top:
 - **Code** (`#code=prod` in the URL; `#period=week&code=prod` with Weeks)
   switches every chart, both directory tables, the owners' distribution and
   list, and the reviewer overlay from **All code** to **Production code**,
-  removing changes to files in test directories or with test file names
-  (below, "Production code").
+  removing changes to test files, non-production directories and unshipped
+  `third_party/` libraries (below, "Production code").
 
 1. **Commits landed per quarter / week**: every first-parent commit on `main`, and
    those excluding bots (no `Bot-Commit` footer, author not in
@@ -181,34 +181,65 @@ quarterly so the per-reviewer R2 files don't change each week.
   their attention, turns and answers count. Each other
   address of a reviewer gets a `{"see": <name>}` file, so typing any of
   them finds them.
-- **Production code** (`is_test_path` in `cosh/review_load.py`): removes changes
-  to files whose path (as committed or as named today) has a directory or file
-  name carrying the word `test` (case-insensitive, including compounds and
-  CamelCase tokens such as `test/`, `tests/`, `testing/`, `web_tests/`,
-  `javatests/`, `testdata/`, `*_unittest.cc`, `*_browsertest.cc` and
-  `*Test.java`), while exempting non-test English words that merely contain
-  those letters (`hit_test` / `hittest`, `attest*`, `contest*`, `protest*`,
-  `detest*`, `testament*`, `latest` and `…est` superlatives, `bytestream` /
-  `bytestring`, `websitestorage`, `lightestimate`, `instantiatestreaming`,
-  `remotestream`; `hit_test_*_unittest.cc` still matches `_unittest`). Commits
-  whose changed files are all test files (~14–15% of reviewed commits, flat from
-  2021 through 2026Q4) drop out of commit counts and review waits.
-  Commits touching both production and test files (which rose from ~40% of
-  reviewed commits in 2018–2025 to 53% in 2026Q3 and 58% in 2026Q4) stay in
-  commit counts and review waits, with only their production files and lines
-  counted: `split_lines` runs on the full commit first so an approver added
-  solely for a test directory isn't treated as a non-owner reviewer of its
-  production files, and only approvers credited with at least one production
-  file count as reviewing the commit's production code. `OWNERS` files inside
-  test directories are left out of `listed` owners in the production view, which
-  also removes wildcard `*` test trees (`chrome/test/` 964k lines,
-  `third_party/blink/web_tests/` 699k lines) from the owner-review and
-  two-owner shares. Measured on 2026-12-11: in 2026Q3, production code halves
-  median lines reviewed per reviewer (`2,034` → `1,085`, mean `6,446` → `3,570`,
-  across `1,222` vs `1,270` active reviewers), trims listed directories over
-  2025Q4..2026Q3 from `755` to `516`, nudges median response time from `1.14 h`
-  to `1.19 h` (pure-test CLs turn around fastest at `0.74 h` median), and halves
-  non-committers' lines needing two approvals (`1.41M` → `795k`, `46.2%`
+- **Production code** (`is_non_prod_path`, `is_test_path`, `NON_PROD_PREFIXES`,
+  `NON_PROD_SEGMENTS` and `UnshippedThirdParty` in `cosh/review_load.py`):
+  removes changes to files whose path (as committed or as named today) matches
+  any of three rules:
+  1. **Test paths** (`is_test_path`): a directory or file name carrying the
+     word `test` (case-insensitive, including compounds and CamelCase tokens
+     such as `test/`, `tests/`, `testing/`, `web_tests/`, `javatests/`,
+     `testdata/`, `*_unittest.cc`, `*_browsertest.cc` and `*Test.java`), while
+     exempting non-test English words that merely contain those letters
+     (`hit_test` / `hittest`, `attest*`, `contest*`, `protest*`, `detest*`,
+     `testament*`, `latest` and `…est` superlatives, `bytestream` /
+     `bytestring`, `websitestorage`, `lightestimate`, `instantiatestreaming`,
+     `remotestream`; `hit_test_*_unittest.cc` still matches `_unittest`).
+  2. **Non-production directories** (`NON_PROD_PREFIXES`, `NON_PROD_SEGMENTS`,
+     added 2026-12-15): CI/infra (`infra/`), coding-agent tooling (`agents/`,
+     `ios/agents/`, and any `_agents/` directory segment such as
+     `components/webapps/_agents/` and `remoting/_agents/`—never bare `agents`
+     or `tools`, so shipped browser features like `chrome/browser/agents/` and
+     `chrome/browser/actor/tools/` stay in), developer and build tooling
+     (`tools/` including `tools/metrics/` and `tools/perf/`, `build/`,
+     `buildtools/`, `ios/build/`, `components/cronet/gn2bp/`,
+     `components/cronet/tools/`, `ui/webui/resources/tools/`,
+     `android_webview/tools/`, `third_party/blink/tools/`), documentation
+     (`docs/`, `styleguide/`, `ios/architecture/`, and any `**/docs/`
+     directory), Android/Mojo baselines (`chrome/android/expectations/`,
+     `android_webview/expectations/`, `mojo/golden/`), `ui/views/examples/`,
+     and `net/data/`.
+  3. **Unshipped `third_party/` libraries** (`read_unshipped_third_party`,
+     added 2026-12-15): any `third_party/` path (including `base/third_party/`
+     and `ios/third_party/`) whose nearest ancestor `README.chromium` sets
+     `Shipped: no` on every `Shipped:` entry (mixed files such as
+     `third_party/node/README.chromium` stay shipped). Vendored Rust crates
+     and patches under `third_party/rust/chromium_crates_io/{vendor,patches}/<crate>-v<ver>/`
+     are matched to `third_party/rust/<crate_underscored>/v<ver>/README.chromium`
+     (falling back to the crate's other versions if all agree). `README.chromium`
+     files are read offline from the shared clone across tip, the four table
+     quarter ends and each year end (newest wins; earlier snapshots cover
+     unshipped directories deleted before tip such as `third_party/lcov/` and
+     `third_party/pycoverage/`).
+
+  Commits whose changed files are all non-production drop out of commit counts
+  and review waits. Commits touching both production and non-production files
+  stay in commit counts and review waits, with only their production files and
+  lines counted: `split_lines` runs on the full commit first so an approver
+  added solely for a non-production directory isn't treated as a non-owner
+  reviewer of its production files, and only approvers credited with at least
+  one production file count as reviewing the commit's production code.
+  `OWNERS` files inside excluded directories are left out of `listed` owners
+  in the production view, which also removes wildcard `*` test trees
+  (`chrome/test/` 964k lines, `third_party/blink/web_tests/` 699k lines) from
+  the owner-review and two-owner shares. Measured on 2026-12-15 (expanding
+  from test-only on 2026-12-11): in 2026Q3, production code reduces reviewed
+  commits from `37,522` to `30,353` (`32,175` with test-only), reviewed lines
+  from `8.19M` to `3.94M` (`4.36M` with test-only), median lines reviewed per
+  reviewer from `2,034` to `992.5` (mean `6,446` → `3,355`, across `1,174` vs
+  `1,270` active reviewers), trims listed directories over 2025Q4..2026Q3 from
+  `756` to `458` (`517` with test-only) and listed OWNERS from `1,386` to
+  `1,246`, nudges median response time from `1.14 h` to `1.20 h`, and cuts
+  non-committers' lines needing two approvals from `1.41M` to `724k` (`46.9%`
   approved by two owners vs `48.3%`).
 
 ## Who read what

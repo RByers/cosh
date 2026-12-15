@@ -11,7 +11,7 @@ Writes web/public/review-load/all.json (committed): every quarter's figures,
 Writes web/public/review-load/all.json (committed): every quarter's figures,
 the directory and OWNERS tables (with the OWNERS roster), the two-year weekly
 series, and `prod` (the same restricted to production code, leaving out test
-directories and test files). Under data/private/review-load-people/ and
+files, non-production directories and unshipped third_party libraries). Under data/private/review-load-people/ and
 data/private/review-load-quarters/, gzipped, which `python3 -m cosh.r2 publish`
 uploads to the R2 bucket (docs/r2.md):
 - review-load-people/<name>.json.gz: one file per reviewer,
@@ -56,6 +56,7 @@ import resource
 import shutil
 import sqlite3
 import statistics
+import subprocess
 import time
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -111,6 +112,172 @@ def is_test_path(path):
         if "test" in wl and wl not in _NON_TEST_WORDS:
             return True
     return False
+
+
+# Directories that are non-production code even when their path doesn't say
+# "test" (docs/review-load.md, "Production code"): CI/infra, coding-agent
+# tooling, tools/ (including metrics XML and perf benchmarks), build system,
+# documentation, nested dev/build tools, Android/Mojo baselines, Views
+# examples, and net test-certificate data.
+NON_PROD_PREFIXES = (
+    "infra/",
+    "agents/",
+    "tools/",
+    "build/",
+    "buildtools/",
+    "docs/",
+    "styleguide/",
+    "ios/agents/",
+    "ios/build/",
+    "ios/architecture/",
+    "components/cronet/gn2bp/",
+    "components/cronet/tools/",
+    "ui/webui/resources/tools/",
+    "android_webview/tools/",
+    "third_party/blink/tools/",
+    "chrome/android/expectations/",
+    "android_webview/expectations/",
+    "mojo/golden/",
+    "ui/views/examples/",
+    "net/data/",
+)
+# Directory segments excluded at any depth (not filenames, and never bare
+# "agents" or "tools" so shipped browser features like chrome/browser/agents/
+# and chrome/browser/actor/tools/ stay in production).
+NON_PROD_SEGMENTS = frozenset({"_agents", "docs"})
+
+_SHIPPED_RE = re.compile(r"^\s*Shipped(?:\s+in\s+Chromium)?\s*:\s*(\S+)", re.I | re.M)
+_RUST_VENDOR_RE = re.compile(r"^(.*)-(v\d+(?:_\d+)*)$")
+_RUST_CRATES_PREFIXES = (
+    "third_party/rust/chromium_crates_io/vendor/",
+    "third_party/rust/chromium_crates_io/patches/",
+)
+
+
+def parse_readme_shipped(text):
+    """True when README.chromium marks any entry Shipped: yes, False when every
+    Shipped: line is 'no', None when no Shipped: line is present."""
+    vals = [m.group(1).lower() for m in _SHIPPED_RE.finditer(text)]
+    if not vals:
+        return None
+    if all(v.startswith("no") for v in vals):
+        return False
+    if any(v.startswith("yes") for v in vals):
+        return True
+    return None
+
+
+class UnshippedThirdParty:
+    """Identifies third_party paths whose README.chromium says Shipped: no.
+
+    `shipped` maps directory prefixes with a trailing slash (e.g.
+    'third_party/mutter/') to True (shipped) or False (unshipped). Paths look
+    up their nearest ancestor with a README.chromium; Rust crates under
+    third_party/rust/chromium_crates_io/{vendor,patches}/<crate>-v<ver>/ map to
+    third_party/rust/<crate_underscored>/v<ver>/ (falling back to the crate's
+    other versions if all agree)."""
+
+    def __init__(self, shipped):
+        self.shipped = dict(shipped)
+        crate_vals = defaultdict(set)
+        for d, val in self.shipped.items():
+            if d.startswith("third_party/rust/"):
+                parts = d.split("/")
+                if len(parts) >= 5:
+                    crate_vals[parts[2]].add(val)
+        self._rust_crate = {c: (True if True in vs else False) for c, vs in crate_vals.items()}
+        self._memo = {}
+
+    def _dir_unshipped(self, d):
+        if d.startswith(_RUST_CRATES_PREFIXES):
+            parts = d.split("/")
+            if len(parts) >= 5:
+                m = _RUST_VENDOR_RE.match(parts[4])
+                if m:
+                    crate, ver = m.group(1).replace("-", "_"), m.group(2)
+                    val = self.shipped.get(f"third_party/rust/{crate}/{ver}/")
+                    if val is None:
+                        val = self._rust_crate.get(crate)
+                    if val is not None:
+                        return not val
+        cur = d
+        while cur:
+            if cur in self.shipped:
+                return not self.shipped[cur]
+            head, sep, _ = cur.rstrip("/").rpartition("/")
+            cur = head + "/" if sep else ""
+        return False
+
+    def is_unshipped(self, path):
+        if "third_party/" not in path:
+            return False
+        head, sep, _ = path.rpartition("/")
+        d = head + "/" if sep else ""
+        ans = self._memo.get(d)
+        if ans is None:
+            ans = self._memo[d] = self._dir_unshipped(d)
+        return ans
+
+
+def read_unshipped_third_party(repo, revs):
+    """Read README.chromium files from `revs` (ordered newest to oldest) in the
+    local Chromium clone (offline, GIT_NO_LAZY_FETCH=1). The newest rev's
+    Shipped: line wins for each directory; earlier revs fill in directories
+    deleted before tip."""
+    shipped = {}
+    seen_revs = set()
+    for rev in revs:
+        if not rev or rev in seen_revs:
+            continue
+        seen_revs.add(rev)
+        names = []
+        with subprocess.Popen(["git", "--git-dir", repo, "ls-tree", "-r", "--name-only", "-z", rev],
+                              stdout=subprocess.PIPE, env=C.ENV) as p:
+            rest = b""
+            for chunk in iter(lambda: p.stdout.read(1 << 20), b""):
+                *done, rest = (rest + chunk).split(b"\0")
+                for x in done:
+                    if b"readme.chromium" in x.lower():
+                        n = x.decode("utf-8", "replace")
+                        if os.path.basename(n).lower() == "readme.chromium":
+                            head, sep, _ = n.rpartition("/")
+                            d = head + "/" if sep else ""
+                            if d not in shipped:
+                                names.append((n, d))
+        if p.returncode:
+            raise subprocess.CalledProcessError(p.returncode, p.args)
+        if not names:
+            continue
+        out = subprocess.run(["git", "--git-dir", repo, "cat-file", "--batch"],
+                             stdout=subprocess.PIPE, env=C.ENV, check=True,
+                             input="".join(f"{rev}:{n}\n" for n, _ in names).encode()).stdout
+        pos = 0
+        for _, d in names:
+            nl = out.index(b"\n", pos)
+            head = out[pos:nl].split()
+            if head[-1] == b"missing":
+                pos = nl + 1
+                continue
+            size = int(head[2])
+            val = parse_readme_shipped(out[nl + 1:nl + 1 + size].decode("utf-8", "replace"))
+            pos = nl + 1 + size + 1
+            if val is not None and d not in shipped:
+                shipped[d] = val
+    return UnshippedThirdParty(shipped)
+
+
+def is_non_prod_path(path, unshipped=None):
+    """True when `path` is excluded from Production code: a test path, under a
+    non-production directory (NON_PROD_PREFIXES or NON_PROD_SEGMENTS), or in a
+    third_party directory whose README.chromium says Shipped: no."""
+    if is_test_path(path):
+        return True
+    if path.startswith(NON_PROD_PREFIXES):
+        return True
+    head, sep, _ = path.rpartition("/")
+    if sep and any(seg in NON_PROD_SEGMENTS for seg in head.split("/")):
+        return True
+    return bool(unshipped is not None and unshipped.is_unshipped(path))
 
 
 def quarter(t):
@@ -271,19 +438,19 @@ def load_commits(gdb, start, end, ids, with_cid=False):
     return landed, reviewed
 
 
-def commit_dir_lines(gdb, ids, detail=(), track_ids=(), current=None):
+def commit_dir_lines(gdb, ids, detail=(), track_ids=(), current=None, unshipped=None):
     """({commit_id: {3-level directory: lines}}, the same for production files
-    only, {commit_id: {(directory then, directory today, is_test): lines}} for
+    only, {commit_id: {(directory then, directory today, is_non_prod): lines}} for
     `detail`, and the subset of `track_ids | ids` whose changed files are all
-    test files), in today's directories, a renamed file counted by the lines
-    changed."""
+    non-production files), in today's directories, a renamed file counted by
+    the lines changed."""
     own_current = current is None
     current = C.current_paths(gdb) if own_current else current
     moved = C.moved_lines(gdb)
     dirs, full, test_pids, same = {}, {}, set(), {}     # `same`: one copy of each directory and tuple
     for pid, p in gdb.execute("SELECT path_id, path FROM paths"):
         now = current.get(p, p)
-        is_t = is_test_path(p) or (now != p and is_test_path(now))
+        is_t = is_non_prod_path(p, unshipped) or (now != p and is_non_prod_path(now, unshipped))
         if is_t:
             test_pids.add(pid)
         d3 = C.dir_of(now, 3)
@@ -363,7 +530,7 @@ def comment_dirs(ddb, emails, ids, numbers):
     return out
 
 
-def quarter_comments(ddb, emails, ids, qi, current, levels_of):
+def quarter_comments(ddb, emails, ids, qi, current, levels_of, unshipped=None):
     """Streams reviewer comments one CL at a time (primary-key order):
     ([quarter_idx -> {dir_level_or_empty: {person: comments}}] for all code,
     and the same for production files only). Inline comments sit on their own
@@ -403,7 +570,7 @@ def quarter_comments(ddb, emails, ids, qi, current, levels_of):
                 if i is None:
                     continue
                 now = current.get(placed, placed)
-                is_t = is_test_path(placed) or (now != placed and is_test_path(now))
+                is_t = is_non_prod_path(placed, unshipped) or (now != placed and is_non_prod_path(now, unshipped))
                 d3 = C.dir_of(now, 3)
                 lvs = levels_of(d3)
                 qmap = out[i]
@@ -468,7 +635,7 @@ def _load_addressed_labels(ddb, labels_path):
         ldb.close()
 
 
-def top_reviewer_comments(ddb, emails, ids, ws, targets, current, labels_path=None):
+def top_reviewer_comments(ddb, emails, ids, ws, targets, current, labels_path=None, unshipped=None):
     """Weekly comments added and addressed over `ws` for `targets` (set of exact identities),
     across all of chromium/src on main (excluding bot-owned CLs, bot commenters, and unanchored
     patchset-level/commit-message stamps), for all code and production code only.
@@ -545,7 +712,7 @@ def top_reviewer_comments(ddb, emails, ids, ws, targets, current, labels_path=No
                 if pt == 1:
                     aa[wi] += 1
                 now = current.get(placed, placed)
-                if not (is_test_path(placed) or (now != placed and is_test_path(now))):
+                if not (is_non_prod_path(placed, unshipped) or (now != placed and is_non_prod_path(now, unshipped))):
                     cp[wi] += 1
                     if pt == 1:
                         ap[wi] += 1
@@ -612,7 +779,7 @@ def half_by(lines):
     return n
 
 
-def owner_figures(commits, files, reads, own, ids, since, prod=False):
+def owner_figures(commits, files, reads, own, ids, since, prod=False, unshipped=None):
     """Who reviewed `commits` (the table's four quarters), against the OWNERS
     files `own`: per directory level and "" for everything,
     [reviewers, how many of them did half the review, people listed in an
@@ -621,7 +788,7 @@ def owner_figures(commits, files, reads, own, ids, since, prod=False):
     committers (two approvals needed), those lines that two owners approved].
     `files`: {commit: {(directory then, directory today): lines}}; `reads`:
     {commit: {reviewer: {directory today: lines they read}}} (split_lines).
-    With `prod`, OWNERS files inside test directories are left out of `listed`."""
+    With `prod`, OWNERS files inside non-production directories are left out of `listed`."""
     people = {}
 
     def owns(p, d):
@@ -648,7 +815,7 @@ def owner_figures(commits, files, reads, own, ids, since, prod=False):
                 s[2] += n * (sum(owns(p, d) for p in c["reviewers"]) >= 2)
     listed = defaultdict(set)
     for d, (addresses, _, _) in own.direct.items():
-        if prod and d and is_test_path(f"{d}/OWNERS"):
+        if prod and d and is_non_prod_path(f"{d}/OWNERS", unshipped):
             continue
         who = {ids.find(e) for e in addresses}
         listed[""] |= who
@@ -866,15 +1033,16 @@ class _ViewAcc:
         return view, people, person_dirs, person_more
 
 
-def owner_roster(own, ids, listed_dirs, prod=False):
+def owner_roster(own, ids, listed_dirs, prod=False, unshipped=None):
     """Who is listed in OWNERS (sorted exact identities), which 3-level
     directories' OWNERS files list them (`dirs`: {dir: [person_idx]}), and for
     any `listed_dirs` directory with none in it or below, the owners it
     inherits from above (`inherited`: {dir: [from_dir, [person_idx]]}, stopping
     before root OWNERS when a closer ancestor has owners). With `prod`, OWNERS
-    files inside test directories are left out, matching `owner_figures`."""
+    files inside non-production directories are left out, matching
+    `owner_figures`."""
     kept = {d: addrs for d, (addrs, _, _) in own.direct.items()
-            if not (prod and d and is_test_path(f"{d}/OWNERS"))}
+            if not (prod and d and is_non_prod_path(f"{d}/OWNERS", unshipped))}
     people = sorted({ids.find(e) for addrs in kept.values() for e in addrs})
     idx = {p: i for i, p in enumerate(people)}
     by_d3 = defaultdict(set)
@@ -931,13 +1099,31 @@ def _top_reviewers_select(acc, top_n=TOP_REVIEWERS, top_weeks=TOP_WEEKS, top_dir
     return acc.ws[off:], rows
 
 
-def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None):
+def _readme_revs(gdb, qs, table_qs):
+    """Commits to sample README.chromium from, newest first: tip of commits,
+    end of each table quarter, and end of each year in `qs` (so third_party
+    directories deleted before tip still get their last known Shipped: status)."""
+    revs = []
+    tip = gdb.execute("SELECT sha FROM commits WHERE commit_id > 0 ORDER BY landed_at DESC, commit_id DESC LIMIT 1").fetchone()
+    if tip:
+        revs.append(tip[0])
+    sample_qs = list(reversed(table_qs[1:])) + [q for q in reversed(qs) if q.endswith("Q4")]
+    for q in sample_qs:
+        row = gdb.execute("SELECT sha FROM commits WHERE landed_at < ? ORDER BY landed_at DESC, commit_id DESC LIMIT 1",
+                          (quarter_start(next_quarter(q)),)).fetchone()
+        if row and row[0] not in revs:
+            revs.append(row[0])
+    return revs
+
+
+def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None, unshipped=None):
     """`owners_at(sha)` gives the cosh.owners.Owners of that commit's tree;
     without it the OWNERS figures are left out, and every reviewer of a
     commit is taken to have read all of it. When `quarter_loads` (a dict) is
     passed, fills {quarter: QuarterLoadFile} for each whole quarter.
     `labels_path`, when given, points to addressed.sqlite for the past-year
-    top reviewers' addressed comment counts."""
+    top reviewers' addressed comment counts. `unshipped` is an
+    UnshippedThirdParty or a callable `revs -> UnshippedThirdParty`."""
     end = data_end(ddb, gdb)
     last = last_whole_quarter(end)
     qs = quarters(FIRST_QUARTER, last)
@@ -952,6 +1138,8 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None)
     att_start = quarter_start(ATTENTION_FROM)
     table_qs = qs[-(TABLE_QUARTERS + 1):]
     ti = {q: i for i, q in enumerate(table_qs)}
+    if callable(unshipped):
+        unshipped = unshipped(_readme_revs(gdb, qs, table_qs))
     ids = exact_identities(ddb, gdb, tdb)
     hi = max(q_end, w_end)
     landed, reviewed = load_commits(gdb, q_start, hi, ids, with_cid=True)
@@ -962,10 +1150,10 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None)
     current = C.current_paths(gdb)
     dir_lines, dir_lines_prod, file_lines, pure_test = commit_dir_lines(
         gdb, reviewed.keys(), split | table_commits.keys(),
-        {cid for cid, _, _ in landed}, current=current)
+        {cid for cid, _, _ in landed}, current=current, unshipped=unshipped)
     emails = ids.accounts          # with the addresses found for accounts Gerrit shows without one
     levels_of = functools.lru_cache(maxsize=None)(lambda d: tuple(dir_levels(d)))
-    q_comm_all, q_comm_prod = (quarter_comments(ddb, emails, ids, qi, current, levels_of)
+    q_comm_all, q_comm_prod = (quarter_comments(ddb, emails, ids, qi, current, levels_of, unshipped=unshipped)
                                if quarter_loads is not None else (None, None))
     # Who read which files of a commit with two or more reviewers: OWNERS as they stood at the end of
     # its quarter, the reviewers' approvals and the directories they commented on.
@@ -1101,9 +1289,10 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None)
         latest, own_at = o["own"], o["at"]
         since = committer_since(tdb, emails, ids, reviewed)
         own_all = owner_figures(table_commits, table_files_all, table_reads_all, latest, ids, since)
-        own_prod = owner_figures(table_commits_prod, table_files_prod, table_reads_prod, latest, ids, since, prod=True)
+        own_prod = owner_figures(table_commits_prod, table_files_prod, table_reads_prod, latest, ids, since,
+                                 prod=True, unshipped=unshipped)
         roster_all = owner_roster(latest, ids, acc_all.listed)
-        roster_prod = owner_roster(latest, ids, acc_prod.listed, prod=True)
+        roster_prod = owner_roster(latest, ids, acc_prod.listed, prod=True, unshipped=unshipped)
     view_all, people, person_dirs, person_more = acc_all.finish(own_all, own_at, include_weeks=True, roster=roster_all)
     view_prod, prod_people, prod_pdirs, prod_pmore = acc_prod.finish(own_prod, own_at, include_weeks=False, roster=roster_prod)
 
@@ -1112,7 +1301,7 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None)
     targets = {p for p, _, _, _ in top_all_rows} | {p for p, _, _, _ in top_prod_rows}
     if top_ws and targets:
         comm_all, addr_all, comm_prod, addr_prod, top_names = top_reviewer_comments(
-            ddb, emails, ids, top_ws, targets, current, labels_path=labels_path)
+            ddb, emails, ids, top_ws, targets, current, labels_path=labels_path, unshipped=unshipped)
         def _pack_top(rows, comm_map, addr_map, with_weeks):
             items = []
             for p, cls_n, lines_w, dirs in rows:
@@ -1239,7 +1428,8 @@ def main(argv=None):
     data, people, person_dirs, aliases, person_more = compute(
         ro(C.db_path(args.data_dir)), ro(os.path.join(args.data_dir, store.DERIVED_FILE)), review_timeline.open_ro(tpath),
         lambda sha: owners.Owners(owners.read(C.repo_path(), sha)), quarter_loads=quarter_loads,
-        labels_path=classify.labels_path(args.data_dir))
+        labels_path=classify.labels_path(args.data_dir),
+        unshipped=lambda revs: read_unshipped_third_party(C.repo_path(), revs))
     files = write(args.out, data, people, person_dirs, args.people_out, aliases, person_more,
                   args.quarters_out, quarter_loads, write_people=not args.no_people, data_dir=args.data_dir)
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 * 1024)

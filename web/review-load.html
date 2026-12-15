@@ -65,7 +65,7 @@
           Try the address you use in Gerrit; chromium.org and google.com addresses are the same here.</template>
         <template data-msg="find-none-prod">No production-code reviews by that address<span data-if="from"> between
           <slot name="from"></slot> and <slot name="to"></slot></span>.
-          Switch to All code to include test files.</template>
+          Switch to All code to include test and other non-production files.</template>
         <template data-msg="find-error">Couldn't load the data: <slot name="error"></slot></template>
         <template data-msg="find-done">Showing your<span data-if="prod"> production-code</span> reviews in <slot name="n"></slot> quarters, from
           <slot name="from"></slot> to <slot name="to"></slot>: <slot name="commits"></slot> commits and
@@ -79,7 +79,7 @@
           <label><input type="radio" name="rl-period" value="week" />Weeks (past 2 years)</label>
         </fieldset>
         <fieldset id="rl-code" class="segmented" hidden>
-          <legend>Code <span class="legend-note">(production leaves out test directories and files)</span></legend>
+          <legend>Code <span class="legend-note">(production leaves out tests, tooling, infra, docs and unshipped third-party code)</span></legend>
           <label><input type="radio" name="rl-code" value="all" checked />All code</label>
           <label><input type="radio" name="rl-code" value="prod" />Production code</label>
         </fieldset>
@@ -96,7 +96,7 @@
         </div>
         <p id="rl-commits-note" class="note"></p>
         <template data-msg="commits-note">
-          Every commit<span data-if="prod"> touching production code</span> on Chromium's main branch from <slot name="from"></slot> to <slot name="to"></slot><span data-if="prod"> (commits changing only test directories or test files left out)</span>, by
+          Every commit<span data-if="prod"> touching production code</span> on Chromium's main branch from <slot name="from"></slot> to <slot name="to"></slot><span data-if="prod"> (commits changing only test or other non-production files left out)</span>, by
           the <slot name="unit"></slot> it landed, and the same excluding bots (rolls of dependencies and other automated
           commits). In <slot name="last"></slot>, <slot name="n"></slot> commits landed,
           <slot name="human"></slot> of them excluding bots<span data-if="change">: <slot name="change"></slot> than in the same
@@ -120,7 +120,7 @@
         <template data-msg="lines-note">
           The changed lines each reviewer reviewed in a <slot name="unit"></slot>, over the people who reviewed anything in it:
           for every commit not made by a bot, each file's added and removed lines count once for each reviewer
-          in its Reviewed-by footers who read that file. Reverts, large-scale changes and other large mechanical commits are left out.<span data-if="prod"> Test directories and test files are left out.</span> In
+          in its Reviewed-by footers who read that file. Reverts, large-scale changes and other large mechanical commits are left out.<span data-if="prod"> Test files, non-production directories and unshipped third-party code are left out.</span> In
           <slot name="last"></slot>, across <slot name="reviewers"></slot> reviewers, the median reviewer
           reviewed <slot name="median"></slot> lines (<slot name="qoq"></slot> on the <slot name="unit"></slot> before<span data-if="hasYoy"> and
           <slot name="yoy"></slot> on a year before</span>), the middle half <slot name="p25"></slot> to
@@ -534,23 +534,33 @@
           reviewer; a commit by anyone else that has two or more reviewers is one that needed two approvals.
         </p>
         <p id="production-code" class="note">
-          <a class="section-anchor" href="#production-code" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Production code</strong> removes changes to files in directories or with file names carrying the word
+          <a class="section-anchor" href="#production-code" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Production code</strong> removes changes to: (1) files in directories or with file names carrying the word
           <code>test</code> (such as <code>test/</code>, <code>tests/</code>, <code>testing/</code>, <code>web_tests/</code>,
           <code>javatests/</code>, <code>testdata/</code>, <code>*_unittest</code>, <code>*_browsertest</code> and
           <code>*Test.java</code>), while keeping production names that merely contain those letters
-          (<code>hit_test</code>, <code>attestation</code>, <code>latest</code>, <code>ByteStream</code>). Commits touching
-          both production and test files stay in commit counts and review times, with only their production files and lines
+          (<code>hit_test</code>, <code>attestation</code>, <code>latest</code>, <code>ByteStream</code>);
+          (2) non-production directories—CI/infra (<code>infra/</code>), coding-agent tooling (<code>agents/</code>,
+          <code>ios/agents/</code>, <code>**/_agents/</code>), developer and build tools (<code>tools/</code>,
+          <code>build/</code>, <code>buildtools/</code>, <code>ios/build/</code>, <code>components/cronet/gn2bp/</code>,
+          <code>components/cronet/tools/</code>, <code>ui/webui/resources/tools/</code>, <code>android_webview/tools/</code>,
+          <code>third_party/blink/tools/</code>), documentation (<code>docs/</code>, <code>styleguide/</code>,
+          <code>ios/architecture/</code>, <code>**/docs/</code>), Android/Mojo baselines
+          (<code>chrome/android/expectations/</code>, <code>android_webview/expectations/</code>, <code>mojo/golden/</code>),
+          <code>ui/views/examples/</code> and <code>net/data/</code>; and (3) <code>third_party/</code> directories whose
+          <code>README.chromium</code> sets <code>Shipped: no</code> (including vendored Rust crates matched to their
+          <code>third_party/rust/</code> <code>README.chromium</code>). Commits touching
+          both production and non-production files stay in commit counts and review times, with only their production files and lines
           counted (after splitting multi-reviewer changes across approvers on the full commit first, so an approver added
-          only for a test directory isn't credited with production files); commits changing only test files are left out, as
-          are <code>OWNERS</code> files inside test directories.
+          only for a non-production directory isn't credited with production files); commits changing only non-production files are left out, as
+          are <code>OWNERS</code> files inside excluded directories.
         </p>
         <p id="top-reviewers-method" class="note">
           <a class="section-anchor" href="#top-reviewers-method" aria-label="Link to this paragraph" title="Link to this paragraph">#</a><strong>Top 20 reviewers over the past year</strong> selects the 20 reviewers with the most reviewed commits
           landed over the newest 52 whole weeks (bot-authored commits, reverts, large-scale changes and mechanical
           commits excluded, and restricted to production code when that switch is on). Weekly <strong>comments added</strong>
           cover all non-bot review comments they wrote on human-owned <code>chromium/src</code> <code>main</code> CLs
-          (leaving out bare patchset-level or commit-message notes on CLs where they wrote no inline comment, and test
-          files under Production code). <strong>Comments addressed</strong> counts those in reviewer-started threads at
+          (leaving out bare patchset-level or commit-message notes on CLs where they wrote no inline comment, and test or
+          other non-production files under Production code). <strong>Comments addressed</strong> counts those in reviewer-started threads at
           or before the owner's last reply where the owner's reply matched the Done-style regex or the addressed-comment
           classifier marked the thread addressed.
         </p>

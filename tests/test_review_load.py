@@ -386,6 +386,110 @@ class ProductionCodeTest(unittest.TestCase):
         ):
             self.assertFalse(L.is_test_path(p), p)
 
+    def test_is_non_prod_path_and_readme_shipped(self):
+        self.assertTrue(L.parse_readme_shipped("Name: Foo\nShipped: yes\n"))
+        self.assertFalse(L.parse_readme_shipped("Name: Bar\nShipped: no\n"))
+        self.assertFalse(L.parse_readme_shipped("Name: Bar\nShipped in Chromium: No\n"))
+        self.assertTrue(L.parse_readme_shipped("Shipped: no\n---\nShipped: yes\n"))
+        self.assertIsNone(L.parse_readme_shipped("Name: Baz\nVersion: 1.0\n"))
+
+        unshipped = L.UnshippedThirdParty({
+            "third_party/mutter/": False,
+            "third_party/liblouis/": True,
+            "third_party/android_deps/libs/dev_only/": False,
+            "third_party/android_deps/libs/runtime/": True,
+            "ios/third_party/earl_grey2/": False,
+            "third_party/rust/regex/v1/": False,
+            "third_party/rust/xxhash_rust/v0_8/": False,
+            "third_party/rust/harfrust/v0_16/": True,
+        })
+        for p in (
+            "infra/config/generated/luci/cr-buildbucket.cfg",
+            "agents/skills/foo/SKILL.md",
+            "ios/agents/knowledge_base/rule.md",
+            "components/webapps/_agents/designs/plan.md",
+            "remoting/_agents/note.md",
+            "tools/metrics/histograms/metadata/net/histograms.xml",
+            "tools/perf/core/bot_platforms.py",
+            "build/android/gyp/util.py",
+            "buildtools/clang_format/script.py",
+            "ios/build/bots/scripts/run.py",
+            "docs/security/faq.md",
+            "styleguide/c++/c++.md",
+            "ios/architecture/coordinators.md",
+            "chrome/browser/web_applications/docs/design.md",
+            "components/cronet/gn2bp/gen_android_bp.py",
+            "components/cronet/tools/utils.py",
+            "ui/webui/resources/tools/webui_eslint_plugin.js",
+            "android_webview/tools/pinlist/gen.py",
+            "third_party/blink/tools/blinkpy/presubmit/audit.py",
+            "chrome/android/expectations/lint-baseline.xml",
+            "android_webview/expectations/system.expected",
+            "mojo/golden/generate.py",
+            "ui/views/examples/json_view_builder.cc",
+            "net/data/ssl/certificates/client_1.pem",
+            "third_party/mutter/src/wayland.c",
+            "third_party/android_deps/libs/dev_only/Foo.java",
+            "ios/third_party/earl_grey2/Grey.mm",
+            "third_party/rust/chromium_crates_io/vendor/regex-v1/src/lib.rs",
+            "third_party/rust/chromium_crates_io/patches/xxhash-rust-v0_8/0001.patch",
+            "third_party/rust/chromium_crates_io/vendor/xxhash-rust-v0_7/src/lib.rs",
+        ):
+            self.assertTrue(L.is_non_prod_path(p, unshipped), p)
+
+        for p in (
+            "chrome/browser/agents/agent_service.cc",
+            "chrome/browser/ui/views/agents/agent_button.cc",
+            "chrome/browser/resources/skills/skills_dialog_app.ts",
+            "chrome/browser/actor/tools/click_tool.cc",
+            "ios/chrome/browser/intelligence/actor/tools/nav.mm",
+            "ios/chrome/browser/ai_prototyping/ttc/model/foo.mm",
+            "mojo/public/tools/bindings/generators/mojom_rust_generator.py",
+            "chrome/browser/foo/docs.cc",
+            "third_party/blink/renderer/core/dom/node.cc",
+            "third_party/liblouis/wasm/en.data",
+            "third_party/android_deps/libs/runtime/Bar.java",
+            "third_party/rust/chromium_crates_io/vendor/harfrust-v0_16/src/lib.rs",
+            "DEPS",
+        ):
+            self.assertFalse(L.is_non_prod_path(p, unshipped), p)
+
+    def test_read_unshipped_third_party_git(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@x",
+                   "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@x"}
+            run = lambda *a: subprocess.run(
+                ["git", "-C", tmp, "-c", "commit.gpgsign=false", *a],
+                check=True, stdout=subprocess.PIPE, env=env,
+            ).stdout.decode().strip()
+            run("init", "-q")
+            for rel, body in (
+                ("third_party/oldtool/README.chromium", "Name: Old\nShipped: no\n"),
+                ("third_party/flipped/README.chromium", "Name: Flip\nShipped: no\n"),
+                ("third_party/mutter/README.chromium", "Name: Mutter\nShipped: no\n"),
+            ):
+                p = os.path.join(tmp, rel)
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with open(p, "w") as f:
+                    f.write(body)
+            run("add", ".")
+            run("commit", "-q", "-m", "c1")
+            rev1 = run("rev-parse", "HEAD")
+
+            # Commit 2 deletes oldtool and flips 'flipped' to Shipped: yes.
+            os.remove(os.path.join(tmp, "third_party/oldtool/README.chromium"))
+            with open(os.path.join(tmp, "third_party/flipped/README.chromium"), "w") as f:
+                f.write("Name: Flip\nShipped: yes\n")
+            run("add", "-A")
+            run("commit", "-q", "-m", "c2")
+            rev2 = run("rev-parse", "HEAD")
+
+            u = L.read_unshipped_third_party(os.path.join(tmp, ".git"), [rev2, rev1])
+            self.assertTrue(u.is_unshipped("third_party/mutter/a.c"))
+            self.assertTrue(u.is_unshipped("third_party/oldtool/a.py"))   # deleted at rev2, found at rev1
+            self.assertFalse(u.is_unshipped("third_party/flipped/a.cc"))  # rev2's yes overrides rev1's no
+
     def test_production_filtering_split_and_owners(self):
         from cosh.owners import Owners
         old = L.FIRST_QUARTER, L.ATTENTION_FROM, L.MIN_DIR_LINES
@@ -509,6 +613,73 @@ class ProductionCodeTest(unittest.TestCase):
         self.assertEqual(pmore["rev@x.org"]["prod"]["years"], {"2026": {"q": {"3": [1, 60, 0.0, 0, 0.0, 0]}}})
         self.assertEqual(pmore["rev@x.org"]["prod"]["dirs"], {"2026Q3": [["a/b/", 60]]})
         self.assertEqual(pmore["testown@x.org"]["prod"], {})
+
+    def test_production_excludes_non_prod_dirs_and_unshipped_third_party(self):
+        from cosh.owners import Owners
+        old = L.FIRST_QUARTER, L.ATTENTION_FROM, L.MIN_DIR_LINES
+        L.FIRST_QUARTER, L.ATTENTION_FROM, L.MIN_DIR_LINES = "2026Q2", "2026Q3", 10
+        self.addCleanup(lambda: setattr(L, "FIRST_QUARTER", old[0]) or setattr(L, "ATTENTION_FROM", old[1])
+                        or setattr(L, "MIN_DIR_LINES", old[2]))
+        g = sqlite3.connect(":memory:")
+        self.addCleanup(g.close)
+        g.executescript(C.SCHEMA)
+        q3 = ts("2026-08-03 12:00")
+
+        def commit(cid, at, n, reviewed):
+            g.execute("INSERT INTO commits VALUES (?,?,?,?,?,?,?,0,?,NULL,0,0,0,1,0,0,0)",
+                      (cid, f"sha{cid}", "author@x.org", "n", at, at, n, json.dumps(reviewed)))
+
+        # Commit 1: agents/ + unshipped third_party/mutter/ only -> drops out of prod completely.
+        commit(1, q3, 201, ["agentown@x.org"])
+        # Commit 2: shipped third_party/liblouis/ + tools/metrics/ -> keeps only liblouis in prod.
+        commit(2, q3 + 60, 202, ["rev@x.org"])
+        # Commit 3: advances main past Q3.
+        commit(3, ts("2026-10-05 12:00"), 203, ["rev@x.org"])
+        g.executescript("""
+            INSERT INTO paths VALUES
+                (1, 'agents/skills/foo/SKILL.md'),
+                (2, 'third_party/mutter/src/wayland.c'),
+                (3, 'third_party/liblouis/wasm/en.data'),
+                (4, 'tools/metrics/histograms/metadata/net/histograms.xml');
+            INSERT INTO tip_paths VALUES (1), (2), (3), (4);
+            INSERT INTO commit_files VALUES (1, 1, 50, 0), (1, 2, 70, 0), (2, 3, 40, 0), (2, 4, 30, 0);
+        """)
+        d = sqlite3.connect(":memory:")
+        self.addCleanup(d.close)
+        d.executescript("""
+            CREATE TABLE meta (k TEXT, v TEXT);
+            CREATE TABLE accounts (host TEXT DEFAULT 'chromium-review.googlesource.com', account_id INTEGER, email TEXT);
+            CREATE TABLE changes (host TEXT DEFAULT 'chromium-review.googlesource.com', change_number INTEGER,
+                                  created_at TEXT, updated_at TEXT, is_bot_owned INTEGER, status TEXT, owner_account INTEGER DEFAULT 1,
+                                  project TEXT DEFAULT 'chromium/src', branch TEXT DEFAULT 'main');
+            CREATE TABLE comments (host TEXT DEFAULT 'chromium-review.googlesource.com',
+                                   change_number INTEGER, account_id INTEGER, written_at TEXT, path TEXT, after_close INTEGER);
+            INSERT INTO meta VALUES ('fetched_weeks', '["2026-W18", "2026-W44"]');
+            INSERT INTO accounts (account_id, email) VALUES (1, 'author@x.org'), (2, 'agentown@x.org'), (3, 'rev@x.org');
+            INSERT INTO changes (change_number, created_at, is_bot_owned, status) VALUES
+                (201, '2026-08-03 08:00:00', 0, 'MERGED'), (202, '2026-08-03 09:00:00', 0, 'MERGED');
+        """)
+        t = rt.connect(":memory:")
+        self.addCleanup(t.close)
+        t.executescript(rt.SCHEMA + rt.REVIEWERS_SCHEMA)
+        own = Owners({
+            "agents/OWNERS": "agentown@x.org\n",
+            "third_party/mutter/OWNERS": "mutterown@x.org\n",
+            "third_party/liblouis/OWNERS": "rev@x.org\n",
+        })
+        unshipped = L.UnshippedThirdParty({"third_party/mutter/": False, "third_party/liblouis/": True})
+        seen_revs = []
+        data, *_ = L.compute(g, d, t, lambda _sha: own,
+                             unshipped=lambda revs: seen_revs.extend(revs) or unshipped)
+        self.assertEqual(seen_revs, ["sha3", "sha2"])
+        self.assertEqual(data["reviewed"], [0, 2])
+        self.assertEqual(data["reviewed_lines"], [0, 190])
+        prod = data["prod"]
+        self.assertEqual(prod["reviewed"], [0, 1])
+        self.assertEqual(prod["reviewed_lines"], [0, 40])
+        self.assertEqual([r[0] for r in prod["dirs"]], ["third_party/", "third_party/liblouis/", "third_party/liblouis/wasm/"])
+        # agents/OWNERS and third_party/mutter/OWNERS are excluded from prod owners.
+        self.assertEqual(prod["owners"]["people"], ["rev@x.org"])
 
 
 
