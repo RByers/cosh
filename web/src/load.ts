@@ -70,6 +70,7 @@ export interface TopReviewer {
   email: string;
   name?: string;
   cls: number;
+  dirs?: string[];
   lines: number[];
   comments: number[];
   addressed: number[];

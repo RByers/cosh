@@ -3161,12 +3161,6 @@ button.rl-sort:hover {
 }
 
 /* Collapsed Top 20 reviewers sub-analysis on Review Load. */
-.chart.rl-top-summary-chart {
-  height: 290px;
-  margin: 10px 0 14px;
-  cursor: pointer;
-}
-
 .rl-top-controls {
   margin: 10px 0 8px;
 }
@@ -3184,12 +3178,14 @@ button.rl-sort:hover {
   border-radius: 8px;
   padding: 12px 14px 10px;
   min-width: 0;
-  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.rl-top-card-hit {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 25%, transparent);
+.rl-top-dirs {
+  font-family: ui-monospace, monospace;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+  overflow-wrap: anywhere;
 }
 
 .rl-top-head {

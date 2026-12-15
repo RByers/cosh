@@ -740,6 +740,7 @@ class TopReviewersTest(unittest.TestCase):
             alice, bob = tr["people"]
             self.assertEqual(alice["name"], "Alice Reviewer")
             self.assertEqual(alice["cls"], 2)
+            self.assertEqual(alice["dirs"], ["base/"])
             # W28: 100 prod + 40 test = 140 lines; W29: 50 lines.
             self.assertEqual((alice["lines"][w28], alice["lines"][w29]), (140, 50))
             # W28 comments: r1 (addressed via regex), r2 (addressed via model), r3 (not addressed),

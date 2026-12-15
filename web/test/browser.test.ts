@@ -4160,9 +4160,9 @@ const loadAll = {
   top_reviewers: {
     weeks: ['2026-W34', '2026-W35', '2026-W36', '2026-W37', '2026-W38', '2026-W39'],
     people: [
-      { email: 'alice@chromium.org', name: 'Alice Reviewer', cls: 42,
+      { email: 'alice@chromium.org', name: 'Alice Reviewer', cls: 42, dirs: ['a/b/', 'a/'],
         lines: [400, 500, 600, 800, 900, 1000], comments: [10, 12, 14, 16, 18, 20], addressed: [6, 8, 8, 10, 12, 14] },
-      { email: 'bob@chromium.org', name: 'Bob Reviewer', cls: 25,
+      { email: 'bob@chromium.org', name: 'Bob Reviewer', cls: 25, dirs: ['z/'],
         lines: [200, 200, 200, 400, 400, 400], comments: [5, 5, 5, 4, 4, 4], addressed: [4, 4, 4, 2, 2, 2] },
     ],
   },
@@ -4202,7 +4202,7 @@ const loadAll = {
     },
     top_reviewers: {
       people: [
-        { email: 'alice@chromium.org', name: 'Alice Reviewer', cls: 30,
+        { email: 'alice@chromium.org', name: 'Alice Reviewer', cls: 30, dirs: ['a/b/'],
           lines: [250, 300, 350, 500, 550, 600], comments: [8, 9, 10, 12, 13, 14], addressed: [5, 6, 6, 8, 9, 10] },
       ],
     },
@@ -4639,12 +4639,11 @@ test('review load: collapsed top 20 reviewers section renders dual-axis charts w
   // Starts collapsed and visible, without creating any top-reviewer charts until opened.
   assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).hidden), false);
   assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), false);
-  assert.equal(await page.evaluate(() => window.__rl!.topSummaryChart === null && window.__rl!.topCharts.length === 0), true);
+  assert.equal(await page.evaluate(() => window.__rl!.topCharts.length), 0);
 
-  // Opening renders the summary scatter plot plus one dual-axis chart per reviewer (4-week average by default).
+  // Opening renders one dual-axis chart per reviewer with their top directories (4-week average by default).
   await page.click('#top-reviewers > summary');
   assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), true);
-  assert.equal(await page.evaluate(() => window.__rl!.topSummaryChart?.data.datasets[0].data.length), 2);
   const top = () => page.evaluate(() => window.__rl!.topCharts.map((c) => ({
     n: c.data.labels?.length ?? 0,
     sets: c.data.datasets.map((d) => ({ label: d.label, yAxisID: (d as { yAxisID?: string }).yAxisID })),
@@ -4660,6 +4659,7 @@ test('review load: collapsed top 20 reviewers section renders dual-axis charts w
   const text = await page.$eval('#top-reviewers', (e) => e.textContent!);
   assert.match(text, /Alice Reviewer/);
   assert.match(text, /alice@chromium\.org/);
+  assert.match(text, /a\/b\/ · a\//);
   assert.doesNotMatch(text, /\b20\d\d-W\d\d\b/);
 
   // Switching to Weekly shows all 6 weekly points; switching Code to Production narrows to prod top reviewers.
@@ -4669,7 +4669,6 @@ test('review load: collapsed top 20 reviewers section renders dual-axis charts w
   const prodTop = await top();
   assert.equal(prodTop.length, 1);
   assert.equal(prodTop[0].n, 6);
-  assert.equal(await page.evaluate(() => window.__rl!.topSummaryChart?.data.datasets[0].data.length), 1);
   assert.match(await page.$eval('#rl-top-note', (e) => e.textContent!), /production-code CLs/);
 
   assert.deepEqual(errors, []);

@@ -74,6 +74,7 @@ TABLE_QUARTERS = 4             # the directory table's quarters (plus one before
 WEEKS = 104                    # two years of whole weeks, for the weekly charts
 TOP_REVIEWERS = 20             # top reviewers in the past-year sub-analysis
 TOP_WEEKS = 52                 # newest complete weeks shown for the top reviewers
+TOP_REVIEWER_DIRS = 5          # top active directories listed per top reviewer
 MIN_DIR_LINES = 5_000          # a directory is listed with this many reviewed lines in the table's quarters
 MECH_FILES, MECH_REP_FILES, MECH_REP = 100, 10, 0.8      # as commits.mechanical
 WEEK = 7 * 86400
@@ -685,6 +686,8 @@ class _ViewAcc:
         self.w_commit_lines, self.w_reviews, self.w_multi, self.w_every = [0] * nw, [0] * nw, [0] * nw, [0] * nw
         self.w_people = [defaultdict(int) for _ in ws]
         self.w_cls = [defaultdict(int) for _ in ws]
+        self.top_off = max(0, nw - TOP_WEEKS)
+        self.top_dirs = defaultdict(lambda: defaultdict(int))
         self.per = defaultdict(lambda: defaultdict(lambda: [0, 0, 0.0, 0, 0.0, 0]))
         self.people_q = [set() for _ in qs]
         self.dirs = defaultdict(lambda: [0] * len(table_qs))
@@ -750,6 +753,11 @@ class _ViewAcc:
                 self.w_rev_lines[wi] += mlines
                 self.w_people[wi][p] += mlines
                 self.w_cls[wi][p] += 1
+                if wi >= self.top_off:
+                    td = self.top_dirs[p]
+                    for d, n in mine.items():
+                        if n:
+                            td[d] += n
 
     def build_tree(self):
         for d, v in self.dirs.items():
@@ -915,10 +923,10 @@ def owner_roster(own, ids, listed_dirs, prod=False):
     return dict(people=people, dirs=dirs, deep=deep, inherited=inherited)
 
 
-def _top_reviewers_select(acc, top_n=TOP_REVIEWERS, top_weeks=TOP_WEEKS):
+def _top_reviewers_select(acc, top_n=TOP_REVIEWERS, top_weeks=TOP_WEEKS, top_dirs=TOP_REVIEWER_DIRS):
     """Top `top_n` reviewers over the newest `top_weeks` whole weeks in `acc`,
     ranked by reviewed CLs (ties by reviewed lines, then address).
-    Returns (weeks, [(person, total_cls, weekly_lines)])."""
+    Returns (weeks, [(person, total_cls, weekly_lines, top_active_dirs)])."""
     if not acc.ws:
         return [], []
     n_w = min(top_weeks, len(acc.ws))
@@ -930,7 +938,10 @@ def _top_reviewers_select(acc, top_n=TOP_REVIEWERS, top_weeks=TOP_WEEKS):
         for p, ln in acc.w_people[off + j].items():
             line_tot[p] += ln
     ranked = sorted(cls_tot, key=lambda p: (-cls_tot[p], -line_tot[p], p))[:top_n]
-    rows = [(p, cls_tot[p], [acc.w_people[off + j].get(p, 0) for j in range(n_w)]) for p in ranked]
+    rows = []
+    for p in ranked:
+        dirs = [d for d, _ in sorted(acc.top_dirs.get(p, {}).items(), key=lambda kv: (-kv[1], kv[0]))[:top_dirs]]
+        rows.append((p, cls_tot[p], [acc.w_people[off + j].get(p, 0) for j in range(n_w)], dirs))
     return acc.ws[off:], rows
 
 
@@ -1112,14 +1123,14 @@ def compute(gdb, ddb, tdb, owners_at=None, quarter_loads=None, labels_path=None)
 
     top_ws, top_all_rows = _top_reviewers_select(acc_all)
     _, top_prod_rows = _top_reviewers_select(acc_prod)
-    targets = {p for p, _, _ in top_all_rows} | {p for p, _, _ in top_prod_rows}
+    targets = {p for p, _, _, _ in top_all_rows} | {p for p, _, _, _ in top_prod_rows}
     if top_ws and targets:
         comm_all, addr_all, comm_prod, addr_prod, top_names = top_reviewer_comments(
             ddb, emails, ids, top_ws, targets, current, labels_path=labels_path)
         def _pack_top(rows, comm_map, addr_map, with_weeks):
             items = []
-            for p, cls_n, lines_w in rows:
-                entry = dict(email=p, cls=cls_n, lines=lines_w, comments=comm_map[p], addressed=addr_map[p])
+            for p, cls_n, lines_w, dirs in rows:
+                entry = dict(email=p, cls=cls_n, dirs=dirs, lines=lines_w, comments=comm_map[p], addressed=addr_map[p])
                 if top_names.get(p):
                     entry["name"] = top_names[p]
                 items.append(entry)
