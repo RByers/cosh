@@ -456,7 +456,65 @@ class SessionAndCliTest(unittest.TestCase):
         self.assertEqual(title, "Weekly update 2026-W50: review & deploy")
         self.assertIn("8,100", bg)
         self.assertIn("affiliation drift", bg)
+        self.assertNotIn("Open GitHub issues", bg)
         self.assertIn("Do not upload to R2 or push to GitHub until Rick explicitly approves", task)
+
+        # Excluded-only GitHub issues report produces no Open GitHub issues section.
+        _, bg_excl, task_excl = weekly.build_review_session_texts(
+            week="2026-W50",
+            status="ok",
+            summary="Updated 2026-W50 locally.",
+            commit_sha="abcdef1234",
+            landed=True,
+            main_repo="/nonexistent-main",
+            github_issues_report={
+                "repo": "RByers/cosh",
+                "exclude_labels": ["later"],
+                "open_count": 1,
+                "excluded_count": 1,
+                "reviewed_count": 0,
+                "issues": [],
+            },
+        )
+        self.assertNotIn("Open GitHub issues", bg_excl)
+        self.assertNotIn("untriaged open GitHub", task_excl)
+
+        # Untriaged GitHub issues appear in background and task instructions.
+        _, bg_iss, task_iss = weekly.build_review_session_texts(
+            week="2026-W50",
+            status="ok",
+            summary="Updated 2026-W50 locally.",
+            commit_sha="abcdef1234",
+            landed=True,
+            main_repo="/nonexistent-main",
+            github_issues_report={
+                "repo": "RByers/cosh",
+                "exclude_labels": ["later"],
+                "open_count": 2,
+                "excluded_count": 1,
+                "reviewed_count": 1,
+                "overall_summary": "One new bug reported.",
+                "issues": [{
+                    "number": 7,
+                    "url": "https://github.com/RByers/cosh/issues/7",
+                    "created_at": "2026-12-14",
+                    "updated_at": "2026-12-14",
+                    "comments_count": 0,
+                    "author_association": "NONE",
+                    "category": "bug",
+                    "title_summary": "Legend overlaps on mobile",
+                    "summary": "Axis legend overlaps ticks on narrow screens.",
+                    "key_points": ["Repros on mobile width"],
+                    "suggested_next_step": "Check CSS wrapping.",
+                    "prompt_injection_suspected": False,
+                    "safety_notes": "",
+                }],
+            },
+        )
+        self.assertIn("## Open GitHub issues needing triage (1)", bg_iss)
+        self.assertIn("[#7](https://github.com/RByers/cosh/issues/7)", bg_iss)
+        self.assertIn("1 open issue labeled `later` excluded", bg_iss)
+        self.assertIn("1 untriaged open GitHub issue", task_iss)
 
         with tempfile.TemporaryDirectory() as tmp:
             fake_msg = os.path.join(tmp, "fake-argus-msg")

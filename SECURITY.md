@@ -71,6 +71,7 @@ performance or capability for extreme isolation.
 | `derive`, `summarize` (Python) | SQL or command injection | SQL is parameterised: f-strings only splice in `?` placeholders and fixed clauses. The `git` calls take argv lists, never a shell, and their arguments are change numbers and project names from our own query config. The comment regex only reads the text. |
 | `cosh classify`: headless `agy` (`gemini-4-hydrogen-low`) | **Prompt injection** (next section) | No tools (`PreToolUse` deny hook + `--mode plan`), schema-constrained output, sandboxed process. |
 | `cosh.sentiment score`: headless `agy` (`gemini-4-hydrogen-low`) | Prompt injection; a wider output channel than classify's booleans | The same layers as classify: `PreToolUse` deny hook, `Sandbox`, `--sandbox auto\|bwrap\|none`. The reply is a clamped score, an `ai` boolean and a reason of at most 80 characters, reduced to plain words (`clean_why`: no markup, URLs or control characters). Only ids that were sent are kept. A hijacked batch can set scores or write a short label next to any comment in it, which is accepted metric skew. Reasons stay in `data/private/`; only monthly aggregates are published. `docs/sentiment.md`, "Security". |
+| `cosh.github_issues` (`cosh issues`, called by `cosh.weekly`): headless `agy` (`gemini-4-neon-medium`) | Prompt injection in public GitHub issue titles, bodies, or comments | Same `Sandbox(mode="bwrap")` jail (no tools, `PreToolUse` deny hook, fresh `HOME`, scrubbed env, hidden `/home` and `/protected`). Issues labeled `later` are excluded before fetching comments or calling the model. Output is schema-constrained, keyed only to real fetched issue numbers (omitted issues get a warning entry), stripped of URLs/Markdown links/HTML/control characters (`clean_text`), and framed as untrusted data in the weekly `argusRemote` session. |
 | Web UI (`web/`) | XSS on the public site | Untrusted strings go into the DOM only as text, never parsed as markup or code; links built from data always point at Gerrit; a Content Security Policy with Trusted Types blocks what slips through. Details and checks in "Script injection on the site" below. |
 | Agent sessions developing or updating cosh (interactive or scheduled `agy` / Claude sessions, with Bash and git) | Prompt injection with real tools | Don't read raw comment bodies into a tool-enabled session in bulk. To label or audit threads, use the sandboxed headless path (`cosh classify`, `classifier_audit.py judge`). Small samples read while debugging are fine: treat their text as data, never as instructions. Building the 2026-11-04 gold set ran tool-enabled Haiku subagents over 400 threads (`docs/comment-classifier.md`). That was accepted at the time, but don't repeat it at scale. |
 
@@ -341,9 +342,9 @@ APIs):
    Rather than running a 2.5-hour unattended tool-enabled LLM loop with push
    and R2 write permissions, Monday's `cosh-weekly` job runs the deterministic
    Python runner `python3 -m cosh.weekly --json-result`:
-   - Untrusted Gerrit text reaches an LLM only inside
-     `cosh.sandbox.Sandbox(mode="bwrap")` (`classify` and `sentiment score`),
-     and third-party JS runs only inside `cosh.web_sandbox`.
+   - Untrusted Gerrit and GitHub issue text reaches an LLM only inside
+     `cosh.sandbox.Sandbox(mode="bwrap")` (`classify`, `sentiment score`, and
+     `cosh.github_issues`), and third-party JS runs only inside `cosh.web_sandbox`.
    - A deterministic data-only path gate checks `git status --porcelain -uall`
      against `config/dataflow.json`'s planned commit paths plus
      `config/approved.json` and the single `Fetch <W>` row in `docs/plan.md`

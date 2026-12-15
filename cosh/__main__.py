@@ -13,6 +13,7 @@
   python3 -m cosh radar [--start 2020-09-01] [--agg 1d|1w] [--offline]
   python3 -m cosh weekly [--week 2026-W50] [--dry-run] [--verify-only]
   python3 -m cosh deploy [--dry-run] [--wait-only]
+  python3 -m cosh issues [--repo RByers/cosh] [--dry-run] [--json]
 
 Data lives in data/private/ next to the code, or in $COSH_DATA_DIR.
 """
@@ -160,6 +161,8 @@ def main(argv=None):
                    help="deterministic weekly update, local land, and review session (python3 -m cosh.weekly --help)")
     sub.add_parser("deploy", add_help=False,
                    help="publish R2 data, push main, and monitor GitHub Pages deploy (python3 -m cosh.deploy --help)")
+    sub.add_parser("issues", add_help=False,
+                   help="check and sandbox-review untriaged open GitHub issues (python3 -m cosh.github_issues --help)")
     if argv is None:
         argv = sys.argv[1:]
     if argv[:1] == ["update"]:
@@ -171,6 +174,9 @@ def main(argv=None):
     if argv[:1] == ["deploy"]:
         from .deploy import main as deploy
         sys.exit(deploy(argv[1:]))
+    if argv[:1] == ["issues"]:
+        from .github_issues import main as issues
+        sys.exit(issues(argv[1:]))
     a = p.parse_args(argv)
 
     # Commands that talk to a server need the contact e-mail (cosh/contact.py).

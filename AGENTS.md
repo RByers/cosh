@@ -157,7 +157,7 @@ rebuilds a whole store each week unless it is fast and small.
   chromium/src's `third_party/blink/tools/commit_stats/`, refreshed only by
   `python3 -m cosh update-affiliations` (run by `cosh update`); commit them
   with the outputs when they change.
-- Tests: `python3 -m unittest tests.test_derive tests.test_extract tests.test_radar tests.test_classify tests.test_sentiment tests.test_patchsets tests.test_balance tests.test_bugs tests.test_review_feedback tests.test_balance_signals tests.test_balance_publish tests.test_notedb_repack tests.test_dataflow tests.test_approved tests.test_review_timeline tests.test_review_load tests.test_review_threads tests.test_update tests.test_memcap tests.test_data_span tests.test_codefp tests.test_commits tests.test_work_hours tests.test_review_timezones tests.test_web_sandbox tests.test_weekly tests.test_deploy`
+- Tests: `python3 -m unittest tests.test_derive tests.test_extract tests.test_radar tests.test_classify tests.test_sentiment tests.test_patchsets tests.test_balance tests.test_bugs tests.test_review_feedback tests.test_balance_signals tests.test_balance_publish tests.test_notedb_repack tests.test_dataflow tests.test_approved tests.test_review_timeline tests.test_review_load tests.test_review_threads tests.test_update tests.test_memcap tests.test_data_span tests.test_codefp tests.test_commits tests.test_work_hours tests.test_review_timezones tests.test_web_sandbox tests.test_github_issues tests.test_weekly tests.test_deploy`
   (no network: `test_extract` uses a fake Gerrit). Web: `cd web && npm
   test` (about a minute): run it for behaviour, layout or logic changes,
   not for wording-only edits to a page's HTML; if such an edit also
@@ -227,7 +227,9 @@ steps (`cosh classify` and `cosh.sentiment score`), run `cosh update`, verify
 build, offline `cosh.r2 publish --dry-run`, and 4-week anomaly checks, and —
 only if every check passes and `git status` touches only allowlisted data/config
 paths — fast-forward local `main` (updating `cosh-serve` on localhost) **without
-uploading to R2 or pushing to GitHub**. It then opens an `argusRemote` session
-in `cosh` summarizing what changed and asking the user whether to publish to R2
-and push `main`. The run reports to argus-health's "Agent job cosh-weekly"
-tile; its logs are in `~/.local/state/scheduled-agent/cosh-weekly/`.
+uploading to R2 or pushing to GitHub**. It then checks `RByers/cosh` for
+untriaged open GitHub issues (`cosh.github_issues`, excluding `later`-labeled
+issues and summarizing the rest inside `bwrap`) and opens an `argusRemote`
+session in `cosh` summarizing what changed and asking the user whether to
+publish to R2 and push `main`. The run reports to argus-health's "Agent job
+cosh-weekly" tile; its logs are in `~/.local/state/scheduled-agent/cosh-weekly/`.
