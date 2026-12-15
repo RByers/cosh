@@ -38,11 +38,9 @@ export interface OwnersRoster {
   all: OwnFigures;
   /** Sorted exact-identity addresses of everyone listed in any OWNERS file. */
   people?: string[];
-  /** Exact 1-, 2-, or 3-level directory ("a/", "a/b/c/") -> sorted indices into `people`. */
+  /** 3-level-clamped directory ("a/", "a/b/c/") -> sorted indices into `people`. */
   dirs?: Record<string, number[]>;
-  /** 3-level prefix -> sorted indices of people listed only in 4+-level OWNERS files below it. */
-  deep?: Record<string, number[]>;
-  /** For a listed directory with no direct OWNERS addresses: [fromDir, indices into `people`]. */
+  /** For a listed directory with no OWNERS in it or below: [fromDir, indices into `people`]. */
   inherited?: Record<string, [string, number[]]>;
 }
 
@@ -556,10 +554,8 @@ export interface OwnerLoadEntry {
   factor: number | null;
   /** Ratio of this owner's active metric across all of Chromium to the mean across all Chromium owners; null when the mean is 0. */
   allFactor: number | null;
-  /** Exact 1-, 2-, or 3-level OWNERS directories listing this person, ordered by their review volume (highest first). */
+  /** 3-level OWNERS directories listing this person, ordered by their review volume (highest first). */
   ownedDirs: string[];
-  /** 3-level prefixes where this person is listed only in a deeper (4+-level) OWNERS file, ordered by review volume. */
-  deepDirs: string[];
 }
 
 export interface OwnerDistPoint {
@@ -667,50 +663,39 @@ export function resolveOwnerDir(raw: string, all: Pick<All, 'dirs' | 'owners'>):
   if (all.dirs.some((e) => e[0] === d)) return d;
   const own = all.owners;
   if (own?.inherited && d in own.inherited) return d;
-  if (own?.dirs && d in own.dirs) return d;
+  if (own?.dirs && Object.keys(own.dirs).some((k) => k === d || k.startsWith(d))) return d;
   return null;
 }
 
-/** Sums `quarterFiles` for `roster` overall and (when `dir` is non-empty) in `dir`, returning that
- * directory's direct owners (or inherited parent owners when it has none), their cumulative
- * distribution curve, and factors against the directory and all-Chromium means. */
+/** Sums `quarterFiles` for `roster` overall and (when `dir` is non-empty) in `dir`, returning the
+ * owners of `dir` (in it or below, or inherited when none), their cumulative distribution curve,
+ * and factors against the directory and all-Chromium means. */
 export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
   quarterFiles: readonly QuarterLoadFile[], dir: string, metric: OwnerMetric, prod = false): OwnerLoadView | null {
   const people = roster?.people;
   if (!people?.length) return null;
   const dirsMap = roster!.dirs ?? {};
-  const deepMap = roster!.deep ?? {};
   const ownedByPerson: string[][] = Array.from({ length: people.length }, () => []);
-  for (const [d, ixs] of Object.entries(dirsMap)) {
+  for (const [d3, ixs] of Object.entries(dirsMap)) {
     for (const idx of ixs) {
-      if (idx >= 0 && idx < people.length) ownedByPerson[idx].push(d);
+      if (idx >= 0 && idx < people.length) ownedByPerson[idx].push(d3);
     }
   }
-  const deepByPerson: string[][] = Array.from({ length: people.length }, () => []);
-  for (const [d3, ixs] of Object.entries(deepMap)) {
-    for (const idx of ixs) {
-      if (idx >= 0 && idx < people.length) deepByPerson[idx].push(d3);
-    }
-  }
-  // Sort each person's owned directories (direct and deep) by their review volume in those
-  // directories over the selected quarters (active metric first, then the other metric, then alphabetical).
+  // Sort each person's owned directories by their review volume in those directories over the
+  // selected quarters (active metric first, then the other metric, then alphabetical).
   const multiOwnedDirs = new Map<string, Set<number>>();
-  const trackMulti = (map: Record<string, number[]>, listByPerson: string[][]) => {
-    for (const [d, ixs] of Object.entries(map)) {
-      let set = multiOwnedDirs.get(d);
-      for (const idx of ixs) {
-        if (idx >= 0 && idx < people.length && listByPerson[idx].length > 1) {
-          if (!set) {
-            set = new Set<number>();
-            multiOwnedDirs.set(d, set);
-          }
-          set.add(idx);
+  for (const [d3, ixs] of Object.entries(dirsMap)) {
+    let set: Set<number> | undefined;
+    for (const idx of ixs) {
+      if (idx >= 0 && idx < people.length && ownedByPerson[idx].length > 1) {
+        if (!set) {
+          set = new Set<number>();
+          multiOwnedDirs.set(d3, set);
         }
+        set.add(idx);
       }
     }
-  };
-  trackMulti(dirsMap, ownedByPerson);
-  trackMulti(deepMap, deepByPerson);
+  }
   const perPersonDir: (Map<string, [number, number]> | null)[] = Array.from({ length: people.length }, () => null);
   if (multiOwnedDirs.size && quarterFiles.length) {
     const emailToIdx = new Map<string, number>();
@@ -744,26 +729,22 @@ export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
   }
   const primaryIdx = metric === 'cls' ? 0 : 1;
   const secondaryIdx = metric === 'cls' ? 1 : 0;
-  const sortDirList = (listByPerson: string[][]) => {
-    for (let i = 0; i < listByPerson.length; i++) {
-      const ds = listByPerson[i];
-      if (ds.length <= 1) continue;
-      const dm = perPersonDir[i];
-      if (!dm) {
-        ds.sort();
-        continue;
-      }
-      ds.sort((a, b) => {
-        const ca = dm.get(a);
-        const cb = dm.get(b);
-        return ((cb?.[primaryIdx] ?? 0) - (ca?.[primaryIdx] ?? 0))
-          || ((cb?.[secondaryIdx] ?? 0) - (ca?.[secondaryIdx] ?? 0))
-          || (a < b ? -1 : a > b ? 1 : 0);
-      });
+  for (let i = 0; i < ownedByPerson.length; i++) {
+    const ds = ownedByPerson[i];
+    if (ds.length <= 1) continue;
+    const dm = perPersonDir[i];
+    if (!dm) {
+      ds.sort();
+      continue;
     }
-  };
-  sortDirList(ownedByPerson);
-  sortDirList(deepByPerson);
+    ds.sort((a, b) => {
+      const ca = dm.get(a);
+      const cb = dm.get(b);
+      return ((cb?.[primaryIdx] ?? 0) - (ca?.[primaryIdx] ?? 0))
+        || ((cb?.[secondaryIdx] ?? 0) - (ca?.[secondaryIdx] ?? 0))
+        || (a < b ? -1 : a > b ? 1 : 0);
+    });
+  }
 
   const sumDir = (target: string) => {
     const m = new Map<string, [number, number]>();
@@ -794,20 +775,28 @@ export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
   let inheritedFrom: string | null = null;
   if (!dir) {
     indices = people.map((_, i) => i);
-  } else if (dirsMap[dir]?.length) {
-    indices = [...dirsMap[dir]];
-  } else if (roster!.inherited?.[dir]) {
-    [inheritedFrom, indices] = roster!.inherited[dir];
   } else {
-    for (let anc = parentOf(dir); anc; anc = parentOf(anc)) {
-      if (dirsMap[anc]?.length) {
-        inheritedFrom = anc;
-        indices = [...dirsMap[anc]];
-        break;
+    const set = new Set<number>();
+    for (const [d3, ixs] of Object.entries(dirsMap)) {
+      if (d3 === dir || d3.startsWith(dir)) {
+        for (const i of ixs) set.add(i);
       }
-      if (roster!.inherited?.[anc]) {
-        [inheritedFrom, indices] = roster!.inherited[anc];
-        break;
+    }
+    if (set.size) {
+      indices = [...set].sort((a, b) => a - b);
+    } else if (roster!.inherited?.[dir]) {
+      [inheritedFrom, indices] = roster!.inherited[dir];
+    } else {
+      for (let anc = parentOf(dir); anc; anc = parentOf(anc)) {
+        if (dirsMap[anc]?.length) {
+          inheritedFrom = anc;
+          indices = [...dirsMap[anc]];
+          break;
+        }
+        if (roster!.inherited?.[anc]) {
+          [inheritedFrom, indices] = roster!.inherited[anc];
+          break;
+        }
       }
     }
   }
@@ -834,7 +823,6 @@ export function buildOwnerLoad(roster: OwnersRoster | null | undefined,
         allCls: a?.[0] ?? 0,
         allComments: a?.[1] ?? 0,
         ownedDirs: ownedByPerson[i],
-        deepDirs: deepByPerson[i],
       };
     });
 

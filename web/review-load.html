@@ -345,7 +345,7 @@
             <button type="button" id="rl-own-filter-clear">Show all Chromium</button>
           </p>
           <template data-msg="own-filter-direct">Filtered to <slot name="dir"></slot> (<slot name="n"></slot> listed owners)</template>
-          <template data-msg="own-filter-inherited">Filtered to <slot name="dir"></slot> (no direct OWNERS there; showing <slot name="n"></slot> owners from <slot name="from"></slot>)</template>
+          <template data-msg="own-filter-inherited">Filtered to <slot name="dir"></slot> (no OWNERS file there; showing <slot name="n"></slot> owners from <slot name="from"></slot>)</template>
 
           <ul id="rl-own-hist-legend" class="legend rf-line-legend" aria-label="Lines"></ul>
           <div class="chart rf-half-chart">
@@ -408,7 +408,7 @@
           <p id="rl-own-people-note" class="note"></p>
           <template data-msg="own-people-note">
             Every person listed in <span data-if="!dir">an OWNERS file across Chromium</span><span data-if="dir"><span
-            data-if="!inherited"><slot name="dir"></slot>'s OWNERS file</span><span
+            data-if="!inherited">an OWNERS file in <slot name="dir"></slot> or below</span><span
             data-if="inherited"><slot name="inherited"></slot>'s OWNERS</span></span> as of <slot name="at"></slot>.
             Select a column heading to sort ascending or descending.
             <strong><span data-if="metric=cls">CLs</span><span data-if="metric=comments">Comments</span> vs mean</strong>
@@ -527,9 +527,8 @@
           (in a directory, those where “Who read what” credits them with changed lines there), and their
           <strong>comments</strong> are the review comments they wrote in those quarters on files there, plus
           patchset-level and commit-message comments on changes where they also commented inline (so bare LGTM
-          sign-offs don't count as comments). Filtering to a directory lists only the people in that directory's own
-          OWNERS file (not subdirectories below it); when that file is missing or lists no general owners, it lists
-          the owners inherited from its nearest parent OWNERS file. Someone counts as a
+          sign-offs don't count as comments). When a directory has no OWNERS file of its own or below, the filtered
+          view lists the owners inherited from its nearest parent OWNERS file. Someone counts as a
           <strong>committer</strong>
           from their first Code-Review vote in Gerrit, or from their first commit that landed with one
           reviewer; a commit by anyone else that has two or more reviewers is one that needed two approvals.

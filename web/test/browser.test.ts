@@ -4538,35 +4538,37 @@ test('review load: owners cumulative distribution line chart, quarter range, dir
   assert.equal(await page.$eval('#rl-own-people tbody tr:nth-child(2) td.rl-own-dirs', (td) => td.getAttribute('title')),
     'a/, c/, b/, .agents/');
 
-  // Clicking a/ in the OWNERS directory table filters to ONLY a/'s 2 direct owners (alice 20, bob 1;
-  // carol and dave in a/b/ are excluded): single-series cumulative curve for a/, single-section table
-  // switched to a/ with both directory and all-Chromium factors (a/ mean 10.5, all-Chromium mean 12).
+  // Clicking a/ in the OWNERS directory table filters to a/'s 4 subtree owners (dave 0, bob 1, carol 2, alice 20):
+  // single-series cumulative curve for a/, single-section table switched to a/ with both directory and
+  // all-Chromium factors against the mean (a/ mean 5.75, all-Chromium mean 12).
   await page.click('#rl-owners tbody tr:first-child button.rl-dir-pick');
   assert.equal(await page.$eval('#rl-owners tbody tr:first-child', (tr) => tr.getAttribute('aria-selected')), 'true');
   assert.equal(await page.$eval('#rl-own-dir', (i) => (i as HTMLInputElement).value), 'a/');
   const hA = await dist();
-  assert.deepEqual(hA.sets.map((s) => s.label), ['a/ owners, in a/ (2)']);
-  assert.deepEqual(hA.sets[0].points, [[0, 1], [100, 20]]);
+  assert.deepEqual(hA.sets.map((s) => s.label), ['a/ owners, in a/ (4)']);
+  assert.deepEqual(hA.sets[0].points, [[0, 0], [33.3, 1], [66.7, 2], [100, 20]]);
   assert.deepEqual(hA.yTicks, ['0', '1', '3', '10', '30']);
   assert.equal(await page.$$eval('#rl-own-people-head tr', (trs) => trs.length), 1);
   assert.deepEqual(await peopleRows(), [
-    ['alice@chromium.org', '20', '45', '1.9×', '1.7×'],
-    ['bob@chromium.org', '1', '2', '0.1×', '0.08×'],
+    ['alice@chromium.org', '20', '45', '3.5×', '1.7×'],
+    ['carol@chromium.org', '2', '5', '0.3×', '0.2×'],
+    ['bob@chromium.org', '1', '2', '0.2×', '0.08×'],
+    ['dave@chromium.org', '0', '0', '0×', '0×'],
   ]);
 
   // Sorting ascending by CLs reviewed puts lightly loaded owners at the top.
   await page.click('#rl-own-people-head th:nth-child(2) button.rl-sort');
   assert.deepEqual((await peopleRows()).map((r) => r[0]),
-    ['bob@chromium.org', 'alice@chromium.org']);
+    ['dave@chromium.org', 'bob@chromium.org', 'carol@chromium.org', 'alice@chromium.org']);
 
   // Sorting by All Chromium vs mean puts the heaviest cross-Chromium reviewer first.
   await page.click('#rl-own-people-head th:nth-child(5) button.rl-sort');
   assert.deepEqual((await peopleRows()).map((r) => r[0]),
-    ['alice@chromium.org', 'bob@chromium.org']);
+    ['alice@chromium.org', 'carol@chromium.org', 'bob@chromium.org', 'dave@chromium.org']);
 
   // Clicking z/ (inherited from (root)/): erin has 0 reviews in z/ (mean 0 -> "–") yet 3.1× across Chromium!
   await page.click('#rl-owners tbody tr:nth-child(2) button.rl-dir-pick');
-  assert.match(await page.$eval('#rl-own-filter-name', (e) => e.textContent!), /no direct OWNERS there; showing 1 owners from \(root\)\//);
+  assert.match(await page.$eval('#rl-own-filter-name', (e) => e.textContent!), /no OWNERS file there; showing 1 owners from \(root\)\//);
   assert.deepEqual(await peopleRows(), [['erin@chromium.org', '0', '0', '–', '3.1×']]);
 
   // Switching to Production code clears z/ (absent in prod) and filters to the 4 prod owners and prod counts.
@@ -4602,8 +4604,7 @@ test('review load: unfiltered owners list caps at 50 with Show all, while a filt
     owners: {
       ...loadAll.owners,
       people: bigPeople,
-      dirs: { 'a/': bigPeople.map((_, i) => i) },
-      deep: {},
+      dirs: { 'a/': bigPeople.slice(0, 30).map((_, i) => i), 'a/b/': bigPeople.slice(30).map((_, i) => i + 30) },
       inherited: {},
     },
     prod: null,
@@ -4626,7 +4627,7 @@ test('review load: unfiltered owners list caps at 50 with Show all, while a filt
   // Unfiltered: capped at 50 rows with the "Show all 55 owners" button visible.
   assert.equal(await page.$$eval('#rl-own-people tbody tr', (trs) => trs.length), 50);
   assert.equal(await page.$eval('#rl-own-more', (b) => (b as HTMLElement).hidden), false);
-  // Filtered to a/: all 55 direct owners shown immediately with no "Show all" button.
+  // Filtered to a/: all 55 subtree owners (a/ and a/b/) shown immediately with no "Show all" button.
   await page.click('#rl-owners tbody tr:first-child button.rl-dir-pick');
   assert.equal(await page.$$eval('#rl-own-people tbody tr', (trs) => trs.length), 55);
   assert.equal(await page.$eval('#rl-own-more', (b) => (b as HTMLElement).hidden), true);
@@ -4644,6 +4645,7 @@ test('review load: collapsed top 20 reviewers section renders dual-axis charts w
   // Opening renders one dual-axis chart per reviewer with their top directories (4-week average by default).
   await page.click('#top-reviewers > summary');
   assert.equal(await page.$eval('#top-reviewers', (d) => (d as HTMLDetailsElement).open), true);
+  await page.waitForSelector('#rl-top-grid canvas');
   const top = () => page.evaluate(() => window.__rl!.topCharts.map((c) => ({
     n: c.data.labels?.length ?? 0,
     sets: c.data.datasets.map((d) => ({ label: d.label, yAxisID: (d as { yAxisID?: string }).yAxisID })),

@@ -332,17 +332,14 @@ is spread across owners and identify who has spare capacity to step up:
     comment counts.
 - **Directory filter**: selecting a directory name in the "Who could share
   the load" table (or typing/picking one in the Directory field) narrows the
-  table and distribution chart to the people listed directly in that
-  directory's own `OWNERS` file (`owners.dirs`, not subdirectories below it),
-  showing the full list with no 50-row cutoff. When a listed directory has no
-  direct `OWNERS` addresses of its own (e.g. `base/containers/`, or
-  `chrome/browser/` whose `OWNERS` has only `per-file` rules), it falls back
-  to the nearest ancestor `OWNERS` file up to `set noparent`
-  (`owners.inherited`, stopping before root `OWNERS` when a closer ancestor
-  has owners) and notes where those owners are inherited from. (The unfiltered
-  list still covers every owner across Chromium, using `owners.deep` to show
-  4+-level subdirectories as `a/b/c/…` in its "Listed in OWNERS" column and
-  paginating after 50 rows.)
+  table and distribution chart to the people listed in an `OWNERS` file in that
+  directory or below (`owners.dirs`), showing the full list with no 50-row
+  cutoff (unfiltered All Chromium still paginates after 50 rows). When a listed
+  directory has no `OWNERS` file in it or below (194 of 755 directories on
+  2026Q3, such as `base/containers/`), it falls back to the nearest ancestor
+  `OWNERS` file up to `set noparent` (`owners.inherited`, stopping before root
+  `OWNERS` when a closer ancestor has owners) and notes where those owners are
+  inherited from.
 - **Distribution chart**: continuous cumulative distribution line chart of
   either CLs reviewed or comments added across listed owners (lightest to
   busiest, `0%` through `100%`) on a `log10(1 + count)` Y-axis so zero-review
@@ -401,7 +398,7 @@ committed next to `all.json`). On localhost the page reads the local copies:
 
 | File | Holds |
 |---|---|
-| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th, 99th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything, the day of the OWNERS files, and the roster (`people`, exact 1..3-level `dirs`, 4+-level `deep`, and `inherited`); `top_reviewers`: the top 20 reviewers by CLs reviewed over the newest 52 whole weeks (`weeks` and each reviewer's email, name, CL count, top five active directories, and weekly lines reviewed, comments added and addressed comments); and `prod`: the same series, `weekly` (sharing top-level `weeks`), `dirs`, `others`, `owners` and `top_reviewers` (sharing top-level `weeks`) restricted to production code |
+| `all.json` | per quarter: commits, reviewed commits and lines, reviewers, `reviewers_per_commit` (the reviewed commits' own lines, their reviewers summed, those with two or more, and `every`: the lines reviewed had every reviewer read every file), `reviewer_lines` (lines reviewed per reviewer), `reply` (the reviewer's turn to first answer) and `turns` (reviewer response time), each a spread: 10th, 25th, 50th, 75th, 90th, 99th percentile, mean and count; `weekly`: the same aggregate series over `weeks` (the last 104 whole weeks); the table's directories at every level with five quarters of lines, four of the 50th/75th/90th percentile and turns, and the percentiles over the four; `others`: the same for each directory's "Other"; with OWNERS, each directory's seven figures (reviewers, how many did half, owners listed, owners who reviewed, lines reviewed by an owner, non-committers' lines, those two owners approved) and `owners`: the same for everything, the day of the OWNERS files, and the roster (`people`, `dirs`, `inherited`); `top_reviewers`: the top 20 reviewers by CLs reviewed over the newest 52 whole weeks (`weeks` and each reviewer's email, name, CL count, top five active directories, and weekly lines reviewed, comments added and addressed comments); and `prod`: the same series, `weekly` (sharing top-level `weeks`), `dirs`, `others`, `owners` and `top_reviewers` (sharing top-level `weeks`) restricted to production code |
 | `<name>.json` | one reviewer, in one file (version 2), fetched in one request: `years`, by year, `{"q": {quarter number: [commits reviewed, lines reviewed, attention weekday hours, CLs counted in them, asked-to-answer hours (summed; the reviewer's working hours since 2026-11-16), answers]}}`; `dirs`, by quarter (the table's four), their 3-level directories `[directory, lines]` (until 2026-11-15 also attention hours and CLs); `turns`, by quarter, `[median working hours, turns]`; `rows`, by table row (`d:<dir>`, `o:<dir>` for its "Other", `o:` for what no listed directory covers), their turns over the four quarters `[50th, 75th, 90th percentile, turns]`; and `prod`, the same four fields restricted to production code (omitted when identical to all code, `{}` when the reviewer reviewed only test files) |
 | `<quarter>.json` | one whole quarter (`review-load/quarters/v1/<quarter>.json`, version 1): `people` (active exact-identity addresses), `dirs` (`""` for all of Chromium, then sorted 1-, 2- and 3-level directories), `rows` (parallel flat integer triples `[person_index, cls_reviewed, comments_added, ...]`), and `prod` (`{dirs, rows}` restricted to production code, omitted when identical to all code), independent of today's OWNERS snapshot so finished quarters never change |
 

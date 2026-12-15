@@ -230,15 +230,13 @@ class ComputeTest(unittest.TestCase):
         self.assertEqual(figures["a/b/"], [2, 1, 2, 1, 100, 20, 0])
         self.assertEqual(figures["a/"], [2, 1, 4, 2, 100, 20, 0])
         self.assertEqual(data["owners"]["all"], [2, 1, 5, 2, 100, 20, 0])
-        # Roster: all 5 owners sorted by current identity (rev@google.com -> rev@chromium.org);
-        # dirs holds exact 1-, 2-, 3-level OWNERS files, deep holds 4+-level OWNERS under a 3-level
-        # prefix (deep@x.org under a/b/c/), and a/b/ (no OWNERS of its own) inherits from a/.
+        # Roster: all 5 owners sorted by current identity (rev@google.com -> rev@chromium.org),
+        # deep@x.org's 4-level path clamped to a/b/c/, and inherited empty when every listed dir has owners.
         self.assertEqual(data["owners"]["people"],
                          ["deep@x.org", "idle@x.org", "rev@chromium.org", "root@x.org", "two@x.org"])
-        self.assertEqual(data["owners"]["dirs"], {"a/": [1, 2], "a/b/c/": [4]})
-        self.assertEqual(data["owners"]["deep"], {"a/b/c/": [0]})
-        self.assertEqual(data["owners"]["inherited"], {"a/b/": ["a/", [1, 2]]})
-        # A listed directory with no direct OWNERS inherits from its nearest non-root ancestor
+        self.assertEqual(data["owners"]["dirs"], {"a/": [1, 2], "a/b/c/": [0, 4]})
+        self.assertEqual(data["owners"]["inherited"], {})
+        # A listed directory with no OWNERS in it or below inherits from its nearest non-root ancestor
         # (stopping before root OWNERS when a closer ancestor has owners), or root OWNERS otherwise.
         roster = L.owner_roster(own, L.exact_identities(self.ddb, self.gdb, self.tdb),
                                 {"(root)/", "a/sub/", "z/"})

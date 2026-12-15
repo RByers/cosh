@@ -1056,26 +1056,22 @@ function renderOwnerTable(view: NonNullable<ReturnType<typeof buildOwnerLoad>>) 
       );
     } else {
       const dirsTd = el('td', undefined, 'rl-own-dirs');
-      const items: { label: string; dir: string | null }[] = [
-        ...entry.ownedDirs.map((d) => ({ label: d, dir: resolveOwnerDir(d, all) })),
-        ...entry.deepDirs.map((d) => ({ label: `${d}…`, dir: null })),
-      ];
-      if (!items.length) items.push({ label: msg('own-dirs-root'), dir: null });
-      if (items.length > 3) dirsTd.title = items.map((x) => x.label).join(', ');
-      items.slice(0, 3).forEach((item, idx) => {
+      const ds = entry.ownedDirs.length ? entry.ownedDirs : [msg('own-dirs-root')];
+      if (entry.ownedDirs.length > 3) dirsTd.title = entry.ownedDirs.join(', ');
+      ds.slice(0, 3).forEach((d, idx) => {
         if (idx) dirsTd.append(document.createTextNode(', '));
-        if (item.dir) {
-          const b = el('button', item.label, 'rf-dir-name rl-dir-pick');
+        if (entry.ownedDirs.length && resolveOwnerDir(d, all)) {
+          const b = el('button', d, 'rf-dir-name rl-dir-pick');
           b.type = 'button';
           b.title = msg('own-dir-pick-title');
-          b.addEventListener('click', () => setOwnerDir(item.dir!));
+          b.addEventListener('click', () => setOwnerDir(d));
           dirsTd.append(b);
         } else {
-          dirsTd.append(el('span', item.label, 'rf-dir-name'));
+          dirsTd.append(el('span', d, 'rf-dir-name'));
         }
       });
-      if (items.length > 3) {
-        dirsTd.append(document.createTextNode(' '), el('span', msg('own-dirs-extra', { n: fmtInt(items.length - 3) }), 'muted'));
+      if (ds.length > 3) {
+        dirsTd.append(document.createTextNode(' '), el('span', msg('own-dirs-extra', { n: fmtInt(ds.length - 3) }), 'muted'));
       }
       tr.append(
         el('td', fmtInt(entry.cls), 'num'),
