@@ -1096,12 +1096,15 @@ def find_argus_msg():
     return fallback if os.path.isfile(fallback) else None
 
 
-def open_review_session(title, background_md, task_md, argus_msg=None):
+def open_review_session(title, background_md, task_md, argus_msg=None, repo_root=ROOT):
     """Start a non-blocking `argusRemote` session in `cosh`. Returns `session_id`."""
     exe = argus_msg or find_argus_msg()
     if not exe:
         raise RuntimeError("argus-msg not found on PATH or in ~/projects/argusRemote/server/argus-msg")
-    tmp = tempfile.mkdtemp(prefix="cosh-weekly-msg-")
+    repo_root = os.path.abspath(repo_root)
+    temp_root = os.path.join(repo_root, ".temp")
+    os.makedirs(temp_root, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="cosh-weekly-msg-", dir=temp_root)
     try:
         bg_path = os.path.join(tmp, "background.md")
         task_path = os.path.join(tmp, "task.md")
@@ -1111,7 +1114,7 @@ def open_review_session(title, background_md, task_md, argus_msg=None):
             f.write(task_md)
         res = subprocess.run(
             [exe, "new", ".", "cosh", "--title", title, "--background", bg_path, "--task", task_path, "--no-wait"],
-            capture_output=True, text=True, timeout=60,
+            cwd=repo_root, capture_output=True, text=True, timeout=60,
         )
         if res.returncode != 0:
             detail = (res.stderr or res.stdout or "").strip()[:300]
@@ -1219,7 +1222,7 @@ def run_weekly(
                 github_issues_report=state["github_issues"],
             )
             try:
-                sid = open_review_session(title, bg_md, task_md)
+                sid = open_review_session(title, bg_md, task_md, repo_root=repo_root)
                 state["session_id"] = sid
                 state["summary"] = f"{summary} Opened review session {sid}."
             except Exception as e:

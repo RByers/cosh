@@ -550,22 +550,32 @@ class SessionAndCliTest(unittest.TestCase):
         self.assertIn("suggesting starting an agent immediately for any `P1`", task_iss)
 
         with tempfile.TemporaryDirectory() as tmp:
+            fake_repo = os.path.join(tmp, "repo")
+            os.makedirs(fake_repo)
             fake_msg = os.path.join(tmp, "fake-argus-msg")
             captured = os.path.join(tmp, "args.json")
             with open(fake_msg, "w", encoding="utf-8") as f:
                 f.write(
                     "#!/usr/bin/env python3\n"
-                    "import json, sys\n"
-                    f"json.dump(sys.argv[1:], open({captured!r}, 'w'))\n"
+                    "import json, os, sys\n"
+                    f"json.dump({{'argv': sys.argv[1:], 'cwd': os.getcwd()}}, open({captured!r}, 'w'))\n"
                     "print('session sess-9876')\n"
                 )
             os.chmod(fake_msg, 0o755)
-            sid = weekly.open_review_session(title, bg, task, argus_msg=fake_msg)
+            sid = weekly.open_review_session(title, bg, task, argus_msg=fake_msg, repo_root=fake_repo)
             self.assertEqual(sid, "sess-9876")
             with open(captured, encoding="utf-8") as f:
-                argv = json.load(f)
+                cap = json.load(f)
+            argv = cap["argv"]
+            self.assertEqual(os.path.realpath(cap["cwd"]), os.path.realpath(fake_repo))
             self.assertEqual(argv[:5], ["new", ".", "cosh", "--title", title])
             self.assertIn("--no-wait", argv)
+            bg_arg = argv[argv.index("--background") + 1]
+            task_arg = argv[argv.index("--task") + 1]
+            temp_prefix = os.path.realpath(os.path.join(fake_repo, ".temp")) + os.sep
+            self.assertTrue(os.path.realpath(bg_arg).startswith(temp_prefix), bg_arg)
+            self.assertTrue(os.path.realpath(task_arg).startswith(temp_prefix), task_arg)
+            self.assertFalse(os.path.exists(os.path.dirname(bg_arg)))
 
         buf = io.StringIO()
         with mock.patch.object(weekly, "run_weekly", return_value={"status": "ok", "summary": "All good", "week": "2026-W50"}), \
