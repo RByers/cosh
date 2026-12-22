@@ -42,7 +42,9 @@ update for at most the single newest complete ISO week `<W>`:
    - `python3 -m cosh.sentiment collect --missing`
    - `python3 -m cosh patchsets --go --jobs 7` (flags a reminder when pack count reaches `>= 55`).
 5. **Sandboxed Antigravity model labels (`--sandbox bwrap`) and full local rebuild**:
-   - `python3 -m cosh classify --week <W> --jobs 4 --sandbox bwrap`
+   - `python3 -m cosh classify --jobs 4 --sandbox bwrap` (unfiltered so threads where a reviewer
+     commented in an earlier week and the owner replied or the CL closed in `<W>` are labelled too;
+     `addressed.sqlite` caches all history)
    - `python3 -m cosh.sentiment score --week <W> --jobs 4 --sandbox bwrap`
    - `python3 -m cosh update`
 6. **Verification, sandboxed web build, offline R2 dry-run, and 4-week anomaly checks**:

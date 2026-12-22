@@ -27,6 +27,7 @@ import sys
 import time
 from collections import defaultdict
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from datetime import datetime, timedelta
 
 from . import sandbox as _sandbox, store
 
@@ -341,11 +342,20 @@ def run_batches(batches, call, jobs, save):
 
 # ---------------------------------------------------------------- the classify step
 
+def _week_bounds(week):
+    """(start, end) 'YYYY-MM-DD HH:MM:SS' UTC bounds of ISO week 'YYYY-Www'."""
+    y, wn = week.split("-W")
+    start = datetime.fromisocalendar(int(y), int(wn), 1)
+    end = start + timedelta(days=7)
+    return start.strftime("%Y-%m-%d %H:%M:%S"), end.strftime("%Y-%m-%d %H:%M:%S")
+
+
 def pending_threads(db, labels_db, weeks):
     """[(change_number, root_uuid, input_hash, owner_account, host, project)] that need a
     model label: a human-started thread on a human-owned main CL, with an
-    owner reply, not settled by the regex, with a comment written in `weeks`
-    (all weeks if None), and no label yet for its current input."""
+    owner reply, not settled by the regex, active in `weeks` (a reviewer
+    comment written in `weeks`, an owner reply in `weeks`, or the CL closed
+    in `weeks`; all weeks if None), and no label yet for its current input."""
     cids = [r[0] for r in active_classifiers(labels_db)]
     have = set()
     if cids:
@@ -355,9 +365,20 @@ def pending_threads(db, labels_db, weeks):
     week_filter = ""
     args = []
     if weeks:
-        week_filter = f"AND EXISTS (SELECT 1 FROM comments x WHERE x.host = t.host AND x.change_number = t.change_number " \
-                      f"AND x.root_uuid = t.root_uuid AND x.iso_week IN ({','.join('?' * len(weeks))}))"
-        args = list(weeks)
+        qs = ",".join("?" * len(weeks))
+        reply_clauses = []
+        reply_args = []
+        for w in weeks:
+            lo, hi = _week_bounds(w)
+            reply_clauses.append("(t.last_owner_reply_at >= ? AND t.last_owner_reply_at < ?)")
+            reply_args.extend((lo, hi))
+        week_filter = (
+            f"AND (c.close_week IN ({qs}) OR {' OR '.join(reply_clauses)} "
+            f"OR EXISTS (SELECT 1 FROM comments x WHERE x.host = t.host "
+            f"AND x.change_number = t.change_number AND x.root_uuid = t.root_uuid "
+            f"AND x.iso_week IN ({qs})))"
+        )
+        args = list(weeks) + reply_args + list(weeks)
     rows = db.execute(f"""
         SELECT t.change_number, t.root_uuid, t.input_hash, c.owner_account, t.host, c.project FROM threads t
         CROSS JOIN changes c ON c.host = t.host AND c.change_number = t.change_number

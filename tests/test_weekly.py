@@ -585,6 +585,29 @@ class SessionAndCliTest(unittest.TestCase):
         ev = json.loads(buf.getvalue().strip())
         self.assertEqual(ev, {"event": "result", "result": {"status": "ok", "summary": "All good"}})
 
+    def test_run_weekly_runs_classify_without_week_filter(self):
+        cmds = []
+
+        def fake_step(label, cmd, **kw):
+            cmds.append((label, list(cmd)))
+            if label == "cosh update":
+                return False, 1, "stop here"
+            return True, 0, ""
+
+        with mock.patch.object(weekly, "check_preconditions", return_value=[]), \
+                mock.patch.object(weekly, "plan_approval", return_value=("already_approved", "ok")), \
+                mock.patch.object(weekly, "apply_approval", return_value=(False, "ok")), \
+                mock.patch.object(weekly, "parse_secrets_sh", return_value={"CLOUDFLARE_API_TOKEN": "tok"}), \
+                mock.patch.object(weekly, "count_patchset_packs", return_value=(30, 23.5)), \
+                mock.patch.object(weekly, "_run_step", side_effect=fake_step):
+            res = weekly.run_weekly(week="2026-W51", no_session=True, skip_tests=True)
+        self.assertEqual(res["status"], "needs_attention")
+        classify_cmds = [cmd for label, cmd in cmds if label == "classify"]
+        self.assertEqual(len(classify_cmds), 1, cmds)
+        self.assertNotIn("--week", classify_cmds[0])
+        self.assertIn("--sandbox", classify_cmds[0])
+        self.assertIn("bwrap", classify_cmds[0])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -195,7 +195,30 @@ class PendingTest(unittest.TestCase):
             ldb = classify.open_labels(d)
             # Only r2 needs a model: r1 is settled by the regex, r4 has no owner reply.
             self.assertEqual([r[:2] for r in classify.pending_threads(db, ldb, None)], [(100, "r2")])
+            self.assertEqual([r[:2] for r in classify.pending_threads(db, ldb, ["2026-W44"])], [(100, "r2")])
             self.assertEqual(classify.pending_threads(db, ldb, ["2026-W01"]), [])
+            db.close()
+            ldb.close()
+
+    def test_pending_threads_week_matches_owner_reply_and_close_week(self):
+        # Reviewer commented in 2026-W50, owner replied in 2026-W51 (not in `comments` table),
+        # and CL closed in 2026-W52: --week must match all three weeks.
+        with tempfile.TemporaryDirectory() as d:
+            build_db(d)
+            db = store.open_derived(d)
+            ldb = classify.open_labels(d)
+            with db:
+                db.execute("UPDATE comments SET written_at = '2026-12-11 10:00:00', iso_week = '2026-W50'")
+                db.execute("UPDATE threads SET last_owner_reply_at = '2026-12-15 10:00:00' WHERE root_uuid = 'r2'")
+                db.execute("UPDATE changes SET status = 'NEW', closed_at = NULL, close_week = NULL")
+            # Open CL: matches reviewer comment week (W50) and owner reply week (W51), not W52.
+            self.assertEqual([r[:2] for r in classify.pending_threads(db, ldb, ["2026-W50"])], [(100, "r2")])
+            self.assertEqual([r[:2] for r in classify.pending_threads(db, ldb, ["2026-W51"])], [(100, "r2")])
+            self.assertEqual(classify.pending_threads(db, ldb, ["2026-W52"]), [])
+            # Once merged in W52, --week 2026-W52 matches via close_week too.
+            with db:
+                db.execute("UPDATE changes SET status = 'MERGED', closed_at = '2026-12-22 10:00:00', close_week = '2026-W52'")
+            self.assertEqual([r[:2] for r in classify.pending_threads(db, ldb, ["2026-W52"])], [(100, "r2")])
             db.close()
             ldb.close()
 

@@ -1310,8 +1310,12 @@ def run_weekly(
                     )
 
         # Step 5: Sandboxed Antigravity model labels & full local rebuild.
+        # `classify` runs without `--week` because `addressed.sqlite` caches all
+        # older labels; an unfiltered run catches cross-week threads (reviewer
+        # commented earlier, owner replied or CL closed in `week`) as well as
+        # any stale hashes from new replies on open CLs.
         for label, cmd in (
-            (f"classify {week}", [sys.executable, "-m", "cosh", "classify", "--week", week, "--jobs", "4", "--sandbox", "bwrap"]),
+            ("classify", [sys.executable, "-m", "cosh", "classify", "--jobs", "4", "--sandbox", "bwrap"]),
             (f"sentiment score {week}", [sys.executable, "-m", "cosh.sentiment", "score", "--week", week, "--jobs", "4", "--sandbox", "bwrap"]),
             ("cosh update", [sys.executable, "-m", "cosh", "update"]),
         ):
