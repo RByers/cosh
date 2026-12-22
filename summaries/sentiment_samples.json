@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-14T16:32:20Z",
+ "generated_at": "2026-12-22T19:07:40Z",
  "prompt": "v3",
  "weeks": [
-  "2025-W51",
-  "2026-W50"
+  "2025-W52",
+  "2026-W51"
  ],
  "authors": "committers",
  "praise_min": 0.5,
@@ -76,20 +76,20 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8067623/comment/84aaa26e_e1fa26ac/"
     },
     {
-     "text": "wow have no idea how you figured this out. well done!",
-     "score": 0.8,
-     "date": "2025-12-18",
-     "writer": "Moe Ahmadi",
-     "recipient": "Paul Adedeji",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7257097/comment/641bc1ba_cc366185/"
-    },
-    {
      "text": "wow impressed you managed to switch from mojom to proto so quickly. the code all looks good. very very close. Happy to pre-emptive LGTM to unblock you as I see no security issues right now. well done.",
      "score": 0.8,
      "date": "2026-03-06",
      "writer": "Will Harris",
      "recipient": "Krishna Kurapati",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7549264/comment/3cf3f33b_cb10bf83/"
+    },
+    {
+     "text": "Wow, amazing work on figuring out this issue! I agree with deferring creation of AudioParameters, passing an AudioParametersBuilder around and calling .Build() when needed. Thanks for taking a look!",
+     "score": 0.8,
+     "date": "2026-04-22",
+     "writer": "Syed AbuTalib",
+     "recipient": "Daniel Cheng",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7759235/comment/58b7050a_7da3cb99/"
     }
    ],
    "grumpy": [
@@ -134,75 +134,19 @@
      "month": "2026-12"
     },
     {
-     "text": "We should not erase tab from closed list on new navigation. I tried to explain this a few times in previous comments. Please let me know if this is causing some problem I'm not seeing",
-     "score": -0.6,
-     "month": "2025-12"
-    },
-    {
      "text": "same comment as previous CLs.  (And please make sure to apply it to any future CLs)",
      "score": -0.6,
      "month": "2026-10"
+    },
+    {
+     "text": "How can it be that neither the author nor any reviewer saw that a change in indentation has created havoc in this file?",
+     "score": -0.6,
+     "month": "2026-04"
     }
    ]
   },
   "2025": {
    "praise": [
-    {
-     "text": "wow have no idea how you figured this out. well done!",
-     "score": 0.8,
-     "date": "2025-12-18",
-     "writer": "Moe Ahmadi",
-     "recipient": "Paul Adedeji",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7257097/comment/641bc1ba_cc366185/"
-    },
-    {
-     "text": "FYI, that was an excellent writeup of the issue for the discussion list; thank you!",
-     "score": 0.6,
-     "date": "2025-12-19",
-     "writer": "Avi Drissman",
-     "recipient": "Antonio Sartori",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7269607/comment/aa12342f_a8174384/"
-    },
-    {
-     "text": "LGTM, thank you for stepping up and taking co-ownership of this code!",
-     "score": 0.5,
-     "date": "2025-12-18",
-     "writer": "Balazs Engedy",
-     "recipient": "Antonio Sartori",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7264764/comment/2b3793a2_c75fc3b0/"
-    },
-    {
-     "text": "Nice! I actually discovered [a bug](https://chromium-review.googlesource.com/c/chromium/src/+/7080018/comment/7367a8f0_f47bf5b1/) thanks to this change. Thank you :)",
-     "score": 0.5,
-     "date": "2025-12-17",
-     "writer": "Florian Leimgruber",
-     "recipient": "Andrew Vuong",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7265197/comment/a8925675_3fa43ec6/"
-    },
-    {
-     "text": "Thanks a lot for cleaning up the conditions and nesting with this change!\nLGTM 😊",
-     "score": 0.5,
-     "date": "2025-12-15",
-     "writer": "Friedrich Hauser",
-     "recipient": "Jinsuk Kim",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7256995/comment/4e1bd3d1_99f01903/"
-    },
-    {
-     "text": "Super happy with this change, and what it enables to come next!\n\nThanks!\n\n(I didn't review testing changes yet, just sending notes on the refactorings as well as unrelated thoughts as I get to read some code I don't review often-- sorry for the stray thoughts)",
-     "score": 0.5,
-     "date": "2025-12-18",
-     "writer": "Michal Mocny",
-     "recipient": "Johannes Henkel",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7270616/comment/c2013be8_41862e98/"
-    },
-    {
-     "text": "Oh, that's useful! Done.",
-     "score": 0.5,
-     "date": "2025-12-19",
-     "writer": "Zgroza (Luke) Klimek",
-     "recipient": "Andrew Rayskiy",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7275466/comment/cd2a395a_8f9e469a/"
-    },
     {
      "text": "Love this approach! Just see one comment but otherwise lgtm",
      "score": 0.5,
@@ -212,28 +156,79 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281255/comment/8c068243_50260481/"
     },
     {
-     "text": "Wow this is awesome. Let Mariah know because she'll want to share this multi-display support more broadly.",
+     "text": "Awesome, looks much better! Thank you for doing all the legwork to make this work.",
      "score": 0.5,
-     "date": "2025-12-16",
-     "writer": "Katie D",
-     "recipient": "Yongshun Liu",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7264173/comment/e0814cad_bb0efd36/"
+     "date": "2025-12-23",
+     "writer": "Dibyajyoti Pal",
+     "recipient": "Alexander Kyereboah",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7114825/comment/888d6abd_cd5c3fda/"
     },
     {
-     "text": "Substantively LGTM and most comments can be considered clarifications or optional suggestions.\n\nFWIW I think the integration with task attribution, given the latest API, is quite clean and understandable-- a good sign!\n\nAnd this patch adds a few more conveniences that make it even easier to use.  Powerful!",
+     "text": "LGTM! so the deduping is done by using a flat_set? Thats very clever!",
      "score": 0.5,
-     "date": "2025-12-19",
-     "writer": "Michal Mocny",
-     "recipient": "Guohui Deng",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/6960132/comment/49f55b81_813c4ae9/"
+     "date": "2025-12-22",
+     "writer": "Jason Hu",
+     "recipient": "Juan Mojica",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7302335/comment/31988ccd_03976883/"
+    },
+    {
+     "text": "Nice work finding and reusing existing logic for handling this, and for adding documentation!",
+     "score": 0.5,
+     "date": "2025-12-22",
+     "writer": "Menghan Yang",
+     "recipient": "Anton Goncharenko",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7277429/comment/e66d2cae_03df10eb/"
+    },
+    {
+     "text": "This is awesome! Thanks Daniel for fixing this permanently and thanks Richard for the review!",
+     "score": 0.5,
+     "date": "2025-12-22",
+     "writer": "Peter Wen",
+     "recipient": "Daniel Cheng",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7275431/comment/8e02e9ea_980ceaa4/"
+    },
+    {
+     "text": "Nice! Thanks for making this test automated and also mordernizing it to use `promise_test`s!!\n\nThis looks good. I have a few minor comments that would maintain your test as is with a simpler code. Please let me know if you need more details. I also have a question about the ESC event.",
+     "score": 0.5,
+     "date": "2025-12-22",
+     "writer": "Mustaq Ahmed",
+     "recipient": "Peng Zhou",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7292485/comment/0048a50c_b1489dbf/"
+    },
+    {
+     "text": "LGTM! Thanks for the detailed commit message and write-up on the bug.",
+     "score": 0.5,
+     "date": "2025-12-22",
+     "writer": "Tim",
+     "recipient": "Devlin Cronin",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281900/comment/f1e4d087_95004089/"
+    },
+    {
+     "text": "Great work on this CL! It's very well tested! Just have a bunch of small comments below.",
+     "score": 0.5,
+     "date": "2025-12-23",
+     "writer": "Ananya Seelam",
+     "recipient": "James Leung",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7244071/comment/854eb73e_90d18e7d/"
+    },
+    {
+     "text": "Thanks for the nifty trick, I've applied the pattern to the early returns.",
+     "score": 0.5,
+     "date": "2025-12-23",
+     "writer": "Gianni Chen",
+     "recipient": "Tibor Goldschwendt",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7282921/comment/b2bd6a58_3c9fa32a/"
+    },
+    {
+     "text": "Thanks, this has been very enlightening. It turns out that APIs like `base::as_byte_span` can be used to compress the dimensions of `uint8_t` arrays.",
+     "score": 0.5,
+     "date": "2025-12-24",
+     "writer": "Weidong Liu",
+     "recipient": "Thomas Guilbert",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281025/comment/0ea25271_63c570df/"
     }
    ],
    "grumpy": [
-    {
-     "text": "We should not erase tab from closed list on new navigation. I tried to explain this a few times in previous comments. Please let me know if this is causing some problem I'm not seeing",
-     "score": -0.6,
-     "month": "2025-12"
-    },
     {
      "text": "You know, I don't think it's my responsibility to do this now. This patch isn't helping",
      "score": -0.6,
@@ -244,62 +239,6 @@
   "2025-12": {
    "praise": [
     {
-     "text": "wow have no idea how you figured this out. well done!",
-     "score": 0.8,
-     "date": "2025-12-18",
-     "writer": "Moe Ahmadi",
-     "recipient": "Paul Adedeji",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7257097/comment/641bc1ba_cc366185/"
-    },
-    {
-     "text": "FYI, that was an excellent writeup of the issue for the discussion list; thank you!",
-     "score": 0.6,
-     "date": "2025-12-19",
-     "writer": "Avi Drissman",
-     "recipient": "Antonio Sartori",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7269607/comment/aa12342f_a8174384/"
-    },
-    {
-     "text": "LGTM, thank you for stepping up and taking co-ownership of this code!",
-     "score": 0.5,
-     "date": "2025-12-18",
-     "writer": "Balazs Engedy",
-     "recipient": "Antonio Sartori",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7264764/comment/2b3793a2_c75fc3b0/"
-    },
-    {
-     "text": "Nice! I actually discovered [a bug](https://chromium-review.googlesource.com/c/chromium/src/+/7080018/comment/7367a8f0_f47bf5b1/) thanks to this change. Thank you :)",
-     "score": 0.5,
-     "date": "2025-12-17",
-     "writer": "Florian Leimgruber",
-     "recipient": "Andrew Vuong",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7265197/comment/a8925675_3fa43ec6/"
-    },
-    {
-     "text": "Thanks a lot for cleaning up the conditions and nesting with this change!\nLGTM 😊",
-     "score": 0.5,
-     "date": "2025-12-15",
-     "writer": "Friedrich Hauser",
-     "recipient": "Jinsuk Kim",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7256995/comment/4e1bd3d1_99f01903/"
-    },
-    {
-     "text": "Super happy with this change, and what it enables to come next!\n\nThanks!\n\n(I didn't review testing changes yet, just sending notes on the refactorings as well as unrelated thoughts as I get to read some code I don't review often-- sorry for the stray thoughts)",
-     "score": 0.5,
-     "date": "2025-12-18",
-     "writer": "Michal Mocny",
-     "recipient": "Johannes Henkel",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7270616/comment/c2013be8_41862e98/"
-    },
-    {
-     "text": "Oh, that's useful! Done.",
-     "score": 0.5,
-     "date": "2025-12-19",
-     "writer": "Zgroza (Luke) Klimek",
-     "recipient": "Andrew Rayskiy",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7275466/comment/cd2a395a_8f9e469a/"
-    },
-    {
      "text": "Love this approach! Just see one comment but otherwise lgtm",
      "score": 0.5,
      "date": "2025-12-23",
@@ -308,28 +247,79 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281255/comment/8c068243_50260481/"
     },
     {
-     "text": "Wow this is awesome. Let Mariah know because she'll want to share this multi-display support more broadly.",
+     "text": "Awesome, looks much better! Thank you for doing all the legwork to make this work.",
      "score": 0.5,
-     "date": "2025-12-16",
-     "writer": "Katie D",
-     "recipient": "Yongshun Liu",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7264173/comment/e0814cad_bb0efd36/"
+     "date": "2025-12-23",
+     "writer": "Dibyajyoti Pal",
+     "recipient": "Alexander Kyereboah",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7114825/comment/888d6abd_cd5c3fda/"
     },
     {
-     "text": "Substantively LGTM and most comments can be considered clarifications or optional suggestions.\n\nFWIW I think the integration with task attribution, given the latest API, is quite clean and understandable-- a good sign!\n\nAnd this patch adds a few more conveniences that make it even easier to use.  Powerful!",
+     "text": "LGTM! so the deduping is done by using a flat_set? Thats very clever!",
      "score": 0.5,
-     "date": "2025-12-19",
-     "writer": "Michal Mocny",
-     "recipient": "Guohui Deng",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/6960132/comment/49f55b81_813c4ae9/"
+     "date": "2025-12-22",
+     "writer": "Jason Hu",
+     "recipient": "Juan Mojica",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7302335/comment/31988ccd_03976883/"
+    },
+    {
+     "text": "Nice work finding and reusing existing logic for handling this, and for adding documentation!",
+     "score": 0.5,
+     "date": "2025-12-22",
+     "writer": "Menghan Yang",
+     "recipient": "Anton Goncharenko",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7277429/comment/e66d2cae_03df10eb/"
+    },
+    {
+     "text": "This is awesome! Thanks Daniel for fixing this permanently and thanks Richard for the review!",
+     "score": 0.5,
+     "date": "2025-12-22",
+     "writer": "Peter Wen",
+     "recipient": "Daniel Cheng",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7275431/comment/8e02e9ea_980ceaa4/"
+    },
+    {
+     "text": "Nice! Thanks for making this test automated and also mordernizing it to use `promise_test`s!!\n\nThis looks good. I have a few minor comments that would maintain your test as is with a simpler code. Please let me know if you need more details. I also have a question about the ESC event.",
+     "score": 0.5,
+     "date": "2025-12-22",
+     "writer": "Mustaq Ahmed",
+     "recipient": "Peng Zhou",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7292485/comment/0048a50c_b1489dbf/"
+    },
+    {
+     "text": "LGTM! Thanks for the detailed commit message and write-up on the bug.",
+     "score": 0.5,
+     "date": "2025-12-22",
+     "writer": "Tim",
+     "recipient": "Devlin Cronin",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281900/comment/f1e4d087_95004089/"
+    },
+    {
+     "text": "Great work on this CL! It's very well tested! Just have a bunch of small comments below.",
+     "score": 0.5,
+     "date": "2025-12-23",
+     "writer": "Ananya Seelam",
+     "recipient": "James Leung",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7244071/comment/854eb73e_90d18e7d/"
+    },
+    {
+     "text": "Thanks for the nifty trick, I've applied the pattern to the early returns.",
+     "score": 0.5,
+     "date": "2025-12-23",
+     "writer": "Gianni Chen",
+     "recipient": "Tibor Goldschwendt",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7282921/comment/b2bd6a58_3c9fa32a/"
+    },
+    {
+     "text": "Thanks, this has been very enlightening. It turns out that APIs like `base::as_byte_span` can be used to compress the dimensions of `uint8_t` arrays.",
+     "score": 0.5,
+     "date": "2025-12-24",
+     "writer": "Weidong Liu",
+     "recipient": "Thomas Guilbert",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281025/comment/0ea25271_63c570df/"
     }
    ],
    "grumpy": [
-    {
-     "text": "We should not erase tab from closed list on new navigation. I tried to explain this a few times in previous comments. Please let me know if this is causing some problem I'm not seeing",
-     "score": -0.6,
-     "month": "2025-12"
-    },
     {
      "text": "You know, I don't think it's my responsibility to do this now. This patch isn't helping",
      "score": -0.6,
@@ -1841,6 +1831,14 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8858430/comment/370997ed_4c9d0d2d/"
     },
     {
+     "text": "I LOVE the removal of so many `any`s, thank you!  `MockTimer` is also a lot cleaner.",
+     "score": 0.6,
+     "date": "2026-12-15",
+     "writer": "Paul Jensen",
+     "recipient": "Demetrios Papadopoulos",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8967286/comment/b20e2a3f_30670146/"
+    },
+    {
      "text": "Huge thanks for identifying this issue and proactively starting to fix it! Unifying non-fatal session issues under WarningCode is a great cleanup. LGTM with one layering question on WarningCode placement and two small nits.",
      "score": 0.6,
      "date": "2026-12-11",
@@ -1855,6 +1853,14 @@
      "writer": "Mark Pearson",
      "recipient": "Benjamin Zielinski",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8937729/comment/878dda12_1f254cc1/"
+    },
+    {
+     "text": "Yury, thank you for taking care of the metrics problem.",
+     "score": 0.5,
+     "date": "2026-12-16",
+     "writer": "Satoru Takabayashi",
+     "recipient": "Yury Khmel",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8976935/comment/7d076ffa_614db262/"
     },
     {
      "text": "Done, good catch on the Android retry race.",
@@ -1873,28 +1879,12 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8887030/comment/5e8cc415_ffd582fb/"
     },
     {
-     "text": "awesome! congrats for your first contribution, i kicked of bots, lets see.\n\nnon-OWNER LGTM % comments, but please wait for OWNERS!",
+     "text": "Love this skill overall, and this testing clarity here. An improvement to consider: \"Explain with comment above test what is being tested in how in succinct human readable statement. Use clearly named code flow in test and enhance with inline comments where critical steps take place if code isn't already clear and direct.\"",
      "score": 0.5,
-     "date": "2026-12-13",
-     "writer": "Helmut Januschka",
-     "recipient": "Tejush Singh",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8978045/comment/2eb87ac3_6167680f/"
-    },
-    {
-     "text": "Great catch — thanks for putting together the repro in crrev.com/c/8872225! Glad PS 12 closes that pre-existing `kPrefetchServiceWorker` leak as well. I will keep this CL focused to land the fix quickly and follow up in a small separate CL with the regression tests and boundary `CHECK`.",
-     "score": 0.5,
-     "date": "2026-12-07",
-     "writer": "Jiacheng Guo",
-     "recipient": "Lingqi Chi",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8666900/comment/add6ab5c_8d46a16f/"
-    },
-    {
-     "text": "Thanks for investigating this!\n\nI uploaded a fix in https://crrev.com/c/8926702 to make\n`PreloadRequest::Start()` skip URLs that the document's\n`ResourceFetcher` has already finished loading (enabled by default\nbehind a kill switch). Once that lands and CI confirms the flake is\ngone, we should be able to abandon this CL.",
-     "score": 0.5,
-     "date": "2026-12-08",
-     "writer": "Shunya Shishido",
-     "recipient": "Nate Fischer",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8901383/comment/5bacc3a6_1e3488d0/"
+     "date": "2026-12-18",
+     "writer": "Vincent Scheib",
+     "recipient": "Kevin Babbitt",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/9006182/comment/88a3645d_59e7597e/"
     }
    ],
    "grumpy": [

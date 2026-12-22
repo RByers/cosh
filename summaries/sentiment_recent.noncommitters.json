@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-14T16:32:43Z",
+ "generated_at": "2026-12-22T19:08:14Z",
  "prompt": "v3",
  "weeks": [
-  "2025-W51",
-  "2026-W50"
+  "2025-W52",
+  "2026-W51"
  ],
  "authors": "noncommitters",
  "thresholds": {
@@ -13,14 +13,6 @@
  "min_counterparts": 6,
  "missing": 0,
  "weekly": [
-  {
-   "week": "2025-W51",
-   "n": 257,
-   "mean": 0.0331,
-   "glowing": 0.0195,
-   "angry": 0.0,
-   "ai": 0
-  },
   {
    "week": "2025-W52",
    "n": 87,
@@ -55,39 +47,39 @@
   },
   {
    "week": "2026-W04",
-   "n": 315,
-   "mean": 0.0254,
-   "glowing": 0.0159,
-   "angry": 0.0095,
+   "n": 313,
+   "mean": 0.0256,
+   "glowing": 0.016,
+   "angry": 0.0096,
    "ai": 0
   },
   {
    "week": "2026-W05",
-   "n": 404,
-   "mean": 0.0238,
-   "glowing": 0.0173,
-   "angry": 0.0248,
+   "n": 401,
+   "mean": 0.0237,
+   "glowing": 0.0175,
+   "angry": 0.0249,
    "ai": 0
   },
   {
    "week": "2026-W06",
-   "n": 360,
-   "mean": 0.0006,
-   "glowing": 0.0056,
-   "angry": 0.0333,
+   "n": 348,
+   "mean": 0.0003,
+   "glowing": 0.0057,
+   "angry": 0.0345,
    "ai": 0
   },
   {
    "week": "2026-W07",
-   "n": 273,
-   "mean": 0.0245,
-   "glowing": 0.0073,
-   "angry": 0.0183,
+   "n": 258,
+   "mean": 0.0225,
+   "glowing": 0.0078,
+   "angry": 0.0194,
    "ai": 0
   },
   {
    "week": "2026-W08",
-   "n": 304,
+   "n": 302,
    "mean": 0.0079,
    "glowing": 0.0033,
    "angry": 0.0099,
@@ -111,10 +103,10 @@
   },
   {
    "week": "2026-W11",
-   "n": 404,
-   "mean": 0.0228,
-   "glowing": 0.0099,
-   "angry": 0.0074,
+   "n": 400,
+   "mean": 0.023,
+   "glowing": 0.01,
+   "angry": 0.0075,
    "ai": 0
   },
   {
@@ -127,42 +119,42 @@
   },
   {
    "week": "2026-W13",
-   "n": 437,
-   "mean": 0.0204,
-   "glowing": 0.0229,
-   "angry": 0.0229,
+   "n": 434,
+   "mean": 0.0203,
+   "glowing": 0.023,
+   "angry": 0.023,
    "ai": 0
   },
   {
    "week": "2026-W14",
-   "n": 518,
-   "mean": 0.0139,
-   "glowing": 0.0077,
-   "angry": 0.0077,
+   "n": 511,
+   "mean": 0.0133,
+   "glowing": 0.0078,
+   "angry": 0.0078,
    "ai": 1
   },
   {
    "week": "2026-W15",
-   "n": 297,
-   "mean": 0.0138,
-   "glowing": 0.0067,
-   "angry": 0.0034,
+   "n": 283,
+   "mean": 0.0131,
+   "glowing": 0.0071,
+   "angry": 0.0035,
    "ai": 0
   },
   {
    "week": "2026-W16",
-   "n": 336,
-   "mean": 0.0137,
-   "glowing": 0.0119,
-   "angry": 0.0268,
+   "n": 333,
+   "mean": 0.0135,
+   "glowing": 0.012,
+   "angry": 0.027,
    "ai": 1
   },
   {
    "week": "2026-W17",
-   "n": 387,
-   "mean": 0.0362,
-   "glowing": 0.0207,
-   "angry": 0.0052,
+   "n": 380,
+   "mean": 0.0345,
+   "glowing": 0.0184,
+   "angry": 0.0053,
    "ai": 0
   },
   {
@@ -175,18 +167,18 @@
   },
   {
    "week": "2026-W19",
-   "n": 302,
-   "mean": 0.0275,
-   "glowing": 0.0066,
-   "angry": 0.0066,
+   "n": 300,
+   "mean": 0.0277,
+   "glowing": 0.0067,
+   "angry": 0.0067,
    "ai": 0
   },
   {
    "week": "2026-W20",
-   "n": 356,
-   "mean": 0.0281,
+   "n": 355,
+   "mean": 0.0282,
    "glowing": 0.0169,
-   "angry": 0.014,
+   "angry": 0.0141,
    "ai": 2
   },
   {
@@ -231,8 +223,8 @@
   },
   {
    "week": "2026-W26",
-   "n": 520,
-   "mean": 0.0219,
+   "n": 513,
+   "mean": 0.0207,
    "glowing": 0.0058,
    "angry": 0.0058,
    "ai": 2
@@ -247,185 +239,193 @@
   },
   {
    "week": "2026-W28",
-   "n": 541,
-   "mean": 0.025,
-   "glowing": 0.0092,
-   "angry": 0.0037,
+   "n": 522,
+   "mean": 0.0239,
+   "glowing": 0.0096,
+   "angry": 0.0038,
    "ai": 1
   },
   {
    "week": "2026-W29",
-   "n": 389,
-   "mean": 0.0116,
+   "n": 340,
+   "mean": 0.0138,
    "glowing": 0.0,
-   "angry": 0.0077,
-   "ai": 3
+   "angry": 0.0088,
+   "ai": 0
   },
   {
    "week": "2026-W30",
-   "n": 455,
-   "mean": 0.02,
-   "glowing": 0.0088,
-   "angry": 0.0066,
+   "n": 428,
+   "mean": 0.021,
+   "glowing": 0.0093,
+   "angry": 0.007,
    "ai": 2
   },
   {
    "week": "2026-W31",
-   "n": 463,
-   "mean": 0.0156,
-   "glowing": 0.0065,
-   "angry": 0.0086,
+   "n": 422,
+   "mean": 0.0166,
+   "glowing": 0.0071,
+   "angry": 0.0095,
    "ai": 0
   },
   {
    "week": "2026-W32",
-   "n": 495,
-   "mean": 0.0154,
-   "glowing": 0.0101,
-   "angry": 0.0081,
+   "n": 476,
+   "mean": 0.0151,
+   "glowing": 0.0105,
+   "angry": 0.0084,
    "ai": 2
   },
   {
    "week": "2026-W33",
-   "n": 483,
-   "mean": 0.0282,
-   "glowing": 0.0083,
-   "angry": 0.0062,
-   "ai": 0
-  },
-  {
-   "week": "2026-W34",
-   "n": 490,
-   "mean": 0.0337,
-   "glowing": 0.0122,
-   "angry": 0.0082,
-   "ai": 0
-  },
-  {
-   "week": "2026-W35",
-   "n": 425,
-   "mean": 0.0271,
-   "glowing": 0.0141,
-   "angry": 0.0024,
-   "ai": 2
-  },
-  {
-   "week": "2026-W36",
    "n": 473,
-   "mean": 0.0165,
-   "glowing": 0.0021,
-   "angry": 0.0127,
-   "ai": 0
-  },
-  {
-   "week": "2026-W37",
-   "n": 448,
-   "mean": 0.0183,
-   "glowing": 0.0134,
-   "angry": 0.0089,
-   "ai": 0
-  },
-  {
-   "week": "2026-W38",
-   "n": 499,
-   "mean": 0.0176,
-   "glowing": 0.01,
-   "angry": 0.012,
-   "ai": 1
-  },
-  {
-   "week": "2026-W39",
-   "n": 480,
-   "mean": 0.0379,
-   "glowing": 0.0187,
-   "angry": 0.0042,
-   "ai": 2
-  },
-  {
-   "week": "2026-W40",
-   "n": 487,
-   "mean": 0.0257,
-   "glowing": 0.0144,
-   "angry": 0.0103,
-   "ai": 1
-  },
-  {
-   "week": "2026-W41",
-   "n": 482,
-   "mean": 0.0228,
-   "glowing": 0.0187,
-   "angry": 0.0166,
-   "ai": 2
-  },
-  {
-   "week": "2026-W42",
-   "n": 470,
-   "mean": 0.016,
-   "glowing": 0.0021,
-   "angry": 0.0021,
-   "ai": 0
-  },
-  {
-   "week": "2026-W43",
-   "n": 705,
-   "mean": 0.0254,
-   "glowing": 0.0142,
-   "angry": 0.0028,
-   "ai": 2
-  },
-  {
-   "week": "2026-W44",
-   "n": 477,
-   "mean": 0.022,
-   "glowing": 0.0084,
+   "mean": 0.0288,
+   "glowing": 0.0085,
    "angry": 0.0063,
    "ai": 0
   },
   {
+   "week": "2026-W34",
+   "n": 482,
+   "mean": 0.0344,
+   "glowing": 0.0124,
+   "angry": 0.0083,
+   "ai": 0
+  },
+  {
+   "week": "2026-W35",
+   "n": 401,
+   "mean": 0.0267,
+   "glowing": 0.015,
+   "angry": 0.0025,
+   "ai": 2
+  },
+  {
+   "week": "2026-W36",
+   "n": 439,
+   "mean": 0.0178,
+   "glowing": 0.0023,
+   "angry": 0.0137,
+   "ai": 0
+  },
+  {
+   "week": "2026-W37",
+   "n": 436,
+   "mean": 0.0165,
+   "glowing": 0.0115,
+   "angry": 0.0092,
+   "ai": 0
+  },
+  {
+   "week": "2026-W38",
+   "n": 491,
+   "mean": 0.0179,
+   "glowing": 0.0102,
+   "angry": 0.0122,
+   "ai": 1
+  },
+  {
+   "week": "2026-W39",
+   "n": 443,
+   "mean": 0.0363,
+   "glowing": 0.0135,
+   "angry": 0.0045,
+   "ai": 2
+  },
+  {
+   "week": "2026-W40",
+   "n": 482,
+   "mean": 0.0259,
+   "glowing": 0.0145,
+   "angry": 0.0104,
+   "ai": 1
+  },
+  {
+   "week": "2026-W41",
+   "n": 436,
+   "mean": 0.0227,
+   "glowing": 0.0206,
+   "angry": 0.0183,
+   "ai": 1
+  },
+  {
+   "week": "2026-W42",
+   "n": 445,
+   "mean": 0.0164,
+   "glowing": 0.0022,
+   "angry": 0.0022,
+   "ai": 0
+  },
+  {
+   "week": "2026-W43",
+   "n": 695,
+   "mean": 0.025,
+   "glowing": 0.0129,
+   "angry": 0.0029,
+   "ai": 2
+  },
+  {
+   "week": "2026-W44",
+   "n": 459,
+   "mean": 0.0224,
+   "glowing": 0.0087,
+   "angry": 0.0065,
+   "ai": 0
+  },
+  {
    "week": "2026-W45",
-   "n": 523,
-   "mean": 0.0107,
-   "glowing": 0.0019,
-   "angry": 0.0229,
+   "n": 497,
+   "mean": 0.0095,
+   "glowing": 0.002,
+   "angry": 0.0241,
    "ai": 0
   },
   {
    "week": "2026-W46",
-   "n": 509,
-   "mean": 0.0187,
-   "glowing": 0.0157,
-   "angry": 0.0079,
+   "n": 481,
+   "mean": 0.0173,
+   "glowing": 0.0146,
+   "angry": 0.0083,
    "ai": 2
   },
   {
    "week": "2026-W47",
-   "n": 557,
-   "mean": 0.0285,
-   "glowing": 0.009,
-   "angry": 0.0036,
+   "n": 545,
+   "mean": 0.0286,
+   "glowing": 0.0092,
+   "angry": 0.0037,
    "ai": 0
   },
   {
    "week": "2026-W48",
-   "n": 343,
-   "mean": 0.012,
-   "glowing": 0.0058,
-   "angry": 0.0233,
+   "n": 319,
+   "mean": 0.0125,
+   "glowing": 0.0063,
+   "angry": 0.0251,
    "ai": 2
   },
   {
    "week": "2026-W49",
-   "n": 722,
-   "mean": 0.0205,
-   "glowing": 0.0139,
-   "angry": 0.0139,
+   "n": 709,
+   "mean": 0.0175,
+   "glowing": 0.0113,
+   "angry": 0.0141,
    "ai": 4
   },
   {
    "week": "2026-W50",
-   "n": 675,
-   "mean": 0.0308,
-   "glowing": 0.0044,
+   "n": 664,
+   "mean": 0.0307,
+   "glowing": 0.0045,
+   "angry": 0.0,
+   "ai": 0
+  },
+  {
+   "week": "2026-W51",
+   "n": 651,
+   "mean": 0.0358,
+   "glowing": 0.0108,
    "angry": 0.0,
    "ai": 0
   }
@@ -434,13 +434,13 @@
   {
    "month": "2025-12",
    "weeks": [
-    "2025-W51",
+    "2025-W52",
     "2025-W52"
    ],
-   "n": 344,
-   "mean": 0.0262,
-   "glowing": 0.0203,
-   "angry": 0.0087,
+   "n": 87,
+   "mean": 0.0057,
+   "glowing": 0.023,
+   "angry": 0.0345,
    "ai": 0
   },
   {
@@ -449,7 +449,7 @@
     "2026-W01",
     "2026-W05"
    ],
-   "n": 1536,
+   "n": 1531,
    "mean": 0.029,
    "glowing": 0.0202,
    "angry": 0.0124,
@@ -461,10 +461,10 @@
     "2026-W06",
     "2026-W09"
    ],
-   "n": 1328,
-   "mean": 0.0111,
-   "glowing": 0.0068,
-   "angry": 0.0211,
+   "n": 1299,
+   "mean": 0.0105,
+   "glowing": 0.0069,
+   "angry": 0.0216,
    "ai": 0
   },
   {
@@ -473,7 +473,7 @@
     "2026-W10",
     "2026-W13"
    ],
-   "n": 1659,
+   "n": 1652,
    "mean": 0.0204,
    "glowing": 0.0145,
    "angry": 0.0145,
@@ -485,10 +485,10 @@
     "2026-W14",
     "2026-W18"
    ],
-   "n": 1928,
-   "mean": 0.0204,
-   "glowing": 0.013,
-   "angry": 0.0124,
+   "n": 1897,
+   "mean": 0.0198,
+   "glowing": 0.0127,
+   "angry": 0.0127,
    "ai": 4
   },
   {
@@ -497,10 +497,10 @@
     "2026-W19",
     "2026-W22"
    ],
-   "n": 1368,
+   "n": 1365,
    "mean": 0.0245,
    "glowing": 0.0088,
-   "angry": 0.0102,
+   "angry": 0.0103,
    "ai": 2
   },
   {
@@ -509,9 +509,9 @@
     "2026-W23",
     "2026-W26"
    ],
-   "n": 1855,
-   "mean": 0.0148,
-   "glowing": 0.0059,
+   "n": 1848,
+   "mean": 0.0144,
+   "glowing": 0.006,
    "angry": 0.0097,
    "ai": 4
   },
@@ -521,11 +521,11 @@
     "2026-W27",
     "2026-W31"
    ],
-   "n": 2253,
-   "mean": 0.0189,
-   "glowing": 0.0071,
-   "angry": 0.0067,
-   "ai": 7
+   "n": 2117,
+   "mean": 0.0196,
+   "glowing": 0.0076,
+   "angry": 0.0071,
+   "ai": 4
   },
   {
    "month": "2026-08",
@@ -533,10 +533,10 @@
     "2026-W32",
     "2026-W35"
    ],
-   "n": 1893,
-   "mean": 0.026,
-   "glowing": 0.0111,
-   "angry": 0.0063,
+   "n": 1832,
+   "mean": 0.0263,
+   "glowing": 0.0115,
+   "angry": 0.0066,
    "ai": 4
   },
   {
@@ -545,10 +545,10 @@
     "2026-W36",
     "2026-W39"
    ],
-   "n": 1900,
-   "mean": 0.0226,
-   "glowing": 0.0111,
-   "angry": 0.0095,
+   "n": 1809,
+   "mean": 0.0221,
+   "glowing": 0.0094,
+   "angry": 0.01,
    "ai": 3
   },
   {
@@ -557,11 +557,11 @@
     "2026-W40",
     "2026-W44"
    ],
-   "n": 2621,
-   "mean": 0.0227,
-   "glowing": 0.0118,
-   "angry": 0.0072,
-   "ai": 5
+   "n": 2517,
+   "mean": 0.0228,
+   "glowing": 0.0119,
+   "angry": 0.0075,
+   "ai": 4
   },
   {
    "month": "2026-11",
@@ -569,38 +569,38 @@
     "2026-W45",
     "2026-W48"
    ],
-   "n": 1932,
-   "mean": 0.0182,
-   "glowing": 0.0083,
-   "angry": 0.0135,
+   "n": 1842,
+   "mean": 0.0177,
+   "glowing": 0.0081,
+   "angry": 0.0141,
    "ai": 4
   },
   {
    "month": "2026-12",
    "weeks": [
     "2026-W49",
-    "2026-W50"
+    "2026-W51"
    ],
-   "n": 1397,
-   "mean": 0.0255,
-   "glowing": 0.0093,
-   "angry": 0.0072,
+   "n": 2024,
+   "mean": 0.0277,
+   "glowing": 0.0089,
+   "angry": 0.0049,
    "ai": 4
   }
  ],
  "periods": {
   "all": {
    "weeks": [
-    "2025-W51",
-    "2026-W50"
+    "2025-W52",
+    "2026-W51"
    ],
-   "n_trivial": 210850,
+   "n_trivial": 213694,
    "total": {
-    "n": 22014,
-    "mean": 0.0212,
-    "glowing": 0.0108,
-    "angry": 0.0104,
-    "ai": 38
+    "n": 21820,
+    "mean": 0.0213,
+    "glowing": 0.0105,
+    "angry": 0.0105,
+    "ai": 34
    },
    "dist": [
     [
@@ -637,35 +637,35 @@
     ],
     [
      -0.2,
-     199
+     196
     ],
     [
      -0.1,
-     480
+     470
     ],
     [
      0.0,
-     17846
+     17653
     ],
     [
      0.1,
-     1628
+     1660
     ],
     [
      0.2,
-     420
+     414
     ],
     [
      0.3,
-     974
+     967
     ],
     [
      0.4,
-     109
+     105
     ],
     [
      0.5,
-     124
+     121
     ],
     [
      0.6,
@@ -683,7 +683,7 @@
       "email": "ender@google.com",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 11
+      "counterparts": 9
      },
      {
       "name": "Etienne Pierre-Doray",
@@ -697,7 +697,7 @@
       "email": "helmut@januschka.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 19
+      "counterparts": 18
      },
      {
       "name": "Jordan Bayles",
@@ -739,14 +739,7 @@
       "email": "oshima@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 7
-     },
-     {
-      "name": "Xu, Mingming1",
-      "email": "mingming1.xu@intel.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
+      "counterparts": 8
      }
     ],
     "reviewers": [
@@ -762,7 +755,7 @@
       "email": "grt@chromium.org",
       "glowing": 5,
       "happy": 5,
-      "counterparts": 34
+      "counterparts": 35
      },
      {
       "name": "Dana Fried",
@@ -790,7 +783,7 @@
       "email": "toyoshim@chromium.org",
       "glowing": 3,
       "happy": 3,
-      "counterparts": 15
+      "counterparts": 16
      },
      {
       "name": "Andrea Orru",
@@ -804,14 +797,14 @@
       "email": "dmurph@chromium.org",
       "glowing": 3,
       "happy": 1,
-      "counterparts": 9
+      "counterparts": 8
      },
      {
       "name": "Charlie Reis",
       "email": "creis@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 8
+      "counterparts": 7
      },
      {
       "name": "Dale Curtis",
@@ -825,14 +818,14 @@
       "email": "dljames@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 20
+      "counterparts": 19
      },
      {
       "name": "Demetrios Papadopoulos",
       "email": "dpapad@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 13
+      "counterparts": 14
      },
      {
       "name": "Francois Pierre Doray",
@@ -846,7 +839,7 @@
       "email": "hidehiko@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 31
+      "counterparts": 32
      },
      {
       "name": "Kelvin Jiang",
@@ -867,35 +860,35 @@
       "email": "masonf@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 26
+      "counterparts": 25
      },
      {
       "name": "Mike Wasserman",
       "email": "msw@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 17
+      "counterparts": 16
      },
      {
       "name": "mmenke",
       "email": "mmenke@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 9
+      "counterparts": 8
      },
      {
       "name": "Dibyajyoti Pal",
       "email": "dibyapal@chromium.org",
       "glowing": 2,
       "happy": 1,
-      "counterparts": 9
+      "counterparts": 10
      },
      {
       "name": "Mitsuru Oshima",
       "email": "oshima@chromium.org",
       "glowing": 2,
       "happy": 1,
-      "counterparts": 18
+      "counterparts": 17
      },
      {
       "name": "Scott Yoder",
@@ -905,9 +898,9 @@
       "counterparts": 6
      },
      {
-      "name": "Sorin Jianu",
-      "email": "sorin@chromium.org",
-      "glowing": 2,
+      "name": "Alex Ilin",
+      "email": "alexilin@chromium.org",
+      "glowing": 1,
       "happy": 1,
       "counterparts": 8
      },
@@ -926,25 +919,25 @@
       "counterparts": 7
      },
      {
-      "name": "Arthur Sonzogni",
-      "email": "arthursonzogni@chromium.org",
+      "name": "Avi Drissman",
+      "email": "avi@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 16
+      "counterparts": 29
      },
      {
       "name": "Bo Liu",
       "email": "boliu@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 15
+      "counterparts": 16
      },
      {
       "name": "Brian Sheedy",
       "email": "bsheedy@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 12
+      "counterparts": 10
      },
      {
       "name": "Colin Blundell",
@@ -968,6 +961,13 @@
       "counterparts": 12
      },
      {
+      "name": "David Benjamin",
+      "email": "davidben@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
+     },
+     {
       "name": "David Tseng",
       "email": "dtseng@chromium.org",
       "glowing": 1,
@@ -979,7 +979,7 @@
       "email": "rdevlin.cronin@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 22
+      "counterparts": 21
      },
      {
       "name": "Dominik Röttsches",
@@ -987,13 +987,6 @@
       "glowing": 1,
       "happy": 1,
       "counterparts": 8
-     },
-     {
-      "name": "Egor Pasko",
-      "email": "pasko@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
      },
      {
       "name": "Fredrik Söderquist",
@@ -1007,14 +1000,14 @@
       "email": "gab@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 10
+      "counterparts": 9
      },
      {
       "name": "Helmut Januschka",
       "email": "helmut@januschka.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 12
+      "counterparts": 17
      },
      {
       "name": "Ilya Nikolaevskiy",
@@ -1028,7 +1021,7 @@
       "email": "janewman@microsoft.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 10
+      "counterparts": 9
      },
      {
       "name": "Joey Arhar",
@@ -1042,21 +1035,21 @@
       "email": "bashi@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 10
+      "counterparts": 11
      },
      {
       "name": "Kent Tamura",
       "email": "tkent@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 19
+      "counterparts": 20
      },
      {
       "name": "Keren Zhu",
       "email": "kerenzhu@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 19
+      "counterparts": 18
      },
      {
       "name": "Kramer Ge",
@@ -1070,14 +1063,14 @@
       "email": "treib@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 15
+      "counterparts": 13
      },
      {
       "name": "Mark Mentovai",
       "email": "mark@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 12
+      "counterparts": 11
      },
      {
       "name": "Michael Thiessen",
@@ -1098,14 +1091,21 @@
       "email": "mkwst@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 7
+      "counterparts": 8
+     },
+     {
+      "name": "Mikel Astiz",
+      "email": "mastiz@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
      },
      {
       "name": "Morten Stenshorne",
       "email": "mstensho@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 9
+      "counterparts": 10
      },
      {
       "name": "Nate Chapin",
@@ -1119,7 +1119,7 @@
       "email": "ntfschr@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 11
+      "counterparts": 10
      },
      {
       "name": "Olga Sharonova",
@@ -1134,13 +1134,6 @@
       "glowing": 1,
       "happy": 1,
       "counterparts": 14
-     },
-     {
-      "name": "Rick Byers",
-      "email": "rbyers@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 12
      },
      {
       "name": "Rushan Suleymanov",
@@ -1161,7 +1154,7 @@
       "email": "tsepez@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 11
+      "counterparts": 10
      },
      {
       "name": "Tomasz Wiszkowski",
@@ -1230,12 +1223,6 @@
      "role": "reviewer"
     },
     {
-     "text": "woof. yes. sorry, AI nonsense. cleaned up. I also saw some dependency issues I'm fixing now.",
-     "score": -0.2,
-     "month": "2026-07",
-     "role": "author"
-    },
-    {
      "text": "i'm updating them, one by one. Gemini failed to do that haha.",
      "score": -0.1,
      "month": "2026-08",
@@ -1279,21 +1266,21 @@
     }
    ],
    "ai_left_out": {
-    "screened": 18,
+    "screened": 15,
     "long_or_linked": 5
    }
   },
   "2025": {
    "weeks": [
-    "2025-W51",
+    "2025-W52",
     "2025-W52"
    ],
-   "n_trivial": 4341,
+   "n_trivial": 920,
    "total": {
-    "n": 344,
-    "mean": 0.0262,
-    "glowing": 0.0203,
-    "angry": 0.0087,
+    "n": 87,
+    "mean": 0.0057,
+    "glowing": 0.023,
+    "angry": 0.0345,
     "ai": 0
    },
    "dist": [
@@ -1307,31 +1294,27 @@
     ],
     [
      -0.1,
-     6
+     3
     ],
     [
      0.0,
-     282
+     70
     ],
     [
      0.1,
-     24
+     5
     ],
     [
      0.2,
-     9
+     1
     ],
     [
      0.3,
-     13
+     3
     ],
     [
      0.4,
-     4
-    ],
-    [
-     0.5,
-     3
+     2
     ]
    ],
    "happy": {
@@ -1346,15 +1329,15 @@
   },
   "2025-12": {
    "weeks": [
-    "2025-W51",
+    "2025-W52",
     "2025-W52"
    ],
-   "n_trivial": 4341,
+   "n_trivial": 920,
    "total": {
-    "n": 344,
-    "mean": 0.0262,
-    "glowing": 0.0203,
-    "angry": 0.0087,
+    "n": 87,
+    "mean": 0.0057,
+    "glowing": 0.023,
+    "angry": 0.0345,
     "ai": 0
    },
    "dist": [
@@ -1368,31 +1351,27 @@
     ],
     [
      -0.1,
-     6
+     3
     ],
     [
      0.0,
-     282
+     70
     ],
     [
      0.1,
-     24
+     5
     ],
     [
      0.2,
-     9
+     1
     ],
     [
      0.3,
-     13
+     3
     ],
     [
      0.4,
-     4
-    ],
-    [
-     0.5,
-     3
+     2
     ]
    ],
    "happy": {
@@ -1408,15 +1387,15 @@
   "2026": {
    "weeks": [
     "2026-W01",
-    "2026-W50"
+    "2026-W51"
    ],
-   "n_trivial": 206509,
+   "n_trivial": 212774,
    "total": {
-    "n": 21670,
-    "mean": 0.0211,
-    "glowing": 0.0106,
-    "angry": 0.0105,
-    "ai": 38
+    "n": 21733,
+    "mean": 0.0214,
+    "glowing": 0.0105,
+    "angry": 0.0104,
+    "ai": 34
    },
    "dist": [
     [
@@ -1453,31 +1432,31 @@
     ],
     [
      -0.2,
-     199
+     196
     ],
     [
      -0.1,
-     474
+     467
     ],
     [
      0.0,
-     17564
+     17583
     ],
     [
      0.1,
-     1604
+     1655
     ],
     [
      0.2,
-     411
+     413
     ],
     [
      0.3,
-     961
+     964
     ],
     [
      0.4,
-     105
+     103
     ],
     [
      0.5,
@@ -1499,7 +1478,7 @@
       "email": "ender@google.com",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 11
+      "counterparts": 9
      },
      {
       "name": "Etienne Pierre-Doray",
@@ -1555,7 +1534,7 @@
       "email": "oshima@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 7
+      "counterparts": 8
      }
     ],
     "reviewers": [
@@ -1571,7 +1550,7 @@
       "email": "grt@chromium.org",
       "glowing": 5,
       "happy": 5,
-      "counterparts": 34
+      "counterparts": 35
      },
      {
       "name": "Dana Fried",
@@ -1599,7 +1578,7 @@
       "email": "toyoshim@chromium.org",
       "glowing": 3,
       "happy": 3,
-      "counterparts": 15
+      "counterparts": 16
      },
      {
       "name": "Andrea Orru",
@@ -1613,7 +1592,7 @@
       "email": "dmurph@chromium.org",
       "glowing": 3,
       "happy": 1,
-      "counterparts": 9
+      "counterparts": 8
      },
      {
       "name": "Charlie Reis",
@@ -1641,7 +1620,7 @@
       "email": "dpapad@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 13
+      "counterparts": 14
      },
      {
       "name": "Francois Pierre Doray",
@@ -1655,7 +1634,7 @@
       "email": "hidehiko@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 29
+      "counterparts": 32
      },
      {
       "name": "Kelvin Jiang",
@@ -1672,11 +1651,18 @@
       "counterparts": 42
      },
      {
+      "name": "Mason Freed",
+      "email": "masonf@chromium.org",
+      "glowing": 2,
+      "happy": 2,
+      "counterparts": 25
+     },
+     {
       "name": "Mike Wasserman",
       "email": "msw@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 17
+      "counterparts": 16
      },
      {
       "name": "mmenke",
@@ -1700,9 +1686,9 @@
       "counterparts": 6
      },
      {
-      "name": "Sorin Jianu",
-      "email": "sorin@chromium.org",
-      "glowing": 2,
+      "name": "Alex Ilin",
+      "email": "alexilin@chromium.org",
+      "glowing": 1,
       "happy": 1,
       "counterparts": 8
      },
@@ -1721,18 +1707,32 @@
       "counterparts": 7
      },
      {
+      "name": "Avi Drissman",
+      "email": "avi@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 29
+     },
+     {
       "name": "Bo Liu",
       "email": "boliu@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 15
+      "counterparts": 16
+     },
+     {
+      "name": "Brian Sheedy",
+      "email": "bsheedy@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 10
      },
      {
       "name": "Colin Blundell",
       "email": "blundell@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 16
+      "counterparts": 17
      },
      {
       "name": "Dan Clark",
@@ -1747,6 +1747,13 @@
       "glowing": 1,
       "happy": 1,
       "counterparts": 12
+     },
+     {
+      "name": "David Benjamin",
+      "email": "davidben@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
      },
      {
       "name": "David Tseng",
@@ -1767,7 +1774,7 @@
       "email": "dibyapal@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 9
+      "counterparts": 10
      },
      {
       "name": "Dominik Röttsches",
@@ -1775,13 +1782,6 @@
       "glowing": 1,
       "happy": 1,
       "counterparts": 8
-     },
-     {
-      "name": "Egor Pasko",
-      "email": "pasko@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
      },
      {
       "name": "Fredrik Söderquist",
@@ -1802,7 +1802,7 @@
       "email": "helmut@januschka.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 12
+      "counterparts": 17
      },
      {
       "name": "Ilya Nikolaevskiy",
@@ -1830,14 +1830,14 @@
       "email": "bashi@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 10
+      "counterparts": 11
      },
      {
       "name": "Kent Tamura",
       "email": "tkent@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 19
+      "counterparts": 20
      },
      {
       "name": "Keren Zhu",
@@ -1858,21 +1858,14 @@
       "email": "treib@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 14
+      "counterparts": 13
      },
      {
       "name": "Mark Mentovai",
       "email": "mark@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 12
-     },
-     {
-      "name": "Mason Freed",
-      "email": "masonf@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 25
+      "counterparts": 11
      },
      {
       "name": "Michael Thiessen",
@@ -1893,14 +1886,21 @@
       "email": "mkwst@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 7
+      "counterparts": 8
+     },
+     {
+      "name": "Mikel Astiz",
+      "email": "mastiz@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
      },
      {
       "name": "Morten Stenshorne",
       "email": "mstensho@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 9
+      "counterparts": 10
      },
      {
       "name": "Nate Chapin",
@@ -2011,12 +2011,6 @@
      "role": "reviewer"
     },
     {
-     "text": "woof. yes. sorry, AI nonsense. cleaned up. I also saw some dependency issues I'm fixing now.",
-     "score": -0.2,
-     "month": "2026-07",
-     "role": "author"
-    },
-    {
      "text": "i'm updating them, one by one. Gemini failed to do that haha.",
      "score": -0.1,
      "month": "2026-08",
@@ -2060,7 +2054,7 @@
     }
    ],
    "ai_left_out": {
-    "screened": 18,
+    "screened": 15,
     "long_or_linked": 5
    }
   },
@@ -2071,7 +2065,7 @@
    ],
    "n_trivial": 14870,
    "total": {
-    "n": 1536,
+    "n": 1531,
     "mean": 0.029,
     "glowing": 0.0202,
     "angry": 0.0124,
@@ -2108,11 +2102,11 @@
     ],
     [
      0.0,
-     1172
+     1168
     ],
     [
      0.1,
-     132
+     131
     ],
     [
      0.2,
@@ -2156,10 +2150,10 @@
    ],
    "n_trivial": 16440,
    "total": {
-    "n": 1328,
-    "mean": 0.0111,
-    "glowing": 0.0068,
-    "angry": 0.0211,
+    "n": 1299,
+    "mean": 0.0105,
+    "glowing": 0.0069,
+    "angry": 0.0216,
     "ai": 0
    },
    "dist": [
@@ -2193,23 +2187,23 @@
     ],
     [
      -0.1,
-     43
+     41
     ],
     [
      0.0,
-     1049
+     1027
     ],
     [
      0.1,
-     89
+     88
     ],
     [
      0.2,
-     25
+     24
     ],
     [
      0.3,
-     58
+     55
     ],
     [
      0.4,
@@ -2237,7 +2231,7 @@
    ],
    "n_trivial": 16327,
    "total": {
-    "n": 1659,
+    "n": 1652,
     "mean": 0.0204,
     "glowing": 0.0145,
     "angry": 0.0145,
@@ -2278,11 +2272,11 @@
     ],
     [
      0.0,
-     1347
+     1341
     ],
     [
      0.1,
-     96
+     95
     ],
     [
      0.2,
@@ -2333,10 +2327,10 @@
    ],
    "n_trivial": 19233,
    "total": {
-    "n": 1928,
-    "mean": 0.0204,
-    "glowing": 0.013,
-    "angry": 0.0124,
+    "n": 1897,
+    "mean": 0.0198,
+    "glowing": 0.0127,
+    "angry": 0.0127,
     "ai": 4
    },
    "dist": [
@@ -2378,23 +2372,23 @@
     ],
     [
      0.0,
-     1561
+     1539
     ],
     [
      0.1,
-     149
+     145
     ],
     [
      0.2,
-     28
+     26
     ],
     [
      0.3,
-     86
+     84
     ],
     [
      0.4,
-     11
+     10
     ],
     [
      0.5,
@@ -2437,10 +2431,10 @@
    ],
    "n_trivial": 16064,
    "total": {
-    "n": 1368,
+    "n": 1365,
     "mean": 0.0245,
     "glowing": 0.0088,
-    "angry": 0.0102,
+    "angry": 0.0103,
     "ai": 2
    },
    "dist": [
@@ -2462,7 +2456,7 @@
     ],
     [
      0.0,
-     1088
+     1085
     ],
     [
      0.1,
@@ -2502,9 +2496,9 @@
    ],
    "n_trivial": 16738,
    "total": {
-    "n": 1855,
-    "mean": 0.0148,
-    "glowing": 0.0059,
+    "n": 1848,
+    "mean": 0.0144,
+    "glowing": 0.006,
     "angry": 0.0097,
     "ai": 4
    },
@@ -2539,11 +2533,11 @@
     ],
     [
      0.0,
-     1573
+     1570
     ],
     [
      0.1,
-     106
+     104
     ],
     [
      0.2,
@@ -2551,7 +2545,7 @@
     ],
     [
      0.3,
-     72
+     70
     ],
     [
      0.4,
@@ -2600,11 +2594,11 @@
    ],
    "n_trivial": 20413,
    "total": {
-    "n": 2253,
-    "mean": 0.0189,
-    "glowing": 0.0071,
-    "angry": 0.0067,
-    "ai": 7
+    "n": 2117,
+    "mean": 0.0196,
+    "glowing": 0.0076,
+    "angry": 0.0071,
+    "ai": 4
    },
    "dist": [
     [
@@ -2621,7 +2615,7 @@
     ],
     [
      -0.2,
-     22
+     19
     ],
     [
      -0.1,
@@ -2629,11 +2623,11 @@
     ],
     [
      0.0,
-     1858
+     1736
     ],
     [
      0.1,
-     153
+     145
     ],
     [
      0.2,
@@ -2641,7 +2635,7 @@
     ],
     [
      0.3,
-     96
+     93
     ],
     [
      0.4,
@@ -2676,16 +2670,10 @@
      "score": -0.2,
      "month": "2026-06",
      "role": "reviewer"
-    },
-    {
-     "text": "woof. yes. sorry, AI nonsense. cleaned up. I also saw some dependency issues I'm fixing now.",
-     "score": -0.2,
-     "month": "2026-07",
-     "role": "author"
     }
    ],
    "ai_left_out": {
-    "screened": 4,
+    "screened": 2,
     "long_or_linked": 0
    }
   },
@@ -2696,10 +2684,10 @@
    ],
    "n_trivial": 17572,
    "total": {
-    "n": 1893,
-    "mean": 0.026,
-    "glowing": 0.0111,
-    "angry": 0.0063,
+    "n": 1832,
+    "mean": 0.0263,
+    "glowing": 0.0115,
+    "angry": 0.0066,
     "ai": 4
    },
    "dist": [
@@ -2729,19 +2717,19 @@
     ],
     [
      -0.1,
-     46
+     45
     ],
     [
      0.0,
-     1506
+     1454
     ],
     [
      0.1,
-     139
+     135
     ],
     [
      0.2,
-     39
+     35
     ],
     [
      0.3,
@@ -2798,10 +2786,10 @@
    ],
    "n_trivial": 16799,
    "total": {
-    "n": 1900,
-    "mean": 0.0226,
-    "glowing": 0.0111,
-    "angry": 0.0095,
+    "n": 1809,
+    "mean": 0.0221,
+    "glowing": 0.0094,
+    "angry": 0.01,
     "ai": 3
    },
    "dist": [
@@ -2823,27 +2811,27 @@
     ],
     [
      0.0,
-     1515
+     1434
     ],
     [
      0.1,
-     177
+     175
     ],
     [
      0.2,
-     34
+     33
     ],
     [
      0.3,
-     76
+     73
     ],
     [
      0.4,
-     12
+     10
     ],
     [
      0.5,
-     9
+     7
     ]
    ],
    "happy": {
@@ -2876,11 +2864,11 @@
    ],
    "n_trivial": 21389,
    "total": {
-    "n": 2621,
-    "mean": 0.0227,
-    "glowing": 0.0118,
-    "angry": 0.0072,
-    "ai": 5
+    "n": 2517,
+    "mean": 0.0228,
+    "glowing": 0.0119,
+    "angry": 0.0075,
+    "ai": 4
    },
    "dist": [
     [
@@ -2901,27 +2889,27 @@
     ],
     [
      -0.2,
-     25
+     24
     ],
     [
      -0.1,
-     57
+     54
     ],
     [
      0.0,
-     2130
+     2043
     ],
     [
      0.1,
-     194
+     188
     ],
     [
      0.2,
-     62
+     58
     ],
     [
      0.3,
-     103
+     101
     ],
     [
      0.4,
@@ -2929,7 +2917,7 @@
     ],
     [
      0.5,
-     16
+     15
     ]
    ],
    "happy": {
@@ -2980,7 +2968,7 @@
     }
    ],
    "ai_left_out": {
-    "screened": 2,
+    "screened": 1,
     "long_or_linked": 1
    }
   },
@@ -2991,10 +2979,10 @@
    ],
    "n_trivial": 18807,
    "total": {
-    "n": 1932,
-    "mean": 0.0182,
-    "glowing": 0.0083,
-    "angry": 0.0135,
+    "n": 1842,
+    "mean": 0.0177,
+    "glowing": 0.0081,
+    "angry": 0.0141,
     "ai": 4
    },
    "dist": [
@@ -3020,23 +3008,23 @@
     ],
     [
      -0.1,
-     30
+     29
     ],
     [
      0.0,
-     1624
+     1546
     ],
     [
      0.1,
-     114
+     110
     ],
     [
      0.2,
-     23
+     22
     ],
     [
      0.3,
-     88
+     83
     ],
     [
      0.4,
@@ -3044,7 +3032,7 @@
     ],
     [
      0.5,
-     7
+     6
     ]
    ],
    "happy": {
@@ -3082,14 +3070,14 @@
   "2026-12": {
    "weeks": [
     "2026-W49",
-    "2026-W50"
+    "2026-W51"
    ],
-   "n_trivial": 11857,
+   "n_trivial": 18122,
    "total": {
-    "n": 1397,
-    "mean": 0.0255,
-    "glowing": 0.0093,
-    "angry": 0.0072,
+    "n": 2024,
+    "mean": 0.0277,
+    "glowing": 0.0089,
+    "angry": 0.0049,
     "ai": 4
    },
    "dist": [
@@ -3107,7 +3095,7 @@
     ],
     [
      -0.2,
-     7
+     8
     ],
     [
      -0.1,
@@ -3115,27 +3103,27 @@
     ],
     [
      0.0,
-     1141
+     1640
     ],
     [
      0.1,
-     131
+     215
     ],
     [
      0.2,
-     32
+     47
     ],
     [
      0.3,
-     53
+     76
     ],
     [
      0.4,
-     8
+     9
     ],
     [
      0.5,
-     3
+     7
     ],
     [
      0.6,
@@ -3144,7 +3132,15 @@
    ],
    "happy": {
     "authors": [],
-    "reviewers": []
+    "reviewers": [
+     {
+      "name": "Avi Drissman",
+      "email": "avi@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
+     }
+    ]
    },
    "ai": [
     {

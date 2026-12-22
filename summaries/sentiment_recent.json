@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-14T16:32:30Z",
+ "generated_at": "2026-12-22T19:08:02Z",
  "prompt": "v3",
  "weeks": [
-  "2025-W51",
-  "2026-W50"
+  "2025-W52",
+  "2026-W51"
  ],
  "authors": "committers",
  "thresholds": {
@@ -13,14 +13,6 @@
  "min_counterparts": 6,
  "missing": 0,
  "weekly": [
-  {
-   "week": "2025-W51",
-   "n": 9895,
-   "mean": 0.0122,
-   "glowing": 0.009,
-   "angry": 0.0157,
-   "ai": 13
-  },
   {
    "week": "2025-W52",
    "n": 2389,
@@ -55,7 +47,7 @@
   },
   {
    "week": "2026-W04",
-   "n": 9197,
+   "n": 9199,
    "mean": 0.0107,
    "glowing": 0.0071,
    "angry": 0.0153,
@@ -63,15 +55,15 @@
   },
   {
    "week": "2026-W05",
-   "n": 11103,
-   "mean": 0.0142,
+   "n": 11106,
+   "mean": 0.0143,
    "glowing": 0.0102,
    "angry": 0.0133,
    "ai": 12
   },
   {
    "week": "2026-W06",
-   "n": 11351,
+   "n": 11363,
    "mean": 0.0119,
    "glowing": 0.0073,
    "angry": 0.0155,
@@ -79,7 +71,7 @@
   },
   {
    "week": "2026-W07",
-   "n": 11650,
+   "n": 11665,
    "mean": 0.0124,
    "glowing": 0.009,
    "angry": 0.0125,
@@ -87,7 +79,7 @@
   },
   {
    "week": "2026-W08",
-   "n": 9955,
+   "n": 9957,
    "mean": 0.0109,
    "glowing": 0.0075,
    "angry": 0.0134,
@@ -111,7 +103,7 @@
   },
   {
    "week": "2026-W11",
-   "n": 10980,
+   "n": 10984,
    "mean": 0.0093,
    "glowing": 0.007,
    "angry": 0.016,
@@ -127,7 +119,7 @@
   },
   {
    "week": "2026-W13",
-   "n": 11606,
+   "n": 11609,
    "mean": 0.01,
    "glowing": 0.0078,
    "angry": 0.0182,
@@ -135,23 +127,23 @@
   },
   {
    "week": "2026-W14",
-   "n": 10433,
-   "mean": 0.0112,
+   "n": 10440,
+   "mean": 0.0113,
    "glowing": 0.0098,
    "angry": 0.0135,
    "ai": 21
   },
   {
    "week": "2026-W15",
-   "n": 10056,
+   "n": 10070,
    "mean": 0.0109,
-   "glowing": 0.0083,
+   "glowing": 0.0082,
    "angry": 0.0163,
    "ai": 15
   },
   {
    "week": "2026-W16",
-   "n": 11497,
+   "n": 11500,
    "mean": 0.0084,
    "glowing": 0.0072,
    "angry": 0.0187,
@@ -159,9 +151,9 @@
   },
   {
    "week": "2026-W17",
-   "n": 10655,
-   "mean": 0.0097,
-   "glowing": 0.0069,
+   "n": 10662,
+   "mean": 0.0098,
+   "glowing": 0.007,
    "angry": 0.0131,
    "ai": 24
   },
@@ -175,7 +167,7 @@
   },
   {
    "week": "2026-W19",
-   "n": 11770,
+   "n": 11772,
    "mean": 0.0088,
    "glowing": 0.0078,
    "angry": 0.0193,
@@ -183,7 +175,7 @@
   },
   {
    "week": "2026-W20",
-   "n": 11017,
+   "n": 11018,
    "mean": 0.0091,
    "glowing": 0.0072,
    "angry": 0.016,
@@ -231,7 +223,7 @@
   },
   {
    "week": "2026-W26",
-   "n": 12807,
+   "n": 12814,
    "mean": 0.0066,
    "glowing": 0.0078,
    "angry": 0.0191,
@@ -247,31 +239,31 @@
   },
   {
    "week": "2026-W28",
-   "n": 10902,
-   "mean": 0.0072,
+   "n": 10921,
+   "mean": 0.0073,
    "glowing": 0.0071,
    "angry": 0.0178,
    "ai": 19
   },
   {
    "week": "2026-W29",
-   "n": 12020,
+   "n": 12069,
    "mean": 0.0074,
-   "glowing": 0.0071,
-   "angry": 0.0171,
-   "ai": 25
+   "glowing": 0.007,
+   "angry": 0.017,
+   "ai": 28
   },
   {
    "week": "2026-W30",
-   "n": 12497,
+   "n": 12524,
    "mean": 0.0097,
    "glowing": 0.0061,
-   "angry": 0.0185,
+   "angry": 0.0184,
    "ai": 26
   },
   {
    "week": "2026-W31",
-   "n": 12319,
+   "n": 12360,
    "mean": 0.0067,
    "glowing": 0.0072,
    "angry": 0.0205,
@@ -279,23 +271,23 @@
   },
   {
    "week": "2026-W32",
-   "n": 11813,
+   "n": 11832,
    "mean": 0.0103,
-   "glowing": 0.0069,
-   "angry": 0.0151,
+   "glowing": 0.0068,
+   "angry": 0.015,
    "ai": 31
   },
   {
    "week": "2026-W33",
-   "n": 13029,
+   "n": 13039,
    "mean": 0.0087,
    "glowing": 0.0071,
-   "angry": 0.018,
+   "angry": 0.0179,
    "ai": 40
   },
   {
    "week": "2026-W34",
-   "n": 12270,
+   "n": 12278,
    "mean": 0.01,
    "glowing": 0.0081,
    "angry": 0.0167,
@@ -303,15 +295,15 @@
   },
   {
    "week": "2026-W35",
-   "n": 13696,
+   "n": 13720,
    "mean": 0.0092,
    "glowing": 0.0066,
-   "angry": 0.0177,
+   "angry": 0.0176,
    "ai": 47
   },
   {
    "week": "2026-W36",
-   "n": 12138,
+   "n": 12172,
    "mean": 0.0102,
    "glowing": 0.0078,
    "angry": 0.0182,
@@ -319,15 +311,15 @@
   },
   {
    "week": "2026-W37",
-   "n": 11276,
-   "mean": 0.0107,
-   "glowing": 0.009,
+   "n": 11288,
+   "mean": 0.0108,
+   "glowing": 0.0091,
    "angry": 0.014,
    "ai": 32
   },
   {
    "week": "2026-W38",
-   "n": 13267,
+   "n": 13275,
    "mean": 0.0083,
    "glowing": 0.0084,
    "angry": 0.0158,
@@ -335,47 +327,47 @@
   },
   {
    "week": "2026-W39",
-   "n": 13118,
-   "mean": 0.0131,
-   "glowing": 0.0087,
-   "angry": 0.0133,
+   "n": 13155,
+   "mean": 0.0132,
+   "glowing": 0.0089,
+   "angry": 0.0132,
    "ai": 61
   },
   {
    "week": "2026-W40",
-   "n": 13384,
+   "n": 13389,
    "mean": 0.0144,
    "glowing": 0.0091,
-   "angry": 0.0126,
+   "angry": 0.0125,
    "ai": 59
   },
   {
    "week": "2026-W41",
-   "n": 14064,
+   "n": 14110,
    "mean": 0.0119,
    "glowing": 0.0083,
-   "angry": 0.0146,
-   "ai": 65
+   "angry": 0.0145,
+   "ai": 66
   },
   {
    "week": "2026-W42",
-   "n": 13563,
+   "n": 13588,
    "mean": 0.0132,
    "glowing": 0.0095,
-   "angry": 0.0119,
+   "angry": 0.0118,
    "ai": 43
   },
   {
    "week": "2026-W43",
-   "n": 12522,
+   "n": 12532,
    "mean": 0.012,
-   "glowing": 0.0073,
+   "glowing": 0.0074,
    "angry": 0.0138,
    "ai": 59
   },
   {
    "week": "2026-W44",
-   "n": 12967,
+   "n": 12985,
    "mean": 0.0124,
    "glowing": 0.0089,
    "angry": 0.0158,
@@ -383,7 +375,7 @@
   },
   {
    "week": "2026-W45",
-   "n": 15531,
+   "n": 15557,
    "mean": 0.0101,
    "glowing": 0.0076,
    "angry": 0.0158,
@@ -391,15 +383,15 @@
   },
   {
    "week": "2026-W46",
-   "n": 15542,
-   "mean": 0.0099,
-   "glowing": 0.0075,
+   "n": 15570,
+   "mean": 0.01,
+   "glowing": 0.0076,
    "angry": 0.0154,
    "ai": 74
   },
   {
    "week": "2026-W47",
-   "n": 14318,
+   "n": 14330,
    "mean": 0.0111,
    "glowing": 0.0082,
    "angry": 0.0173,
@@ -407,7 +399,7 @@
   },
   {
    "week": "2026-W48",
-   "n": 11490,
+   "n": 11514,
    "mean": 0.009,
    "glowing": 0.0078,
    "angry": 0.0192,
@@ -415,33 +407,41 @@
   },
   {
    "week": "2026-W49",
-   "n": 16701,
-   "mean": 0.0084,
-   "glowing": 0.0069,
+   "n": 16714,
+   "mean": 0.0085,
+   "glowing": 0.0071,
    "angry": 0.0208,
    "ai": 122
   },
   {
    "week": "2026-W50",
-   "n": 18387,
+   "n": 18398,
    "mean": 0.0205,
    "glowing": 0.0051,
    "angry": 0.0016,
    "ai": 66
+  },
+  {
+   "week": "2026-W51",
+   "n": 17349,
+   "mean": 0.021,
+   "glowing": 0.0059,
+   "angry": 0.0017,
+   "ai": 45
   }
  ],
  "monthly": [
   {
    "month": "2025-12",
    "weeks": [
-    "2025-W51",
+    "2025-W52",
     "2025-W52"
    ],
-   "n": 12284,
-   "mean": 0.0126,
-   "glowing": 0.0092,
-   "angry": 0.0146,
-   "ai": 15
+   "n": 2389,
+   "mean": 0.014,
+   "glowing": 0.01,
+   "angry": 0.01,
+   "ai": 2
   },
   {
    "month": "2026-01",
@@ -449,7 +449,7 @@
     "2026-W01",
     "2026-W05"
    ],
-   "n": 40606,
+   "n": 40611,
    "mean": 0.013,
    "glowing": 0.0083,
    "angry": 0.0128,
@@ -461,7 +461,7 @@
     "2026-W06",
     "2026-W09"
    ],
-   "n": 44942,
+   "n": 44971,
    "mean": 0.0113,
    "glowing": 0.0082,
    "angry": 0.014,
@@ -473,7 +473,7 @@
     "2026-W10",
     "2026-W13"
    ],
-   "n": 46049,
+   "n": 46056,
    "mean": 0.0102,
    "glowing": 0.0077,
    "angry": 0.0159,
@@ -485,7 +485,7 @@
     "2026-W14",
     "2026-W18"
    ],
-   "n": 54332,
+   "n": 54363,
    "mean": 0.0098,
    "glowing": 0.0081,
    "angry": 0.0156,
@@ -497,7 +497,7 @@
     "2026-W19",
     "2026-W22"
    ],
-   "n": 45592,
+   "n": 45595,
    "mean": 0.0094,
    "glowing": 0.0078,
    "angry": 0.0166,
@@ -509,8 +509,8 @@
     "2026-W23",
     "2026-W26"
    ],
-   "n": 47897,
-   "mean": 0.0077,
+   "n": 47904,
+   "mean": 0.0078,
    "glowing": 0.0072,
    "angry": 0.0173,
    "ai": 134
@@ -521,11 +521,11 @@
     "2026-W27",
     "2026-W31"
    ],
-   "n": 56416,
+   "n": 56552,
    "mean": 0.0076,
    "glowing": 0.0069,
-   "angry": 0.018,
-   "ai": 136
+   "angry": 0.0179,
+   "ai": 139
   },
   {
    "month": "2026-08",
@@ -533,7 +533,7 @@
     "2026-W32",
     "2026-W35"
    ],
-   "n": 50808,
+   "n": 50869,
    "mean": 0.0095,
    "glowing": 0.0072,
    "angry": 0.0169,
@@ -545,7 +545,7 @@
     "2026-W36",
     "2026-W39"
    ],
-   "n": 49799,
+   "n": 49890,
    "mean": 0.0106,
    "glowing": 0.0085,
    "angry": 0.0153,
@@ -557,11 +557,11 @@
     "2026-W40",
     "2026-W44"
    ],
-   "n": 66500,
+   "n": 66604,
    "mean": 0.0128,
    "glowing": 0.0086,
    "angry": 0.0137,
-   "ai": 301
+   "ai": 302
   },
   {
    "month": "2026-11",
@@ -569,7 +569,7 @@
     "2026-W45",
     "2026-W48"
    ],
-   "n": 56881,
+   "n": 56971,
    "mean": 0.0101,
    "glowing": 0.0078,
    "angry": 0.0168,
@@ -579,2140 +579,28 @@
    "month": "2026-12",
    "weeks": [
     "2026-W49",
-    "2026-W50"
+    "2026-W51"
    ],
-   "n": 35088,
-   "mean": 0.0147,
+   "n": 52461,
+   "mean": 0.0168,
    "glowing": 0.006,
-   "angry": 0.0108,
-   "ai": 188
+   "angry": 0.0078,
+   "ai": 233
   }
  ],
  "periods": {
   "all": {
    "weeks": [
-    "2025-W51",
-    "2026-W50"
+    "2025-W52",
+    "2026-W51"
    ],
-   "n_trivial": 210850,
+   "n_trivial": 213694,
    "total": {
-    "n": 607194,
-    "mean": 0.0105,
-    "glowing": 0.0078,
-    "angry": 0.0154,
-    "ai": 1780
-   },
-   "dist": [
-    [
-     -0.9,
-     3
-    ],
-    [
-     -0.8,
-     13
-    ],
-    [
-     -0.7,
-     22
-    ],
-    [
-     -0.6,
-     329
-    ],
-    [
-     -0.5,
-     332
-    ],
-    [
-     -0.4,
-     766
-    ],
-    [
-     -0.3,
-     7909
-    ],
-    [
-     -0.2,
-     11251
-    ],
-    [
-     -0.1,
-     28171
-    ],
-    [
-     0.0,
-     485656
-    ],
-    [
-     0.1,
-     35135
-    ],
-    [
-     0.2,
-     10382
-    ],
-    [
-     0.3,
-     22512
-    ],
-    [
-     0.4,
-     2013
-    ],
-    [
-     0.5,
-     2580
-    ],
-    [
-     0.6,
-     75
-    ],
-    [
-     0.7,
-     25
-    ],
-    [
-     0.8,
-     17
-    ],
-    [
-     0.9,
-     3
-    ]
-   ],
-   "happy": {
-    "authors": [
-     {
-      "name": "Scott Haseley",
-      "email": "shaseley@chromium.org",
-      "glowing": 31,
-      "happy": 2,
-      "counterparts": 21
-     },
-     {
-      "name": "Helmut Januschka",
-      "email": "helmut@januschka.com",
-      "glowing": 27,
-      "happy": 22,
-      "counterparts": 240
-     },
-     {
-      "name": "James Cook",
-      "email": "jamescook@chromium.org",
-      "glowing": 22,
-      "happy": 12,
-      "counterparts": 103
-     },
-     {
-      "name": "Devon Loehr",
-      "email": "dloehr@google.com",
-      "glowing": 22,
-      "happy": 4,
-      "counterparts": 28
-     },
-     {
-      "name": "Calder Kitagawa",
-      "email": "ckitagawa@chromium.org",
-      "glowing": 19,
-      "happy": 12,
-      "counterparts": 95
-     },
-     {
-      "name": "Luke Deng",
-      "email": "lukedeng@google.com",
-      "glowing": 19,
-      "happy": 5,
-      "counterparts": 47
-     },
-     {
-      "name": "Anton Goncharenko",
-      "email": "agonch@google.com",
-      "glowing": 19,
-      "happy": 4,
-      "counterparts": 22
-     },
-     {
-      "name": "Andrew Grieve",
-      "email": "agrieve@chromium.org",
-      "glowing": 18,
-      "happy": 8,
-      "counterparts": 128
-     },
-     {
-      "name": "Tomasz Wiszkowski",
-      "email": "ender@google.com",
-      "glowing": 18,
-      "happy": 6,
-      "counterparts": 93
-     },
-     {
-      "name": "Alex Moshchuk",
-      "email": "alexmos@chromium.org",
-      "glowing": 18,
-      "happy": 5,
-      "counterparts": 23
-     },
-     {
-      "name": "Devlin Cronin",
-      "email": "rdevlin.cronin@chromium.org",
-      "glowing": 18,
-      "happy": 5,
-      "counterparts": 49
-     },
-     {
-      "name": "Antonio Sartori",
-      "email": "antoniosartori@chromium.org",
-      "glowing": 16,
-      "happy": 7,
-      "counterparts": 67
-     },
-     {
-      "name": "Lucia Giorgi",
-      "email": "quacksort@google.com",
-      "glowing": 16,
-      "happy": 6,
-      "counterparts": 40
-     },
-     {
-      "name": "Jakob Koblinsky",
-      "email": "jkoblinsky@google.com",
-      "glowing": 16,
-      "happy": 4,
-      "counterparts": 16
-     },
-     {
-      "name": "Fernando Ramirez",
-      "email": "ferny@google.com",
-      "glowing": 15,
-      "happy": 5,
-      "counterparts": 44
-     },
-     {
-      "name": "Will Harris",
-      "email": "wfh@chromium.org",
-      "glowing": 15,
-      "happy": 5,
-      "counterparts": 49
-     },
-     {
-      "name": "Liam Brady",
-      "email": "lbrady@google.com",
-      "glowing": 15,
-      "happy": 3,
-      "counterparts": 20
-     },
-     {
-      "name": "Michael Wilson",
-      "email": "mjwilson@chromium.org",
-      "glowing": 14,
-      "happy": 4,
-      "counterparts": 15
-     },
-     {
-      "name": "Mason Freed",
-      "email": "masonf@chromium.org",
-      "glowing": 13,
-      "happy": 10,
-      "counterparts": 80
-     },
-     {
-      "name": "Gazal Agarwal",
-      "email": "agazal@google.com",
-      "glowing": 13,
-      "happy": 7,
-      "counterparts": 130
-     },
-     {
-      "name": "Daniel Cheng",
-      "email": "dcheng@chromium.org",
-      "glowing": 12,
-      "happy": 12,
-      "counterparts": 87
-     },
-     {
-      "name": "Thomas Anderson",
-      "email": "thomasanderson@chromium.org",
-      "glowing": 12,
-      "happy": 12,
-      "counterparts": 188
-     },
-     {
-      "name": "Sky Malice",
-      "email": "skym@chromium.org",
-      "glowing": 12,
-      "happy": 10,
-      "counterparts": 70
-     },
-     {
-      "name": "Mitsuru Oshima",
-      "email": "oshima@chromium.org",
-      "glowing": 12,
-      "happy": 8,
-      "counterparts": 110
-     },
-     {
-      "name": "Eva Su",
-      "email": "evasu@chromium.org",
-      "glowing": 12,
-      "happy": 7,
-      "counterparts": 46
-     },
-     {
-      "name": "Masa Fujita",
-      "email": "massan@google.com",
-      "glowing": 12,
-      "happy": 7,
-      "counterparts": 38
-     },
-     {
-      "name": "Andrew Paseltiner",
-      "email": "apaseltiner@chromium.org",
-      "glowing": 11,
-      "happy": 10,
-      "counterparts": 154
-     },
-     {
-      "name": "Chris Fredrickson",
-      "email": "cfredric@chromium.org",
-      "glowing": 11,
-      "happy": 10,
-      "counterparts": 73
-     },
-     {
-      "name": "Mikel Astiz",
-      "email": "mastiz@chromium.org",
-      "glowing": 11,
-      "happy": 8,
-      "counterparts": 67
-     },
-     {
-      "name": "manuk hovanesian",
-      "email": "manukh@chromium.org",
-      "glowing": 11,
-      "happy": 6,
-      "counterparts": 38
-     },
-     {
-      "name": "mmenke",
-      "email": "mmenke@chromium.org",
-      "glowing": 11,
-      "happy": 6,
-      "counterparts": 45
-     },
-     {
-      "name": "Nate Chapin",
-      "email": "japhet@chromium.org",
-      "glowing": 11,
-      "happy": 5,
-      "counterparts": 52
-     },
-     {
-      "name": "Kacper Bajkiewicz",
-      "email": "kbajkiewicz@google.com",
-      "glowing": 11,
-      "happy": 4,
-      "counterparts": 20
-     },
-     {
-      "name": "Jan Wilken Dörrie",
-      "email": "jdoerrie@chromium.org",
-      "glowing": 11,
-      "happy": 2,
-      "counterparts": 24
-     },
-     {
-      "name": "Arthur Sonzogni",
-      "email": "arthursonzogni@chromium.org",
-      "glowing": 10,
-      "happy": 10,
-      "counterparts": 127
-     },
-     {
-      "name": "Evan Stade",
-      "email": "evanstade@microsoft.com",
-      "glowing": 10,
-      "happy": 8,
-      "counterparts": 80
-     },
-     {
-      "name": "Arthur Milchior",
-      "email": "arthurmilchior@chromium.org",
-      "glowing": 10,
-      "happy": 7,
-      "counterparts": 131
-     },
-     {
-      "name": "Anthi Orfanou",
-      "email": "anthie@google.com",
-      "glowing": 10,
-      "happy": 4,
-      "counterparts": 26
-     },
-     {
-      "name": "Michal Mocny",
-      "email": "mmocny@chromium.org",
-      "glowing": 10,
-      "happy": 3,
-      "counterparts": 24
-     },
-     {
-      "name": "Patrick Noland",
-      "email": "pnoland@chromium.org",
-      "glowing": 10,
-      "happy": 2,
-      "counterparts": 19
-     },
-     {
-      "name": "Jordan Bayles",
-      "email": "jophba@chromium.org",
-      "glowing": 9,
-      "happy": 9,
-      "counterparts": 70
-     },
-     {
-      "name": "Josiah Kiehl",
-      "email": "kiehl@google.com",
-      "glowing": 9,
-      "happy": 8,
-      "counterparts": 60
-     },
-     {
-      "name": "Cammie Smith Barnes",
-      "email": "cammie@chromium.org",
-      "glowing": 9,
-      "happy": 7,
-      "counterparts": 79
-     },
-     {
-      "name": "Eriko Kurimoto",
-      "email": "elkurin@chromium.org",
-      "glowing": 9,
-      "happy": 7,
-      "counterparts": 113
-     },
-     {
-      "name": "Henrique Nakashima",
-      "email": "hnakashima@chromium.org",
-      "glowing": 9,
-      "happy": 7,
-      "counterparts": 59
-     },
-     {
-      "name": "Keren Zhu",
-      "email": "kerenzhu@chromium.org",
-      "glowing": 9,
-      "happy": 7,
-      "counterparts": 74
-     },
-     {
-      "name": "Hidehiko Abe",
-      "email": "hidehiko@chromium.org",
-      "glowing": 9,
-      "happy": 5,
-      "counterparts": 46
-     },
-     {
-      "name": "Aviv Kiss",
-      "email": "avivkiss@google.com",
-      "glowing": 9,
-      "happy": 4,
-      "counterparts": 48
-     },
-     {
-      "name": "Kaan Alsan",
-      "email": "alsan@chromium.org",
-      "glowing": 9,
-      "happy": 4,
-      "counterparts": 43
-     },
-     {
-      "name": "Aditya Batra",
-      "email": "adibatra@google.com",
-      "glowing": 9,
-      "happy": 3,
-      "counterparts": 11
-     },
-     {
-      "name": "Pierre-Laurent Coirier",
-      "email": "plcoirier@google.com",
-      "glowing": 9,
-      "happy": 2,
-      "counterparts": 8
-     },
-     {
-      "name": "Pâris Meuleman",
-      "email": "pmeuleman@chromium.org",
-      "glowing": 9,
-      "happy": 2,
-      "counterparts": 29
-     },
-     {
-      "name": "Dana Fried",
-      "email": "dfried@chromium.org",
-      "glowing": 8,
-      "happy": 7,
-      "counterparts": 63
-     },
-     {
-      "name": "Moe Ahmadi",
-      "email": "mahmadi@chromium.org",
-      "glowing": 8,
-      "happy": 7,
-      "counterparts": 54
-     },
-     {
-      "name": "Adam Yao",
-      "email": "adamyao@google.com",
-      "glowing": 8,
-      "happy": 5,
-      "counterparts": 44
-     },
-     {
-      "name": "Andrea Orru",
-      "email": "andreaorru@chromium.org",
-      "glowing": 8,
-      "happy": 5,
-      "counterparts": 41
-     },
-     {
-      "name": "Kirubel",
-      "email": "kaklilu@chromium.org",
-      "glowing": 8,
-      "happy": 5,
-      "counterparts": 41
-     },
-     {
-      "name": "Lucas Radaelli",
-      "email": "lucasradaelli@google.com",
-      "glowing": 8,
-      "happy": 5,
-      "counterparts": 36
-     },
-     {
-      "name": "Sophie Chang",
-      "email": "sophiechang@chromium.org",
-      "glowing": 8,
-      "happy": 5,
-      "counterparts": 57
-     },
-     {
-      "name": "Jinsuk Kim",
-      "email": "jinsukkim@chromium.org",
-      "glowing": 8,
-      "happy": 4,
-      "counterparts": 42
-     },
-     {
-      "name": "Samar Chehade",
-      "email": "samarchehade@google.com",
-      "glowing": 8,
-      "happy": 4,
-      "counterparts": 25
-     },
-     {
-      "name": "Samuel Attard",
-      "email": "samuel.r.attard@gmail.com",
-      "glowing": 8,
-      "happy": 4,
-      "counterparts": 34
-     },
-     {
-      "name": "Viktoriya Bryhider",
-      "email": "vbryhider@microsoft.com",
-      "glowing": 8,
-      "happy": 3,
-      "counterparts": 25
-     },
-     {
-      "name": "Yao Xiao",
-      "email": "yaoxia@chromium.org",
-      "glowing": 8,
-      "happy": 3,
-      "counterparts": 28
-     },
-     {
-      "name": "Łukasz Barczyński",
-      "email": "lbarczynski@google.com",
-      "glowing": 8,
-      "happy": 3,
-      "counterparts": 29
-     },
-     {
-      "name": "Brandon Wylie",
-      "email": "wylieb@google.com",
-      "glowing": 8,
-      "happy": 2,
-      "counterparts": 57
-     },
-     {
-      "name": "Justin Lulejian",
-      "email": "jlulejian@chromium.org",
-      "glowing": 8,
-      "happy": 2,
-      "counterparts": 33
-     },
-     {
-      "name": "Kunjan Patel",
-      "email": "ksukh@chromium.org",
-      "glowing": 8,
-      "happy": 2,
-      "counterparts": 35
-     },
-     {
-      "name": "Vlad Krot",
-      "email": "vkrot@google.com",
-      "glowing": 8,
-      "happy": 2,
-      "counterparts": 45
-     },
-     {
-      "name": "Gaston Rodriguez",
-      "email": "gastonr@microsoft.com",
-      "glowing": 8,
-      "happy": 1,
-      "counterparts": 24
-     },
-     {
-      "name": "Steve Becker",
-      "email": "stevebe@microsoft.com",
-      "glowing": 8,
-      "happy": 1,
-      "counterparts": 13
-     },
-     {
-      "name": "Achuith Bhandarkar",
-      "email": "achuith@chromium.org",
-      "glowing": 7,
-      "happy": 7,
-      "counterparts": 95
-     },
-     {
-      "name": "David Bienvenu",
-      "email": "davidbienvenu@chromium.org",
-      "glowing": 7,
-      "happy": 7,
-      "counterparts": 145
-     },
-     {
-      "name": "Jack Thiesen",
-      "email": "jthiesen@chromium.org",
-      "glowing": 7,
-      "happy": 7,
-      "counterparts": 47
-     },
-     {
-      "name": "Patrick Monette",
-      "email": "pmonette@chromium.org",
-      "glowing": 7,
-      "happy": 7,
-      "counterparts": 88
-     },
-     {
-      "name": "Colin Blundell",
-      "email": "blundell@chromium.org",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 43
-     },
-     {
-      "name": "Ginny Huang",
-      "email": "ginnyhuang@chromium.org",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 41
-     },
-     {
-      "name": "Javier Fernandez",
-      "email": "jfernandez@igalia.com",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 34
-     },
-     {
-      "name": "Kurt Catti-Schmidt",
-      "email": "kschmi@microsoft.com",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 34
-     },
-     {
-      "name": "Menghan Yang",
-      "email": "myuu@google.com",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 27
-     },
-     {
-      "name": "Michael Wojcicka",
-      "email": "mwoj@google.com",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 51
-     },
-     {
-      "name": "Takashi Toyoshima",
-      "email": "toyoshim@chromium.org",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 57
-     },
-     {
-      "name": "Thomas Lukaszewicz",
-      "email": "tluk@chromium.org",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 57
-     },
-     {
-      "name": "Ayu Goto",
-      "email": "ayugoto@google.com",
-      "glowing": 7,
-      "happy": 4,
-      "counterparts": 25
-     },
-     {
-      "name": "Daniel Murphy",
-      "email": "dmurph@chromium.org",
-      "glowing": 7,
-      "happy": 4,
-      "counterparts": 77
-     },
-     {
-      "name": "Fernando Fiori",
-      "email": "ffiori@microsoft.com",
-      "glowing": 7,
-      "happy": 4,
-      "counterparts": 19
-     },
-     {
-      "name": "Ming-Ying Chung",
-      "email": "mych@chromium.org",
-      "glowing": 7,
-      "happy": 4,
-      "counterparts": 64
-     },
-     {
-      "name": "Wenhu Cheng",
-      "email": "wenhuc@google.com",
-      "glowing": 7,
-      "happy": 4,
-      "counterparts": 42
-     },
-     {
-      "name": "thefrog",
-      "email": "thefrog@chromium.org",
-      "glowing": 7,
-      "happy": 4,
-      "counterparts": 47
-     },
-     {
-      "name": "Adriana Ixba",
-      "email": "aixba@chromium.org",
-      "glowing": 7,
-      "happy": 3,
-      "counterparts": 24
-     },
-     {
-      "name": "Benjamin Beaudry",
-      "email": "benjamin.beaudry@microsoft.com",
-      "glowing": 7,
-      "happy": 3,
-      "counterparts": 19
-     },
-     {
-      "name": "Jean-François Le",
-      "email": "jfle@google.com",
-      "glowing": 7,
-      "happy": 3,
-      "counterparts": 15
-     },
-     {
-      "name": "Peter Conn",
-      "email": "peconn@chromium.org",
-      "glowing": 7,
-      "happy": 3,
-      "counterparts": 20
-     },
-     {
-      "name": "Peter Kang",
-      "email": "peterkang@google.com",
-      "glowing": 7,
-      "happy": 3,
-      "counterparts": 14
-     },
-     {
-      "name": "Tiffany Song",
-      "email": "tiffanysong@google.com",
-      "glowing": 7,
-      "happy": 3,
-      "counterparts": 19
-     },
-     {
-      "name": "Ali Hijazi",
-      "email": "ahijazi@chromium.org",
-      "glowing": 7,
-      "happy": 2,
-      "counterparts": 27
-     },
-     {
-      "name": "Andrew Rayskiy",
-      "email": "greengrape@google.com",
-      "glowing": 7,
-      "happy": 2,
-      "counterparts": 35
-     },
-     {
-      "name": "Dylan Jew",
-      "email": "dylanj@google.com",
-      "glowing": 7,
-      "happy": 2,
-      "counterparts": 10
-     },
-     {
-      "name": "Marijn Kruisselbrink",
-      "email": "mek@chromium.org",
-      "glowing": 7,
-      "happy": 2,
-      "counterparts": 31
-     },
-     {
-      "name": "Vincent Boisselle",
-      "email": "vincb@google.com",
-      "glowing": 7,
-      "happy": 2,
-      "counterparts": 25
-     }
-    ],
-    "reviewers": [
-     {
-      "name": "Greg Thompson",
-      "email": "grt@chromium.org",
-      "glowing": 27,
-      "happy": 13,
-      "counterparts": 104
-     },
-     {
-      "name": "Devlin Cronin",
-      "email": "rdevlin.cronin@chromium.org",
-      "glowing": 18,
-      "happy": 13,
-      "counterparts": 99
-     },
-     {
-      "name": "Vasiliy Telezhnikov",
-      "email": "vasilyt@chromium.org",
-      "glowing": 16,
-      "happy": 3,
-      "counterparts": 54
-     },
-     {
-      "name": "Daniel Cheng",
-      "email": "dcheng@chromium.org",
-      "glowing": 15,
-      "happy": 14,
-      "counterparts": 296
-     },
-     {
-      "name": "Calder Kitagawa",
-      "email": "ckitagawa@chromium.org",
-      "glowing": 15,
-      "happy": 12,
-      "counterparts": 106
-     },
-     {
-      "name": "Sky Malice",
-      "email": "skym@chromium.org",
-      "glowing": 15,
-      "happy": 11,
-      "counterparts": 84
-     },
-     {
-      "name": "Jan Keitel",
-      "email": "jkeitel@google.com",
-      "glowing": 14,
-      "happy": 14,
-      "counterparts": 91
-     },
-     {
-      "name": "Alex Moshchuk",
-      "email": "alexmos@chromium.org",
-      "glowing": 14,
-      "happy": 11,
-      "counterparts": 96
-     },
-     {
-      "name": "Christoph Schwering",
-      "email": "schwering@google.com",
-      "glowing": 13,
-      "happy": 10,
-      "counterparts": 91
-     },
-     {
-      "name": "Dominic Battré",
-      "email": "battre@chromium.org",
-      "glowing": 13,
-      "happy": 8,
-      "counterparts": 87
-     },
-     {
-      "name": "Demetrios Papadopoulos",
-      "email": "dpapad@chromium.org",
-      "glowing": 12,
-      "happy": 10,
-      "counterparts": 191
-     },
-     {
-      "name": "Dibyajyoti Pal",
-      "email": "dibyapal@chromium.org",
-      "glowing": 12,
-      "happy": 10,
-      "counterparts": 42
-     },
-     {
-      "name": "Henrique Nakashima",
-      "email": "hnakashima@chromium.org",
-      "glowing": 12,
-      "happy": 10,
-      "counterparts": 56
-     },
-     {
-      "name": "Marc Treib",
-      "email": "treib@chromium.org",
-      "glowing": 12,
-      "happy": 6,
-      "counterparts": 96
-     },
-     {
-      "name": "Alex Ilin",
-      "email": "alexilin@chromium.org",
-      "glowing": 12,
-      "happy": 5,
-      "counterparts": 99
-     },
-     {
-      "name": "Arthur Sonzogni",
-      "email": "arthursonzogni@chromium.org",
-      "glowing": 11,
-      "happy": 9,
-      "counterparts": 155
-     },
-     {
-      "name": "Kyle Charbonneau",
-      "email": "kylechar@chromium.org",
-      "glowing": 11,
-      "happy": 8,
-      "counterparts": 73
-     },
-     {
-      "name": "Ryan Sultanem",
-      "email": "rsult@google.com",
-      "glowing": 11,
-      "happy": 8,
-      "counterparts": 54
-     },
-     {
-      "name": "Paul Adedeji",
-      "email": "pauladedeji@google.com",
-      "glowing": 11,
-      "happy": 7,
-      "counterparts": 35
-     },
-     {
-      "name": "Mason Freed",
-      "email": "masonf@chromium.org",
-      "glowing": 10,
-      "happy": 10,
-      "counterparts": 71
-     },
-     {
-      "name": "Richard Coles",
-      "email": "torne@chromium.org",
-      "glowing": 9,
-      "happy": 8,
-      "counterparts": 53
-     },
-     {
-      "name": "Andrew Grieve",
-      "email": "agrieve@chromium.org",
-      "glowing": 9,
-      "happy": 7,
-      "counterparts": 116
-     },
-     {
-      "name": "Bo Liu",
-      "email": "boliu@chromium.org",
-      "glowing": 9,
-      "happy": 6,
-      "counterparts": 131
-     },
-     {
-      "name": "Rune Lillesveen",
-      "email": "futhark@chromium.org",
-      "glowing": 9,
-      "happy": 6,
-      "counterparts": 72
-     },
-     {
-      "name": "Hidehiko Abe",
-      "email": "hidehiko@chromium.org",
-      "glowing": 9,
-      "happy": 5,
-      "counterparts": 119
-     },
-     {
-      "name": "Jordan Bayles",
-      "email": "jophba@chromium.org",
-      "glowing": 9,
-      "happy": 5,
-      "counterparts": 38
-     },
-     {
-      "name": "Kaan Alsan",
-      "email": "alsan@chromium.org",
-      "glowing": 9,
-      "happy": 5,
-      "counterparts": 42
-     },
-     {
-      "name": "Scott Haseley",
-      "email": "shaseley@chromium.org",
-      "glowing": 9,
-      "happy": 5,
-      "counterparts": 31
-     },
-     {
-      "name": "Georg Neis",
-      "email": "neis@chromium.org",
-      "glowing": 9,
-      "happy": 1,
-      "counterparts": 18
-     },
-     {
-      "name": "Thomas Guilbert",
-      "email": "tguilbert@chromium.org",
-      "glowing": 8,
-      "happy": 8,
-      "counterparts": 27
-     },
-     {
-      "name": "Łukasz Anforowicz",
-      "email": "lukasza@chromium.org",
-      "glowing": 8,
-      "happy": 8,
-      "counterparts": 42
-     },
-     {
-      "name": "Mohamed Amir Yosef",
-      "email": "mamir@chromium.org",
-      "glowing": 8,
-      "happy": 7,
-      "counterparts": 58
-     },
-     {
-      "name": "Philip Rogers",
-      "email": "pdr@chromium.org",
-      "glowing": 8,
-      "happy": 7,
-      "counterparts": 78
-     },
-     {
-      "name": "Thomas Lukaszewicz",
-      "email": "tluk@chromium.org",
-      "glowing": 8,
-      "happy": 7,
-      "counterparts": 110
-     },
-     {
-      "name": "Dave Tapuska",
-      "email": "dtapuska@chromium.org",
-      "glowing": 8,
-      "happy": 6,
-      "counterparts": 135
-     },
-     {
-      "name": "Linyu He",
-      "email": "linyuh@google.com",
-      "glowing": 8,
-      "happy": 6,
-      "counterparts": 38
-     },
-     {
-      "name": "Charlie Reis",
-      "email": "creis@chromium.org",
-      "glowing": 8,
-      "happy": 5,
-      "counterparts": 91
-     },
-     {
-      "name": "David Bokan",
-      "email": "bokan@chromium.org",
-      "glowing": 8,
-      "happy": 4,
-      "counterparts": 76
-     },
-     {
-      "name": "Nihar Majmudar",
-      "email": "niharm@google.com",
-      "glowing": 8,
-      "happy": 4,
-      "counterparts": 51
-     },
-     {
-      "name": "Tommy Martino",
-      "email": "tmartino@chromium.org",
-      "glowing": 8,
-      "happy": 4,
-      "counterparts": 46
-     },
-     {
-      "name": "Joe Mason",
-      "email": "joenotcharles@google.com",
-      "glowing": 7,
-      "happy": 7,
-      "counterparts": 72
-     },
-     {
-      "name": "Rebekah Potter",
-      "email": "rbpotter@chromium.org",
-      "glowing": 7,
-      "happy": 7,
-      "counterparts": 99
-     },
-     {
-      "name": "Darryl James",
-      "email": "dljames@chromium.org",
-      "glowing": 7,
-      "happy": 6,
-      "counterparts": 117
-     },
-     {
-      "name": "Ian Kilpatrick",
-      "email": "ikilpatrick@chromium.org",
-      "glowing": 7,
-      "happy": 6,
-      "counterparts": 52
-     },
-     {
-      "name": "Jinsuk Kim",
-      "email": "jinsukkim@chromium.org",
-      "glowing": 7,
-      "happy": 6,
-      "counterparts": 57
-     },
-     {
-      "name": "Mark Schillaci",
-      "email": "mschillaci@google.com",
-      "glowing": 7,
-      "happy": 6,
-      "counterparts": 57
-     },
-     {
-      "name": "Rakina Zata Amni",
-      "email": "rakina@chromium.org",
-      "glowing": 7,
-      "happy": 6,
-      "counterparts": 80
-     },
-     {
-      "name": "David Tseng",
-      "email": "dtseng@chromium.org",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 48
-     },
-     {
-      "name": "David Baron",
-      "email": "dbaron@chromium.org",
-      "glowing": 7,
-      "happy": 4,
-      "counterparts": 45
-     },
-     {
-      "name": "Ankush Singh",
-      "email": "ankushkush@google.com",
-      "glowing": 7,
-      "happy": 3,
-      "counterparts": 29
-     },
-     {
-      "name": "Giovanni Ortuno Urquidi",
-      "email": "ortuno@chromium.org",
-      "glowing": 7,
-      "happy": 3,
-      "counterparts": 97
-     },
-     {
-      "name": "Lucia Giorgi",
-      "email": "quacksort@google.com",
-      "glowing": 7,
-      "happy": 2,
-      "counterparts": 14
-     },
-     {
-      "name": "Steve Becker",
-      "email": "stevebe@microsoft.com",
-      "glowing": 7,
-      "happy": 2,
-      "counterparts": 7
-     },
-     {
-      "name": "Antonio Sartori",
-      "email": "antoniosartori@chromium.org",
-      "glowing": 6,
-      "happy": 6,
-      "counterparts": 79
-     },
-     {
-      "name": "Avi Drissman",
-      "email": "avi@chromium.org",
-      "glowing": 6,
-      "happy": 6,
-      "counterparts": 116
-     },
-     {
-      "name": "Reilly Grant",
-      "email": "reillyg@chromium.org",
-      "glowing": 6,
-      "happy": 6,
-      "counterparts": 80
-     },
-     {
-      "name": "Dana Fried",
-      "email": "dfried@chromium.org",
-      "glowing": 6,
-      "happy": 5,
-      "counterparts": 167
-     },
-     {
-      "name": "Daniel Murphy",
-      "email": "dmurph@chromium.org",
-      "glowing": 6,
-      "happy": 5,
-      "counterparts": 44
-     },
-     {
-      "name": "Ioana Treib",
-      "email": "ioanap@chromium.org",
-      "glowing": 6,
-      "happy": 5,
-      "counterparts": 32
-     },
-     {
-      "name": "Keren Zhu",
-      "email": "kerenzhu@chromium.org",
-      "glowing": 6,
-      "happy": 5,
-      "counterparts": 82
-     },
-     {
-      "name": "Mark Mentovai",
-      "email": "mark@chromium.org",
-      "glowing": 6,
-      "happy": 5,
-      "counterparts": 47
-     },
-     {
-      "name": "Patrick Monette",
-      "email": "pmonette@chromium.org",
-      "glowing": 6,
-      "happy": 5,
-      "counterparts": 25
-     },
-     {
-      "name": "Sirisha Kavuluru",
-      "email": "skavuluru@google.com",
-      "glowing": 6,
-      "happy": 5,
-      "counterparts": 54
-     },
-     {
-      "name": "Jihad Hanna",
-      "email": "jihadghanna@google.com",
-      "glowing": 6,
-      "happy": 3,
-      "counterparts": 62
-     },
-     {
-      "name": "Bryant Chandler",
-      "email": "bryantchandler@chromium.org",
-      "glowing": 5,
-      "happy": 5,
-      "counterparts": 59
-     },
-     {
-      "name": "Etienne Pierre-Doray",
-      "email": "etiennep@chromium.org",
-      "glowing": 5,
-      "happy": 5,
-      "counterparts": 39
-     },
-     {
-      "name": "Gauthier Ambard",
-      "email": "gambard@chromium.org",
-      "glowing": 5,
-      "happy": 5,
-      "counterparts": 91
-     },
-     {
-      "name": "Kenichi Ishibashi",
-      "email": "bashi@chromium.org",
-      "glowing": 5,
-      "happy": 5,
-      "counterparts": 65
-     },
-     {
-      "name": "Patrick Noland",
-      "email": "pnoland@chromium.org",
-      "glowing": 5,
-      "happy": 5,
-      "counterparts": 56
-     },
-     {
-      "name": "Robert Flack",
-      "email": "flackr@chromium.org",
-      "glowing": 5,
-      "happy": 5,
-      "counterparts": 49
-     },
-     {
-      "name": "Tomasz Wiszkowski",
-      "email": "ender@google.com",
-      "glowing": 5,
-      "happy": 5,
-      "counterparts": 63
-     },
-     {
-      "name": "Dan H",
-      "email": "harringtond@chromium.org",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 83
-     },
-     {
-      "name": "David Roger",
-      "email": "droger@chromium.org",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 55
-     },
-     {
-      "name": "Duncan Mercer",
-      "email": "mercerd@google.com",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 40
-     },
-     {
-      "name": "Luc Nguyen",
-      "email": "lucnguyen@google.com",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 30
-     },
-     {
-      "name": "Maks Orlovich",
-      "email": "morlovich@chromium.org",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 56
-     },
-     {
-      "name": "Mikel Astiz",
-      "email": "mastiz@chromium.org",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 63
-     },
-     {
-      "name": "Olivia Saul",
-      "email": "osaul@google.com",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 35
-     },
-     {
-      "name": "S Ganesh",
-      "email": "ganesh@chromium.org",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 19
-     },
-     {
-      "name": "Takashi Toyoshima",
-      "email": "toyoshim@chromium.org",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 81
-     },
-     {
-      "name": "Tommy Nyquist",
-      "email": "nyquist@chromium.org",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 56
-     },
-     {
-      "name": "Andrew Rayskiy",
-      "email": "greengrape@google.com",
-      "glowing": 5,
-      "happy": 3,
-      "counterparts": 21
-     },
-     {
-      "name": "Guido Urdaneta",
-      "email": "guidou@chromium.org",
-      "glowing": 5,
-      "happy": 3,
-      "counterparts": 30
-     },
-     {
-      "name": "Josiah Kiehl",
-      "email": "kiehl@google.com",
-      "glowing": 5,
-      "happy": 3,
-      "counterparts": 27
-     },
-     {
-      "name": "Mike Dougherty",
-      "email": "michaeldo@chromium.org",
-      "glowing": 5,
-      "happy": 3,
-      "counterparts": 57
-     },
-     {
-      "name": "Rushan Suleymanov",
-      "email": "rushans@google.com",
-      "glowing": 5,
-      "happy": 3,
-      "counterparts": 34
-     },
-     {
-      "name": "Tibor Goldschwendt",
-      "email": "tiborg@chromium.org",
-      "glowing": 5,
-      "happy": 3,
-      "counterparts": 39
-     },
-     {
-      "name": "mmenke",
-      "email": "mmenke@chromium.org",
-      "glowing": 5,
-      "happy": 3,
-      "counterparts": 69
-     },
-     {
-      "name": "Justin Cohen",
-      "email": "justincohen@google.com",
-      "glowing": 5,
-      "happy": 2,
-      "counterparts": 27
-     },
-     {
-      "name": "Xi Han",
-      "email": "hanxi@chromium.org",
-      "glowing": 5,
-      "happy": 2,
-      "counterparts": 39
-     },
-     {
-      "name": "Boris Sazonov",
-      "email": "bsazonov@chromium.org",
-      "glowing": 4,
-      "happy": 4,
-      "counterparts": 55
-     },
-     {
-      "name": "Fiaz Muhammad",
-      "email": "mfiaz@google.com",
-      "glowing": 4,
-      "happy": 4,
-      "counterparts": 30
-     },
-     {
-      "name": "Hiroki Nakagawa",
-      "email": "nhiroki@chromium.org",
-      "glowing": 4,
-      "happy": 4,
-      "counterparts": 35
-     },
-     {
-      "name": "James Cook",
-      "email": "jamescook@chromium.org",
-      "glowing": 4,
-      "happy": 4,
-      "counterparts": 70
-     },
-     {
-      "name": "Marijn Kruisselbrink",
-      "email": "mek@chromium.org",
-      "glowing": 4,
-      "happy": 4,
-      "counterparts": 29
-     },
-     {
-      "name": "Nico Weber",
-      "email": "thakis@chromium.org",
-      "glowing": 4,
-      "happy": 4,
-      "counterparts": 161
-     },
-     {
-      "name": "Riley Tatum",
-      "email": "rtatum@google.com",
-      "glowing": 4,
-      "happy": 4,
-      "counterparts": 30
-     },
-     {
-      "name": "Scott Yoder",
-      "email": "scottyoder@google.com",
-      "glowing": 4,
-      "happy": 4,
-      "counterparts": 29
-     },
-     {
-      "name": "Stephen McGruer",
-      "email": "smcgruer@chromium.org",
-      "glowing": 4,
-      "happy": 4,
-      "counterparts": 37
-     },
-     {
-      "name": "Adam Norberg",
-      "email": "norberg@google.com",
-      "glowing": 4,
-      "happy": 3,
-      "counterparts": 12
-     }
-    ]
-   },
-   "ai": [
-    {
-     "text": "Ugh apparently just clicking +1 in the toolbar gives you no warning that you're about to be posting slop comments. Please disregard. LGTM!",
-     "score": -0.8,
-     "month": "2026-11",
-     "role": "reviewer"
-    },
-    {
-     "text": "AI slop!!!",
-     "score": -0.8,
-     "month": "2026-06",
-     "role": "reviewer"
-    },
-    {
-     "text": "We're well past the point where we need a non-agent to intervene. We can continue after that point.",
-     "score": -0.7,
-     "month": "2026-11",
-     "role": "reviewer"
-    },
-    {
-     "text": "uuu AI slop. This calls for a void `std::visit` with the logic inside (given that the if branch after that only executes for ReadyState& anyway)",
-     "score": -0.7,
-     "month": "2026-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "I feel that this effort is adding noise to the tree and needs to be approved at a higher level, was this discussed on chromium-dev or elsewhere? Could this be structured as a single file per directly? I really do not think this is well thought out.",
-     "score": -0.7,
-     "month": "2026-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "OK i _think_ i am now talking to a human being.\n\nhave you seen my comments stating that this is a complex fix for a hypothetical issue yet?\n\nThis change will not be approved without an actual evidence that this is a problem that (a) exists and (b) can't be fixed by search engines.\n\nThis fix does not belong here.",
-     "score": -0.7,
-     "month": "2026-09",
-     "role": "reviewer"
-    },
-    {
-     "text": "this is garbage",
-     "score": -0.7,
-     "month": "2026-05",
-     "role": "author"
-    },
-    {
-     "text": "disregard; this is accidental AI shenanigans",
-     "score": -0.6,
-     "month": "2026-11",
-     "role": "reviewer"
-    },
-    {
-     "text": "Is this just an AI generated change? There's so much unnecessary null checking of things that cannot be null, and way unit tests that ensure if the thing that can't be null isn't null, that the code doesn't hallucinate a non-null when we forward the intent.\n\nPlease remove the unnecessary null checks, and the tests that are purely change-detection and don't represent realistic ways the code could ever fail.",
-     "score": -0.6,
-     "month": "2026-09",
-     "role": "reviewer"
-    },
-    {
-     "text": "Have a human rewrite this, please. It's impenetrable.",
-     "score": -0.6,
-     "month": "2026-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "Nit for future; please reply to each specific comment with *just* the reply to that comment, not all four replies in all four comment threads!",
-     "score": -0.6,
-     "month": "2026-11",
-     "role": "reviewer"
-    },
-    {
-     "text": "I'm struggling to steer you towards a better solution so please ask your human to do that.",
-     "score": -0.6,
-     "month": "2026-11",
-     "role": "reviewer"
-    },
-    {
-     "text": "Since I see an increasing number of CLs sent out without verification, I request authors to self-review and verify AI output _before_ sending it out, to improve velocity on _both_ the author side _and_ the reviewer side.",
-     "score": -0.6,
-     "month": "2026-10",
-     "role": "reviewer"
-    },
-    {
-     "text": "The text below this line is mostly AI slop. Please add useful context for someone not familiar with the project to understand what is happening.",
-     "score": -0.6,
-     "month": "2026-08",
-     "role": "reviewer"
-    },
-    {
-     "text": "Nobody is going to read this AI slop description. Neither you or I ;-)\n\nI think you can just explain the idea (e.g. modernizing toward std::string_view) and explain why you are doing that? (Performance maybe?) Readability maybe (?)",
-     "score": -0.6,
-     "month": "2026-10",
-     "role": "reviewer"
-    },
-    {
-     "text": "Disregard slop",
-     "score": -0.6,
-     "month": "2026-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "This still looks like hand-wavy AI slop (and sorry if I'm wrong). Just remove it.",
-     "score": -0.6,
-     "month": "2026-06",
-     "role": "reviewer"
-    },
-    {
-     "text": "this description reads like llm slop. Too boring to read till the end and sprinkled with relevant nitty details. Please make it more concise.",
-     "score": -0.6,
-     "month": "2026-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "Invalid: Please get to know GCedHeapVector.",
-     "score": -0.6,
-     "month": "2026-02",
-     "role": "author"
-    },
-    {
-     "text": "It seems odd to point out compilation errors, since, you know, the bots are green. That, and there's a call to gfx::ToEnclosingRect just 2 lines above in the existing code.",
-     "score": -0.6,
-     "month": "2026-06",
-     "role": "author"
-    }
-   ],
-   "ai_left_out": {
-    "screened": 18,
-    "long_or_linked": 312
-   }
-  },
-  "2025": {
-   "weeks": [
-    "2025-W51",
-    "2025-W52"
-   ],
-   "n_trivial": 4341,
-   "total": {
-    "n": 12284,
-    "mean": 0.0126,
-    "glowing": 0.0092,
-    "angry": 0.0146,
-    "ai": 15
-   },
-   "dist": [
-    [
-     -0.7,
-     1
-    ],
-    [
-     -0.6,
-     8
-    ],
-    [
-     -0.5,
-     7
-    ],
-    [
-     -0.4,
-     9
-    ],
-    [
-     -0.3,
-     154
-    ],
-    [
-     -0.2,
-     201
-    ],
-    [
-     -0.1,
-     464
-    ],
-    [
-     0.0,
-     9938
-    ],
-    [
-     0.1,
-     739
-    ],
-    [
-     0.2,
-     224
-    ],
-    [
-     0.3,
-     426
-    ],
-    [
-     0.4,
-     40
-    ],
-    [
-     0.5,
-     69
-    ],
-    [
-     0.6,
-     3
-    ],
-    [
-     0.8,
-     1
-    ]
-   ],
-   "happy": {
-    "authors": [
-     {
-      "name": "Andrew Vuong",
-      "email": "akvuong@google.com",
-      "glowing": 2,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Anton Goncharenko",
-      "email": "agonch@google.com",
-      "glowing": 2,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Andrew Rayskiy",
-      "email": "greengrape@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Aviv Kiss",
-      "email": "avivkiss@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 9
-     },
-     {
-      "name": "Daniel Cheng",
-      "email": "dcheng@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Jack Thiesen",
-      "email": "jthiesen@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 8
-     },
-     {
-      "name": "James Leung",
-      "email": "jamesleung@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Judith Hemp",
-      "email": "hempjudith@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 7
-     },
-     {
-      "name": "Kristi Saney",
-      "email": "kristislee@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Yisi Yu",
-      "email": "yuyisi@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 7
-     }
-    ],
-    "reviewers": [
-     {
-      "name": "Łukasz Anforowicz",
-      "email": "lukasza@chromium.org",
-      "glowing": 2,
-      "happy": 2,
-      "counterparts": 6
-     },
-     {
-      "name": "Christoph Schwering",
-      "email": "schwering@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 13
-     },
-     {
-      "name": "Daniel Cheng",
-      "email": "dcheng@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 23
-     },
-     {
-      "name": "Devlin Cronin",
-      "email": "rdevlin.cronin@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 8
-     },
-     {
-      "name": "Francois Pierre Doray",
-      "email": "fdoray@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Patrick Noland",
-      "email": "pnoland@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Philip Rogers",
-      "email": "pdr@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Tomasz Wiszkowski",
-      "email": "ender@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 7
-     }
-    ]
-   },
-   "ai": [
-    {
-     "text": "I concur that the TODO appears obsolete since the coverage builds work without it.\n\nI'm not sure I see much value in severing the history with AI here but LGTM for this case.",
-     "score": -0.2,
-     "month": "2025-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "FYI - I went back and forth with the Gemini and it turned out that it only can see the diff. That's why it complained about the missing lock.\n\nAt the end of the discussion, it acknowledged this change is correct.",
-     "score": -0.2,
-     "month": "2025-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "SGTM, I see TODO's as documentation trackers more-so than \"must do's\".\n\nHence my hesitation to use AI to cut-out those documentation links, in general.",
-     "score": -0.1,
-     "month": "2025-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "The whole \"You are an expert...\" thing seems silly to me too. Actually, I'm unsure if this is useful; anecdotally, I don't see much difference with and without such prefaces though I note others use them. I've removed it for now.\n\nI've moved the substance of the agent prompt into a new lit style guide doc, ptal.",
-     "score": -0.1,
-     "month": "2025-12",
-     "role": "author"
-    },
-    {
-     "text": "removed",
-     "score": -0.1,
-     "month": "2025-12",
-     "role": "author"
-    }
-   ],
-   "ai_left_out": {
-    "screened": 6,
-    "long_or_linked": 4
-   }
-  },
-  "2025-12": {
-   "weeks": [
-    "2025-W51",
-    "2025-W52"
-   ],
-   "n_trivial": 4341,
-   "total": {
-    "n": 12284,
-    "mean": 0.0126,
-    "glowing": 0.0092,
-    "angry": 0.0146,
-    "ai": 15
-   },
-   "dist": [
-    [
-     -0.7,
-     1
-    ],
-    [
-     -0.6,
-     8
-    ],
-    [
-     -0.5,
-     7
-    ],
-    [
-     -0.4,
-     9
-    ],
-    [
-     -0.3,
-     154
-    ],
-    [
-     -0.2,
-     201
-    ],
-    [
-     -0.1,
-     464
-    ],
-    [
-     0.0,
-     9938
-    ],
-    [
-     0.1,
-     739
-    ],
-    [
-     0.2,
-     224
-    ],
-    [
-     0.3,
-     426
-    ],
-    [
-     0.4,
-     40
-    ],
-    [
-     0.5,
-     69
-    ],
-    [
-     0.6,
-     3
-    ],
-    [
-     0.8,
-     1
-    ]
-   ],
-   "happy": {
-    "authors": [
-     {
-      "name": "Andrew Vuong",
-      "email": "akvuong@google.com",
-      "glowing": 2,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Anton Goncharenko",
-      "email": "agonch@google.com",
-      "glowing": 2,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Andrew Rayskiy",
-      "email": "greengrape@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Aviv Kiss",
-      "email": "avivkiss@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 9
-     },
-     {
-      "name": "Daniel Cheng",
-      "email": "dcheng@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Jack Thiesen",
-      "email": "jthiesen@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 8
-     },
-     {
-      "name": "James Leung",
-      "email": "jamesleung@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Judith Hemp",
-      "email": "hempjudith@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 7
-     },
-     {
-      "name": "Kristi Saney",
-      "email": "kristislee@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Yisi Yu",
-      "email": "yuyisi@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 7
-     }
-    ],
-    "reviewers": [
-     {
-      "name": "Łukasz Anforowicz",
-      "email": "lukasza@chromium.org",
-      "glowing": 2,
-      "happy": 2,
-      "counterparts": 6
-     },
-     {
-      "name": "Christoph Schwering",
-      "email": "schwering@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 13
-     },
-     {
-      "name": "Daniel Cheng",
-      "email": "dcheng@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 23
-     },
-     {
-      "name": "Devlin Cronin",
-      "email": "rdevlin.cronin@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 8
-     },
-     {
-      "name": "Francois Pierre Doray",
-      "email": "fdoray@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Patrick Noland",
-      "email": "pnoland@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Philip Rogers",
-      "email": "pdr@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 6
-     },
-     {
-      "name": "Tomasz Wiszkowski",
-      "email": "ender@google.com",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 7
-     }
-    ]
-   },
-   "ai": [
-    {
-     "text": "I concur that the TODO appears obsolete since the coverage builds work without it.\n\nI'm not sure I see much value in severing the history with AI here but LGTM for this case.",
-     "score": -0.2,
-     "month": "2025-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "FYI - I went back and forth with the Gemini and it turned out that it only can see the diff. That's why it complained about the missing lock.\n\nAt the end of the discussion, it acknowledged this change is correct.",
-     "score": -0.2,
-     "month": "2025-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "SGTM, I see TODO's as documentation trackers more-so than \"must do's\".\n\nHence my hesitation to use AI to cut-out those documentation links, in general.",
-     "score": -0.1,
-     "month": "2025-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "The whole \"You are an expert...\" thing seems silly to me too. Actually, I'm unsure if this is useful; anecdotally, I don't see much difference with and without such prefaces though I note others use them. I've removed it for now.\n\nI've moved the substance of the agent prompt into a new lit style guide doc, ptal.",
-     "score": -0.1,
-     "month": "2025-12",
-     "role": "author"
-    },
-    {
-     "text": "removed",
-     "score": -0.1,
-     "month": "2025-12",
-     "role": "author"
-    }
-   ],
-   "ai_left_out": {
-    "screened": 6,
-    "long_or_linked": 4
-   }
-  },
-  "2026": {
-   "weeks": [
-    "2026-W01",
-    "2026-W50"
-   ],
-   "n_trivial": 206509,
-   "total": {
-    "n": 594910,
-    "mean": 0.0105,
+    "n": 615236,
+    "mean": 0.0108,
     "glowing": 0.0077,
-    "angry": 0.0155,
-    "ai": 1765
+    "angry": 0.015,
+    "ai": 1816
    },
    "dist": [
     [
@@ -2729,55 +617,55 @@
     ],
     [
      -0.6,
-     321
+     327
     ],
     [
      -0.5,
-     325
+     328
     ],
     [
      -0.4,
-     757
+     762
     ],
     [
      -0.3,
-     7755
+     7795
     ],
     [
      -0.2,
-     11050
+     11177
     ],
     [
      -0.1,
-     27707
+     27954
     ],
     [
      0.0,
-     475718
+     492881
     ],
     [
      0.1,
-     34396
+     35938
     ],
     [
      0.2,
-     10158
+     10658
     ],
     [
      0.3,
-     22086
+     22643
     ],
     [
      0.4,
-     1973
+     2041
     ],
     [
      0.5,
-     2511
+     2577
     ],
     [
      0.6,
-     72
+     74
     ],
     [
      0.7,
@@ -2804,37 +692,44 @@
      {
       "name": "Helmut Januschka",
       "email": "helmut@januschka.com",
-      "glowing": 27,
-      "happy": 22,
-      "counterparts": 239
+      "glowing": 28,
+      "happy": 23,
+      "counterparts": 249
      },
      {
       "name": "James Cook",
       "email": "jamescook@chromium.org",
       "glowing": 22,
       "happy": 12,
-      "counterparts": 103
+      "counterparts": 107
+     },
+     {
+      "name": "Calder Kitagawa",
+      "email": "ckitagawa@chromium.org",
+      "glowing": 21,
+      "happy": 14,
+      "counterparts": 97
      },
      {
       "name": "Devon Loehr",
       "email": "dloehr@google.com",
       "glowing": 21,
       "happy": 4,
-      "counterparts": 25
-     },
-     {
-      "name": "Calder Kitagawa",
-      "email": "ckitagawa@chromium.org",
-      "glowing": 19,
-      "happy": 12,
-      "counterparts": 93
+      "counterparts": 28
      },
      {
       "name": "Andrew Grieve",
       "email": "agrieve@chromium.org",
-      "glowing": 18,
+      "glowing": 19,
       "happy": 8,
-      "counterparts": 128
+      "counterparts": 131
+     },
+     {
+      "name": "Anton Goncharenko",
+      "email": "agonch@google.com",
+      "glowing": 19,
+      "happy": 4,
+      "counterparts": 22
      },
      {
       "name": "Alex Moshchuk",
@@ -2855,14 +750,7 @@
       "email": "ender@google.com",
       "glowing": 17,
       "happy": 6,
-      "counterparts": 93
-     },
-     {
-      "name": "Anton Goncharenko",
-      "email": "agonch@google.com",
-      "glowing": 17,
-      "happy": 4,
-      "counterparts": 21
+      "counterparts": 102
      },
      {
       "name": "Lucia Giorgi",
@@ -2872,25 +760,32 @@
       "counterparts": 40
      },
      {
+      "name": "Devlin Cronin",
+      "email": "rdevlin.cronin@chromium.org",
+      "glowing": 16,
+      "happy": 5,
+      "counterparts": 49
+     },
+     {
       "name": "Jakob Koblinsky",
       "email": "jkoblinsky@google.com",
       "glowing": 16,
       "happy": 4,
-      "counterparts": 16
+      "counterparts": 17
+     },
+     {
+      "name": "Liam Brady",
+      "email": "lbrady@google.com",
+      "glowing": 16,
+      "happy": 3,
+      "counterparts": 21
      },
      {
       "name": "Antonio Sartori",
       "email": "antoniosartori@chromium.org",
       "glowing": 15,
       "happy": 7,
-      "counterparts": 65
-     },
-     {
-      "name": "Devlin Cronin",
-      "email": "rdevlin.cronin@chromium.org",
-      "glowing": 15,
-      "happy": 5,
-      "counterparts": 49
+      "counterparts": 68
      },
      {
       "name": "Fernando Ramirez",
@@ -2904,14 +799,7 @@
       "email": "wfh@chromium.org",
       "glowing": 15,
       "happy": 5,
-      "counterparts": 49
-     },
-     {
-      "name": "Liam Brady",
-      "email": "lbrady@google.com",
-      "glowing": 15,
-      "happy": 3,
-      "counterparts": 20
+      "counterparts": 50
      },
      {
       "name": "Michael Wilson",
@@ -2921,11 +809,18 @@
       "counterparts": 15
      },
      {
+      "name": "Thomas Anderson",
+      "email": "thomasanderson@chromium.org",
+      "glowing": 13,
+      "happy": 13,
+      "counterparts": 196
+     },
+     {
       "name": "Mason Freed",
       "email": "masonf@chromium.org",
       "glowing": 13,
       "happy": 10,
-      "counterparts": 78
+      "counterparts": 79
      },
      {
       "name": "Gazal Agarwal",
@@ -2935,25 +830,32 @@
       "counterparts": 128
      },
      {
-      "name": "Thomas Anderson",
-      "email": "thomasanderson@chromium.org",
+      "name": "Daniel Cheng",
+      "email": "dcheng@chromium.org",
       "glowing": 12,
       "happy": 12,
-      "counterparts": 188
+      "counterparts": 88
+     },
+     {
+      "name": "Chris Fredrickson",
+      "email": "cfredric@chromium.org",
+      "glowing": 12,
+      "happy": 10,
+      "counterparts": 72
      },
      {
       "name": "Sky Malice",
       "email": "skym@chromium.org",
       "glowing": 12,
       "happy": 10,
-      "counterparts": 70
+      "counterparts": 71
      },
      {
       "name": "Mitsuru Oshima",
       "email": "oshima@chromium.org",
       "glowing": 12,
       "happy": 8,
-      "counterparts": 106
+      "counterparts": 107
      },
      {
       "name": "Eva Su",
@@ -2963,25 +865,25 @@
       "counterparts": 45
      },
      {
-      "name": "Daniel Cheng",
-      "email": "dcheng@chromium.org",
-      "glowing": 11,
-      "happy": 11,
-      "counterparts": 83
+      "name": "Masa Fujita",
+      "email": "massan@google.com",
+      "glowing": 12,
+      "happy": 7,
+      "counterparts": 40
      },
      {
       "name": "Andrew Paseltiner",
       "email": "apaseltiner@chromium.org",
       "glowing": 11,
       "happy": 10,
-      "counterparts": 154
+      "counterparts": 155
      },
      {
-      "name": "Chris Fredrickson",
-      "email": "cfredric@chromium.org",
+      "name": "Evan Stade",
+      "email": "evanstade@microsoft.com",
       "glowing": 11,
-      "happy": 10,
-      "counterparts": 72
+      "happy": 9,
+      "counterparts": 83
      },
      {
       "name": "Mikel Astiz",
@@ -2991,25 +893,32 @@
       "counterparts": 67
      },
      {
-      "name": "Masa Fujita",
-      "email": "massan@google.com",
+      "name": "manuk hovanesian",
+      "email": "manukh@chromium.org",
       "glowing": 11,
-      "happy": 7,
-      "counterparts": 38
+      "happy": 6,
+      "counterparts": 37
      },
      {
       "name": "mmenke",
       "email": "mmenke@chromium.org",
       "glowing": 11,
       "happy": 6,
-      "counterparts": 44
+      "counterparts": 45
      },
      {
       "name": "Nate Chapin",
       "email": "japhet@chromium.org",
       "glowing": 11,
       "happy": 5,
-      "counterparts": 50
+      "counterparts": 55
+     },
+     {
+      "name": "Ayu Goto",
+      "email": "ayugoto@google.com",
+      "glowing": 11,
+      "happy": 4,
+      "counterparts": 27
      },
      {
       "name": "Kacper Bajkiewicz",
@@ -3019,32 +928,32 @@
       "counterparts": 20
      },
      {
+      "name": "Michal Mocny",
+      "email": "mmocny@chromium.org",
+      "glowing": 11,
+      "happy": 3,
+      "counterparts": 26
+     },
+     {
       "name": "Arthur Sonzogni",
       "email": "arthursonzogni@chromium.org",
       "glowing": 10,
       "happy": 10,
-      "counterparts": 121
-     },
-     {
-      "name": "Evan Stade",
-      "email": "evanstade@microsoft.com",
-      "glowing": 10,
-      "happy": 8,
-      "counterparts": 79
+      "counterparts": 123
      },
      {
       "name": "Arthur Milchior",
       "email": "arthurmilchior@chromium.org",
       "glowing": 10,
       "happy": 7,
-      "counterparts": 131
+      "counterparts": 133
      },
      {
-      "name": "manuk hovanesian",
-      "email": "manukh@chromium.org",
+      "name": "Eriko Kurimoto",
+      "email": "elkurin@chromium.org",
       "glowing": 10,
-      "happy": 5,
-      "counterparts": 37
+      "happy": 7,
+      "counterparts": 115
      },
      {
       "name": "Anthi Orfanou",
@@ -3054,32 +963,32 @@
       "counterparts": 26
      },
      {
-      "name": "Michal Mocny",
-      "email": "mmocny@chromium.org",
-      "glowing": 10,
-      "happy": 3,
-      "counterparts": 24
-     },
-     {
       "name": "Jan Wilken Dörrie",
       "email": "jdoerrie@chromium.org",
       "glowing": 10,
       "happy": 2,
-      "counterparts": 24
+      "counterparts": 25
      },
      {
       "name": "Jordan Bayles",
       "email": "jophba@chromium.org",
       "glowing": 9,
       "happy": 9,
-      "counterparts": 70
+      "counterparts": 74
+     },
+     {
+      "name": "Dana Fried",
+      "email": "dfried@chromium.org",
+      "glowing": 9,
+      "happy": 8,
+      "counterparts": 63
      },
      {
       "name": "Josiah Kiehl",
       "email": "kiehl@google.com",
       "glowing": 9,
       "happy": 8,
-      "counterparts": 59
+      "counterparts": 60
      },
      {
       "name": "Cammie Smith Barnes",
@@ -3089,18 +998,11 @@
       "counterparts": 79
      },
      {
-      "name": "Eriko Kurimoto",
-      "email": "elkurin@chromium.org",
-      "glowing": 9,
-      "happy": 7,
-      "counterparts": 113
-     },
-     {
       "name": "Henrique Nakashima",
       "email": "hnakashima@chromium.org",
       "glowing": 9,
       "happy": 7,
-      "counterparts": 59
+      "counterparts": 61
      },
      {
       "name": "Keren Zhu",
@@ -3114,7 +1016,7 @@
       "email": "hidehiko@chromium.org",
       "glowing": 9,
       "happy": 5,
-      "counterparts": 44
+      "counterparts": 45
      },
      {
       "name": "Kaan Alsan",
@@ -3131,6 +1033,13 @@
       "counterparts": 11
      },
      {
+      "name": "Vlad Krot",
+      "email": "vkrot@google.com",
+      "glowing": 9,
+      "happy": 3,
+      "counterparts": 48
+     },
+     {
       "name": "Pierre-Laurent Coirier",
       "email": "plcoirier@google.com",
       "glowing": 9,
@@ -3142,14 +1051,14 @@
       "email": "pmeuleman@chromium.org",
       "glowing": 9,
       "happy": 2,
-      "counterparts": 28
+      "counterparts": 29
      },
      {
-      "name": "Dana Fried",
-      "email": "dfried@chromium.org",
+      "name": "Achuith Bhandarkar",
+      "email": "achuith@chromium.org",
       "glowing": 8,
-      "happy": 7,
-      "counterparts": 63
+      "happy": 8,
+      "counterparts": 100
      },
      {
       "name": "Moe Ahmadi",
@@ -3157,6 +1066,20 @@
       "glowing": 8,
       "happy": 7,
       "counterparts": 52
+     },
+     {
+      "name": "Javier Fernandez",
+      "email": "jfernandez@igalia.com",
+      "glowing": 8,
+      "happy": 6,
+      "counterparts": 34
+     },
+     {
+      "name": "Kurt Catti-Schmidt",
+      "email": "kschmi@microsoft.com",
+      "glowing": 8,
+      "happy": 6,
+      "counterparts": 37
      },
      {
       "name": "Adam Yao",
@@ -3170,7 +1093,7 @@
       "email": "andreaorru@chromium.org",
       "glowing": 8,
       "happy": 5,
-      "counterparts": 40
+      "counterparts": 42
      },
      {
       "name": "Kirubel",
@@ -3184,14 +1107,14 @@
       "email": "lucasradaelli@google.com",
       "glowing": 8,
       "happy": 5,
-      "counterparts": 35
+      "counterparts": 37
      },
      {
       "name": "Sophie Chang",
       "email": "sophiechang@chromium.org",
       "glowing": 8,
       "happy": 5,
-      "counterparts": 57
+      "counterparts": 58
      },
      {
       "name": "Samar Chehade",
@@ -3212,7 +1135,7 @@
       "email": "avivkiss@google.com",
       "glowing": 8,
       "happy": 3,
-      "counterparts": 46
+      "counterparts": 47
      },
      {
       "name": "Viktoriya Bryhider",
@@ -3240,35 +1163,28 @@
       "email": "wylieb@google.com",
       "glowing": 8,
       "happy": 2,
-      "counterparts": 56
+      "counterparts": 59
      },
      {
       "name": "Justin Lulejian",
       "email": "jlulejian@chromium.org",
       "glowing": 8,
       "happy": 2,
-      "counterparts": 32
+      "counterparts": 34
      },
      {
       "name": "Kunjan Patel",
       "email": "ksukh@chromium.org",
       "glowing": 8,
       "happy": 2,
-      "counterparts": 35
+      "counterparts": 36
      },
      {
       "name": "Patrick Noland",
       "email": "pnoland@chromium.org",
       "glowing": 8,
       "happy": 2,
-      "counterparts": 18
-     },
-     {
-      "name": "Vlad Krot",
-      "email": "vkrot@google.com",
-      "glowing": 8,
-      "happy": 2,
-      "counterparts": 44
+      "counterparts": 21
      },
      {
       "name": "Steve Becker",
@@ -3278,18 +1194,25 @@
       "counterparts": 13
      },
      {
-      "name": "Achuith Bhandarkar",
-      "email": "achuith@chromium.org",
-      "glowing": 7,
-      "happy": 7,
-      "counterparts": 95
-     },
-     {
       "name": "David Bienvenu",
       "email": "davidbienvenu@chromium.org",
       "glowing": 7,
       "happy": 7,
-      "counterparts": 143
+      "counterparts": 154
+     },
+     {
+      "name": "Gauthier Ambard",
+      "email": "gambard@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 57
+     },
+     {
+      "name": "Jack Thiesen",
+      "email": "jthiesen@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 44
      },
      {
       "name": "Patrick Monette",
@@ -3303,7 +1226,7 @@
       "email": "blundell@chromium.org",
       "glowing": 7,
       "happy": 5,
-      "counterparts": 42
+      "counterparts": 43
      },
      {
       "name": "Ginny Huang",
@@ -3311,20 +1234,6 @@
       "glowing": 7,
       "happy": 5,
       "counterparts": 41
-     },
-     {
-      "name": "Javier Fernandez",
-      "email": "jfernandez@igalia.com",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 34
-     },
-     {
-      "name": "Kurt Catti-Schmidt",
-      "email": "kschmi@microsoft.com",
-      "glowing": 7,
-      "happy": 5,
-      "counterparts": 34
      },
      {
       "name": "Menghan Yang",
@@ -3355,18 +1264,18 @@
       "counterparts": 56
      },
      {
-      "name": "Ayu Goto",
-      "email": "ayugoto@google.com",
-      "glowing": 7,
-      "happy": 4,
-      "counterparts": 25
-     },
-     {
       "name": "Daniel Murphy",
       "email": "dmurph@chromium.org",
       "glowing": 7,
       "happy": 4,
       "counterparts": 77
+     },
+     {
+      "name": "Dominic Farolino",
+      "email": "dom@chromium.org",
+      "glowing": 7,
+      "happy": 4,
+      "counterparts": 33
      },
      {
       "name": "Fernando Fiori",
@@ -3380,14 +1289,14 @@
       "email": "mych@chromium.org",
       "glowing": 7,
       "happy": 4,
-      "counterparts": 64
+      "counterparts": 67
      },
      {
       "name": "Wenhu Cheng",
       "email": "wenhuc@google.com",
       "glowing": 7,
       "happy": 4,
-      "counterparts": 40
+      "counterparts": 41
      },
      {
       "name": "thefrog",
@@ -3401,7 +1310,7 @@
       "email": "aixba@chromium.org",
       "glowing": 7,
       "happy": 3,
-      "counterparts": 24
+      "counterparts": 26
      },
      {
       "name": "Benjamin Beaudry",
@@ -3436,7 +1345,7 @@
       "email": "peterkang@google.com",
       "glowing": 7,
       "happy": 3,
-      "counterparts": 14
+      "counterparts": 15
      },
      {
       "name": "Tiffany Song",
@@ -3450,7 +1359,7 @@
       "email": "ahijazi@chromium.org",
       "glowing": 7,
       "happy": 2,
-      "counterparts": 27
+      "counterparts": 28
      },
      {
       "name": "Dylan Jew",
@@ -3471,28 +1380,7 @@
       "email": "vincb@google.com",
       "glowing": 7,
       "happy": 2,
-      "counterparts": 25
-     },
-     {
-      "name": "utzcoz",
-      "email": "utzcoz@gmail.com",
-      "glowing": 7,
-      "happy": 2,
-      "counterparts": 31
-     },
-     {
-      "name": "Gaston Rodriguez",
-      "email": "gastonr@microsoft.com",
-      "glowing": 7,
-      "happy": 1,
-      "counterparts": 24
-     },
-     {
-      "name": "David Pennington",
-      "email": "dpenning@chromium.org",
-      "glowing": 6,
-      "happy": 6,
-      "counterparts": 53
+      "counterparts": 26
      }
     ],
     "reviewers": [
@@ -3501,7 +1389,7 @@
       "email": "grt@chromium.org",
       "glowing": 27,
       "happy": 13,
-      "counterparts": 103
+      "counterparts": 108
      },
      {
       "name": "Devlin Cronin",
@@ -3515,21 +1403,21 @@
       "email": "vasilyt@chromium.org",
       "glowing": 16,
       "happy": 3,
-      "counterparts": 54
+      "counterparts": 55
      },
      {
       "name": "Calder Kitagawa",
       "email": "ckitagawa@chromium.org",
       "glowing": 15,
       "happy": 12,
-      "counterparts": 106
+      "counterparts": 108
      },
      {
       "name": "Sky Malice",
       "email": "skym@chromium.org",
       "glowing": 15,
       "happy": 11,
-      "counterparts": 82
+      "counterparts": 83
      },
      {
       "name": "Jan Keitel",
@@ -3543,77 +1431,77 @@
       "email": "dcheng@chromium.org",
       "glowing": 14,
       "happy": 13,
-      "counterparts": 286
+      "counterparts": 297
      },
      {
       "name": "Alex Moshchuk",
       "email": "alexmos@chromium.org",
       "glowing": 14,
       "happy": 11,
-      "counterparts": 96
+      "counterparts": 97
+     },
+     {
+      "name": "Christoph Schwering",
+      "email": "schwering@google.com",
+      "glowing": 13,
+      "happy": 10,
+      "counterparts": 88
      },
      {
       "name": "Dominic Battré",
       "email": "battre@chromium.org",
       "glowing": 13,
       "happy": 8,
-      "counterparts": 87
+      "counterparts": 88
      },
      {
       "name": "Demetrios Papadopoulos",
       "email": "dpapad@chromium.org",
       "glowing": 12,
       "happy": 10,
-      "counterparts": 186
+      "counterparts": 191
      },
      {
       "name": "Dibyajyoti Pal",
       "email": "dibyapal@chromium.org",
       "glowing": 12,
       "happy": 10,
-      "counterparts": 41
+      "counterparts": 44
      },
      {
       "name": "Henrique Nakashima",
       "email": "hnakashima@chromium.org",
       "glowing": 12,
       "happy": 10,
-      "counterparts": 56
+      "counterparts": 57
      },
      {
-      "name": "Christoph Schwering",
-      "email": "schwering@google.com",
+      "name": "Kyle Charbonneau",
+      "email": "kylechar@chromium.org",
       "glowing": 12,
       "happy": 9,
-      "counterparts": 87
+      "counterparts": 75
      },
      {
       "name": "Marc Treib",
       "email": "treib@chromium.org",
       "glowing": 12,
       "happy": 6,
-      "counterparts": 95
+      "counterparts": 96
      },
      {
       "name": "Alex Ilin",
       "email": "alexilin@chromium.org",
       "glowing": 12,
       "happy": 5,
-      "counterparts": 97
+      "counterparts": 100
      },
      {
       "name": "Arthur Sonzogni",
       "email": "arthursonzogni@chromium.org",
       "glowing": 11,
       "happy": 9,
-      "counterparts": 155
-     },
-     {
-      "name": "Kyle Charbonneau",
-      "email": "kylechar@chromium.org",
-      "glowing": 11,
-      "happy": 8,
-      "counterparts": 71
+      "counterparts": 158
      },
      {
       "name": "Ryan Sultanem",
@@ -3627,14 +1515,14 @@
       "email": "pauladedeji@google.com",
       "glowing": 11,
       "happy": 7,
-      "counterparts": 35
+      "counterparts": 38
      },
      {
       "name": "Mason Freed",
       "email": "masonf@chromium.org",
       "glowing": 10,
       "happy": 10,
-      "counterparts": 70
+      "counterparts": 72
      },
      {
       "name": "Richard Coles",
@@ -3648,56 +1536,70 @@
       "email": "boliu@chromium.org",
       "glowing": 9,
       "happy": 6,
-      "counterparts": 130
+      "counterparts": 132
      },
      {
       "name": "Rune Lillesveen",
       "email": "futhark@chromium.org",
       "glowing": 9,
       "happy": 6,
-      "counterparts": 71
+      "counterparts": 74
      },
      {
       "name": "Hidehiko Abe",
       "email": "hidehiko@chromium.org",
       "glowing": 9,
       "happy": 5,
-      "counterparts": 113
+      "counterparts": 116
      },
      {
       "name": "Jordan Bayles",
       "email": "jophba@chromium.org",
       "glowing": 9,
       "happy": 5,
-      "counterparts": 38
+      "counterparts": 39
      },
      {
       "name": "Kaan Alsan",
       "email": "alsan@chromium.org",
       "glowing": 9,
       "happy": 5,
-      "counterparts": 42
+      "counterparts": 43
      },
      {
       "name": "Georg Neis",
       "email": "neis@chromium.org",
       "glowing": 9,
       "happy": 1,
-      "counterparts": 17
+      "counterparts": 19
+     },
+     {
+      "name": "Thomas Guilbert",
+      "email": "tguilbert@chromium.org",
+      "glowing": 8,
+      "happy": 8,
+      "counterparts": 28
+     },
+     {
+      "name": "Philip Rogers",
+      "email": "pdr@chromium.org",
+      "glowing": 8,
+      "happy": 7,
+      "counterparts": 79
      },
      {
       "name": "Thomas Lukaszewicz",
       "email": "tluk@chromium.org",
       "glowing": 8,
       "happy": 7,
-      "counterparts": 108
+      "counterparts": 109
      },
      {
       "name": "Andrew Grieve",
       "email": "agrieve@chromium.org",
       "glowing": 8,
       "happy": 6,
-      "counterparts": 116
+      "counterparts": 119
      },
      {
       "name": "Dave Tapuska",
@@ -3718,7 +1620,14 @@
       "email": "creis@chromium.org",
       "glowing": 8,
       "happy": 5,
-      "counterparts": 91
+      "counterparts": 92
+     },
+     {
+      "name": "David Tseng",
+      "email": "dtseng@chromium.org",
+      "glowing": 8,
+      "happy": 5,
+      "counterparts": 47
      },
      {
       "name": "Scott Haseley",
@@ -3732,63 +1641,77 @@
       "email": "bokan@chromium.org",
       "glowing": 8,
       "happy": 4,
-      "counterparts": 73
+      "counterparts": 78
      },
      {
       "name": "Nihar Majmudar",
       "email": "niharm@google.com",
       "glowing": 8,
       "happy": 4,
-      "counterparts": 51
+      "counterparts": 53
      },
      {
       "name": "Tommy Martino",
       "email": "tmartino@chromium.org",
       "glowing": 8,
       "happy": 4,
-      "counterparts": 45
+      "counterparts": 46
+     },
+     {
+      "name": "Antonio Sartori",
+      "email": "antoniosartori@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 80
+     },
+     {
+      "name": "Avi Drissman",
+      "email": "avi@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 123
      },
      {
       "name": "Joe Mason",
       "email": "joenotcharles@google.com",
       "glowing": 7,
       "happy": 7,
-      "counterparts": 72
+      "counterparts": 73
      },
      {
       "name": "Mohamed Amir Yosef",
       "email": "mamir@chromium.org",
       "glowing": 7,
       "happy": 7,
-      "counterparts": 54
+      "counterparts": 55
      },
      {
       "name": "Rebekah Potter",
       "email": "rbpotter@chromium.org",
       "glowing": 7,
       "happy": 7,
-      "counterparts": 99
+      "counterparts": 101
      },
      {
-      "name": "Thomas Guilbert",
-      "email": "tguilbert@chromium.org",
+      "name": "Łukasz Anforowicz",
+      "email": "lukasza@chromium.org",
       "glowing": 7,
       "happy": 7,
-      "counterparts": 27
+      "counterparts": 41
      },
      {
       "name": "Darryl James",
       "email": "dljames@chromium.org",
       "glowing": 7,
       "happy": 6,
-      "counterparts": 116
+      "counterparts": 118
      },
      {
       "name": "Ian Kilpatrick",
       "email": "ikilpatrick@chromium.org",
       "glowing": 7,
       "happy": 6,
-      "counterparts": 52
+      "counterparts": 53
      },
      {
       "name": "Jinsuk Kim",
@@ -3802,49 +1725,42 @@
       "email": "mschillaci@google.com",
       "glowing": 7,
       "happy": 6,
-      "counterparts": 57
-     },
-     {
-      "name": "Philip Rogers",
-      "email": "pdr@chromium.org",
-      "glowing": 7,
-      "happy": 6,
-      "counterparts": 77
+      "counterparts": 58
      },
      {
       "name": "Rakina Zata Amni",
       "email": "rakina@chromium.org",
       "glowing": 7,
       "happy": 6,
-      "counterparts": 79
+      "counterparts": 83
      },
      {
-      "name": "David Tseng",
-      "email": "dtseng@chromium.org",
+      "name": "Takashi Toyoshima",
+      "email": "toyoshim@chromium.org",
       "glowing": 7,
       "happy": 5,
-      "counterparts": 46
+      "counterparts": 85
      },
      {
       "name": "David Baron",
       "email": "dbaron@chromium.org",
       "glowing": 7,
       "happy": 4,
-      "counterparts": 43
+      "counterparts": 47
      },
      {
       "name": "Ankush Singh",
       "email": "ankushkush@google.com",
       "glowing": 7,
       "happy": 3,
-      "counterparts": 29
+      "counterparts": 30
      },
      {
       "name": "Giovanni Ortuno Urquidi",
       "email": "ortuno@chromium.org",
       "glowing": 7,
       "happy": 3,
-      "counterparts": 96
+      "counterparts": 97
      },
      {
       "name": "Lucia Giorgi",
@@ -3858,49 +1774,35 @@
       "email": "stevebe@microsoft.com",
       "glowing": 7,
       "happy": 2,
-      "counterparts": 7
+      "counterparts": 8
      },
      {
-      "name": "Antonio Sartori",
-      "email": "antoniosartori@chromium.org",
+      "name": "Etienne Pierre-Doray",
+      "email": "etiennep@chromium.org",
       "glowing": 6,
       "happy": 6,
-      "counterparts": 78
-     },
-     {
-      "name": "Avi Drissman",
-      "email": "avi@chromium.org",
-      "glowing": 6,
-      "happy": 6,
-      "counterparts": 114
-     },
-     {
-      "name": "Łukasz Anforowicz",
-      "email": "lukasza@chromium.org",
-      "glowing": 6,
-      "happy": 6,
-      "counterparts": 41
+      "counterparts": 40
      },
      {
       "name": "Dana Fried",
       "email": "dfried@chromium.org",
       "glowing": 6,
       "happy": 5,
-      "counterparts": 166
+      "counterparts": 170
      },
      {
       "name": "Daniel Murphy",
       "email": "dmurph@chromium.org",
       "glowing": 6,
       "happy": 5,
-      "counterparts": 43
+      "counterparts": 44
      },
      {
       "name": "Ioana Treib",
       "email": "ioanap@chromium.org",
       "glowing": 6,
       "happy": 5,
-      "counterparts": 32
+      "counterparts": 33
      },
      {
       "name": "Keren Zhu",
@@ -3914,14 +1816,14 @@
       "email": "mark@chromium.org",
       "glowing": 6,
       "happy": 5,
-      "counterparts": 47
+      "counterparts": 48
      },
      {
       "name": "Patrick Monette",
       "email": "pmonette@chromium.org",
       "glowing": 6,
       "happy": 5,
-      "counterparts": 25
+      "counterparts": 26
      },
      {
       "name": "Sirisha Kavuluru",
@@ -3931,6 +1833,13 @@
       "counterparts": 53
      },
      {
+      "name": "Steven Holte",
+      "email": "holte@chromium.org",
+      "glowing": 6,
+      "happy": 4,
+      "counterparts": 25
+     },
+     {
       "name": "Jihad Hanna",
       "email": "jihadghanna@google.com",
       "glowing": 6,
@@ -3938,53 +1847,53 @@
       "counterparts": 60
      },
      {
+      "name": "Xi Han",
+      "email": "hanxi@chromium.org",
+      "glowing": 6,
+      "happy": 3,
+      "counterparts": 39
+     },
+     {
       "name": "Bryant Chandler",
       "email": "bryantchandler@chromium.org",
       "glowing": 5,
       "happy": 5,
-      "counterparts": 59
-     },
-     {
-      "name": "Etienne Pierre-Doray",
-      "email": "etiennep@chromium.org",
-      "glowing": 5,
-      "happy": 5,
-      "counterparts": 39
+      "counterparts": 62
      },
      {
       "name": "Gauthier Ambard",
       "email": "gambard@chromium.org",
       "glowing": 5,
       "happy": 5,
-      "counterparts": 90
+      "counterparts": 91
      },
      {
       "name": "Kenichi Ishibashi",
       "email": "bashi@chromium.org",
       "glowing": 5,
       "happy": 5,
-      "counterparts": 65
+      "counterparts": 66
      },
      {
       "name": "Reilly Grant",
       "email": "reillyg@chromium.org",
       "glowing": 5,
       "happy": 5,
-      "counterparts": 78
+      "counterparts": 79
      },
      {
       "name": "Dan H",
       "email": "harringtond@chromium.org",
       "glowing": 5,
       "happy": 4,
-      "counterparts": 82
+      "counterparts": 84
      },
      {
       "name": "David Roger",
       "email": "droger@chromium.org",
       "glowing": 5,
       "happy": 4,
-      "counterparts": 53
+      "counterparts": 54
      },
      {
       "name": "Duncan Mercer",
@@ -3998,14 +1907,14 @@
       "email": "lucnguyen@google.com",
       "glowing": 5,
       "happy": 4,
-      "counterparts": 29
+      "counterparts": 32
      },
      {
       "name": "Maks Orlovich",
       "email": "morlovich@chromium.org",
       "glowing": 5,
       "happy": 4,
-      "counterparts": 55
+      "counterparts": 58
      },
      {
       "name": "Mikel Astiz",
@@ -4019,28 +1928,21 @@
       "email": "osaul@google.com",
       "glowing": 5,
       "happy": 4,
-      "counterparts": 34
+      "counterparts": 35
      },
      {
       "name": "S Ganesh",
       "email": "ganesh@chromium.org",
       "glowing": 5,
       "happy": 4,
-      "counterparts": 19
-     },
-     {
-      "name": "Takashi Toyoshima",
-      "email": "toyoshim@chromium.org",
-      "glowing": 5,
-      "happy": 4,
-      "counterparts": 81
+      "counterparts": 20
      },
      {
       "name": "Guido Urdaneta",
       "email": "guidou@chromium.org",
       "glowing": 5,
       "happy": 3,
-      "counterparts": 30
+      "counterparts": 32
      },
      {
       "name": "Josiah Kiehl",
@@ -4054,35 +1956,42 @@
       "email": "michaeldo@chromium.org",
       "glowing": 5,
       "happy": 3,
-      "counterparts": 55
+      "counterparts": 56
      },
      {
       "name": "Rushan Suleymanov",
       "email": "rushans@google.com",
       "glowing": 5,
       "happy": 3,
-      "counterparts": 34
+      "counterparts": 35
+     },
+     {
+      "name": "Tibor Goldschwendt",
+      "email": "tiborg@chromium.org",
+      "glowing": 5,
+      "happy": 3,
+      "counterparts": 39
      },
      {
       "name": "mmenke",
       "email": "mmenke@chromium.org",
       "glowing": 5,
       "happy": 3,
-      "counterparts": 67
+      "counterparts": 69
      },
      {
       "name": "Justin Cohen",
       "email": "justincohen@google.com",
       "glowing": 5,
       "happy": 2,
-      "counterparts": 26
+      "counterparts": 27
      },
      {
-      "name": "Xi Han",
-      "email": "hanxi@chromium.org",
+      "name": "Lucas Radaelli",
+      "email": "lucasradaelli@google.com",
       "glowing": 5,
       "happy": 2,
-      "counterparts": 39
+      "counterparts": 28
      },
      {
       "name": "Boris Sazonov",
@@ -4096,21 +2005,21 @@
       "email": "mfiaz@google.com",
       "glowing": 4,
       "happy": 4,
-      "counterparts": 29
+      "counterparts": 35
      },
      {
       "name": "Hiroki Nakagawa",
       "email": "nhiroki@chromium.org",
       "glowing": 4,
       "happy": 4,
-      "counterparts": 34
+      "counterparts": 37
      },
      {
       "name": "James Cook",
       "email": "jamescook@chromium.org",
       "glowing": 4,
       "happy": 4,
-      "counterparts": 68
+      "counterparts": 76
      },
      {
       "name": "Marijn Kruisselbrink",
@@ -4124,14 +2033,14 @@
       "email": "thakis@chromium.org",
       "glowing": 4,
       "happy": 4,
-      "counterparts": 155
+      "counterparts": 161
      },
      {
       "name": "Patrick Noland",
       "email": "pnoland@chromium.org",
       "glowing": 4,
       "happy": 4,
-      "counterparts": 55
+      "counterparts": 58
      },
      {
       "name": "Riley Tatum",
@@ -4159,14 +2068,14 @@
       "email": "smcgruer@chromium.org",
       "glowing": 4,
       "happy": 4,
-      "counterparts": 37
+      "counterparts": 39
      },
      {
       "name": "Tomasz Wiszkowski",
       "email": "ender@google.com",
       "glowing": 4,
       "happy": 4,
-      "counterparts": 60
+      "counterparts": 61
      },
      {
       "name": "Tommy Nyquist",
@@ -4174,27 +2083,6 @@
       "glowing": 4,
       "happy": 4,
       "counterparts": 55
-     },
-     {
-      "name": "Adam Norberg",
-      "email": "norberg@google.com",
-      "glowing": 4,
-      "happy": 3,
-      "counterparts": 12
-     },
-     {
-      "name": "Adam Rice",
-      "email": "ricea@chromium.org",
-      "glowing": 4,
-      "happy": 3,
-      "counterparts": 68
-     },
-     {
-      "name": "Chris Fredrickson",
-      "email": "cfredric@chromium.org",
-      "glowing": 4,
-      "happy": 3,
-      "counterparts": 32
      }
     ]
    },
@@ -4284,6 +2172,12 @@
      "role": "reviewer"
     },
     {
+     "text": "We need incognito tests to test incognito behavior. If we are stubbing the wrong thing today and the test(s) are not checking what we want them to be checking based on their names, we should fix it, not \"remove the unused stubs\".\n\nI don't think I should need to explain this, this is an integral part of being a responsible developer. I may have even missed this in `testBegin_setsIntentParameters_incognito` and we may need to go back and fix that.\n\nSpeak to your human.",
+     "score": -0.6,
+     "month": "2026-12",
+     "role": "reviewer"
+    },
+    {
      "text": "Nobody is going to read this AI slop description. Neither you or I ;-)\n\nI think you can just explain the idea (e.g. modernizing toward std::string_view) and explain why you are doing that? (Performance maybe?) Readability maybe (?)",
      "score": -0.6,
      "month": "2026-10",
@@ -4312,17 +2206,1795 @@
      "score": -0.6,
      "month": "2026-02",
      "role": "author"
+    }
+   ],
+   "ai_left_out": {
+    "screened": 17,
+    "long_or_linked": 315
+   }
+  },
+  "2025": {
+   "weeks": [
+    "2025-W52",
+    "2025-W52"
+   ],
+   "n_trivial": 920,
+   "total": {
+    "n": 2389,
+    "mean": 0.014,
+    "glowing": 0.01,
+    "angry": 0.01,
+    "ai": 2
+   },
+   "dist": [
+    [
+     -0.6,
+     1
+    ],
+    [
+     -0.5,
+     1
+    ],
+    [
+     -0.4,
+     2
+    ],
+    [
+     -0.3,
+     20
+    ],
+    [
+     -0.2,
+     42
+    ],
+    [
+     -0.1,
+     106
+    ],
+    [
+     0.0,
+     1904
+    ],
+    [
+     0.1,
+     159
+    ],
+    [
+     0.2,
+     53
+    ],
+    [
+     0.3,
+     77
+    ],
+    [
+     0.4,
+     12
+    ],
+    [
+     0.5,
+     12
+    ]
+   ],
+   "happy": {
+    "authors": [],
+    "reviewers": []
+   },
+   "ai": [
+    {
+     "text": "removed",
+     "score": -0.1,
+     "month": "2025-12",
+     "role": "author"
+    }
+   ],
+   "ai_left_out": {
+    "screened": 1,
+    "long_or_linked": 0
+   }
+  },
+  "2025-12": {
+   "weeks": [
+    "2025-W52",
+    "2025-W52"
+   ],
+   "n_trivial": 920,
+   "total": {
+    "n": 2389,
+    "mean": 0.014,
+    "glowing": 0.01,
+    "angry": 0.01,
+    "ai": 2
+   },
+   "dist": [
+    [
+     -0.6,
+     1
+    ],
+    [
+     -0.5,
+     1
+    ],
+    [
+     -0.4,
+     2
+    ],
+    [
+     -0.3,
+     20
+    ],
+    [
+     -0.2,
+     42
+    ],
+    [
+     -0.1,
+     106
+    ],
+    [
+     0.0,
+     1904
+    ],
+    [
+     0.1,
+     159
+    ],
+    [
+     0.2,
+     53
+    ],
+    [
+     0.3,
+     77
+    ],
+    [
+     0.4,
+     12
+    ],
+    [
+     0.5,
+     12
+    ]
+   ],
+   "happy": {
+    "authors": [],
+    "reviewers": []
+   },
+   "ai": [
+    {
+     "text": "removed",
+     "score": -0.1,
+     "month": "2025-12",
+     "role": "author"
+    }
+   ],
+   "ai_left_out": {
+    "screened": 1,
+    "long_or_linked": 0
+   }
+  },
+  "2026": {
+   "weeks": [
+    "2026-W01",
+    "2026-W51"
+   ],
+   "n_trivial": 212774,
+   "total": {
+    "n": 612847,
+    "mean": 0.0108,
+    "glowing": 0.0077,
+    "angry": 0.0151,
+    "ai": 1814
+   },
+   "dist": [
+    [
+     -0.9,
+     3
+    ],
+    [
+     -0.8,
+     13
+    ],
+    [
+     -0.7,
+     21
+    ],
+    [
+     -0.6,
+     326
+    ],
+    [
+     -0.5,
+     327
+    ],
+    [
+     -0.4,
+     760
+    ],
+    [
+     -0.3,
+     7775
+    ],
+    [
+     -0.2,
+     11135
+    ],
+    [
+     -0.1,
+     27848
+    ],
+    [
+     0.0,
+     490977
+    ],
+    [
+     0.1,
+     35779
+    ],
+    [
+     0.2,
+     10605
+    ],
+    [
+     0.3,
+     22566
+    ],
+    [
+     0.4,
+     2029
+    ],
+    [
+     0.5,
+     2565
+    ],
+    [
+     0.6,
+     74
+    ],
+    [
+     0.7,
+     25
+    ],
+    [
+     0.8,
+     16
+    ],
+    [
+     0.9,
+     3
+    ]
+   ],
+   "happy": {
+    "authors": [
+     {
+      "name": "Scott Haseley",
+      "email": "shaseley@chromium.org",
+      "glowing": 29,
+      "happy": 2,
+      "counterparts": 20
+     },
+     {
+      "name": "Helmut Januschka",
+      "email": "helmut@januschka.com",
+      "glowing": 28,
+      "happy": 23,
+      "counterparts": 249
+     },
+     {
+      "name": "James Cook",
+      "email": "jamescook@chromium.org",
+      "glowing": 22,
+      "happy": 12,
+      "counterparts": 107
+     },
+     {
+      "name": "Calder Kitagawa",
+      "email": "ckitagawa@chromium.org",
+      "glowing": 21,
+      "happy": 14,
+      "counterparts": 96
+     },
+     {
+      "name": "Devon Loehr",
+      "email": "dloehr@google.com",
+      "glowing": 21,
+      "happy": 4,
+      "counterparts": 25
+     },
+     {
+      "name": "Andrew Grieve",
+      "email": "agrieve@chromium.org",
+      "glowing": 19,
+      "happy": 8,
+      "counterparts": 131
+     },
+     {
+      "name": "Alex Moshchuk",
+      "email": "alexmos@chromium.org",
+      "glowing": 18,
+      "happy": 5,
+      "counterparts": 23
+     },
+     {
+      "name": "Luke Deng",
+      "email": "lukedeng@google.com",
+      "glowing": 18,
+      "happy": 5,
+      "counterparts": 47
+     },
+     {
+      "name": "Tomasz Wiszkowski",
+      "email": "ender@google.com",
+      "glowing": 17,
+      "happy": 6,
+      "counterparts": 102
+     },
+     {
+      "name": "Anton Goncharenko",
+      "email": "agonch@google.com",
+      "glowing": 17,
+      "happy": 4,
+      "counterparts": 21
+     },
+     {
+      "name": "Lucia Giorgi",
+      "email": "quacksort@google.com",
+      "glowing": 16,
+      "happy": 6,
+      "counterparts": 40
+     },
+     {
+      "name": "Jakob Koblinsky",
+      "email": "jkoblinsky@google.com",
+      "glowing": 16,
+      "happy": 4,
+      "counterparts": 17
+     },
+     {
+      "name": "Liam Brady",
+      "email": "lbrady@google.com",
+      "glowing": 16,
+      "happy": 3,
+      "counterparts": 21
+     },
+     {
+      "name": "Antonio Sartori",
+      "email": "antoniosartori@chromium.org",
+      "glowing": 15,
+      "happy": 7,
+      "counterparts": 68
+     },
+     {
+      "name": "Devlin Cronin",
+      "email": "rdevlin.cronin@chromium.org",
+      "glowing": 15,
+      "happy": 5,
+      "counterparts": 49
+     },
+     {
+      "name": "Fernando Ramirez",
+      "email": "ferny@google.com",
+      "glowing": 15,
+      "happy": 5,
+      "counterparts": 44
+     },
+     {
+      "name": "Will Harris",
+      "email": "wfh@chromium.org",
+      "glowing": 15,
+      "happy": 5,
+      "counterparts": 50
+     },
+     {
+      "name": "Michael Wilson",
+      "email": "mjwilson@chromium.org",
+      "glowing": 14,
+      "happy": 4,
+      "counterparts": 15
+     },
+     {
+      "name": "Thomas Anderson",
+      "email": "thomasanderson@chromium.org",
+      "glowing": 13,
+      "happy": 13,
+      "counterparts": 196
+     },
+     {
+      "name": "Mason Freed",
+      "email": "masonf@chromium.org",
+      "glowing": 13,
+      "happy": 10,
+      "counterparts": 79
+     },
+     {
+      "name": "Gazal Agarwal",
+      "email": "agazal@google.com",
+      "glowing": 13,
+      "happy": 7,
+      "counterparts": 128
+     },
+     {
+      "name": "Chris Fredrickson",
+      "email": "cfredric@chromium.org",
+      "glowing": 12,
+      "happy": 10,
+      "counterparts": 72
+     },
+     {
+      "name": "Sky Malice",
+      "email": "skym@chromium.org",
+      "glowing": 12,
+      "happy": 10,
+      "counterparts": 71
+     },
+     {
+      "name": "Mitsuru Oshima",
+      "email": "oshima@chromium.org",
+      "glowing": 12,
+      "happy": 8,
+      "counterparts": 107
+     },
+     {
+      "name": "Eva Su",
+      "email": "evasu@chromium.org",
+      "glowing": 12,
+      "happy": 7,
+      "counterparts": 45
+     },
+     {
+      "name": "Daniel Cheng",
+      "email": "dcheng@chromium.org",
+      "glowing": 11,
+      "happy": 11,
+      "counterparts": 87
+     },
+     {
+      "name": "Andrew Paseltiner",
+      "email": "apaseltiner@chromium.org",
+      "glowing": 11,
+      "happy": 10,
+      "counterparts": 155
+     },
+     {
+      "name": "Evan Stade",
+      "email": "evanstade@microsoft.com",
+      "glowing": 11,
+      "happy": 9,
+      "counterparts": 83
+     },
+     {
+      "name": "Mikel Astiz",
+      "email": "mastiz@chromium.org",
+      "glowing": 11,
+      "happy": 8,
+      "counterparts": 67
+     },
+     {
+      "name": "Masa Fujita",
+      "email": "massan@google.com",
+      "glowing": 11,
+      "happy": 7,
+      "counterparts": 40
+     },
+     {
+      "name": "mmenke",
+      "email": "mmenke@chromium.org",
+      "glowing": 11,
+      "happy": 6,
+      "counterparts": 45
+     },
+     {
+      "name": "Nate Chapin",
+      "email": "japhet@chromium.org",
+      "glowing": 11,
+      "happy": 5,
+      "counterparts": 55
+     },
+     {
+      "name": "Ayu Goto",
+      "email": "ayugoto@google.com",
+      "glowing": 11,
+      "happy": 4,
+      "counterparts": 27
+     },
+     {
+      "name": "Kacper Bajkiewicz",
+      "email": "kbajkiewicz@google.com",
+      "glowing": 11,
+      "happy": 4,
+      "counterparts": 20
+     },
+     {
+      "name": "Michal Mocny",
+      "email": "mmocny@chromium.org",
+      "glowing": 11,
+      "happy": 3,
+      "counterparts": 26
+     },
+     {
+      "name": "Arthur Sonzogni",
+      "email": "arthursonzogni@chromium.org",
+      "glowing": 10,
+      "happy": 10,
+      "counterparts": 122
+     },
+     {
+      "name": "Arthur Milchior",
+      "email": "arthurmilchior@chromium.org",
+      "glowing": 10,
+      "happy": 7,
+      "counterparts": 133
+     },
+     {
+      "name": "Eriko Kurimoto",
+      "email": "elkurin@chromium.org",
+      "glowing": 10,
+      "happy": 7,
+      "counterparts": 115
+     },
+     {
+      "name": "manuk hovanesian",
+      "email": "manukh@chromium.org",
+      "glowing": 10,
+      "happy": 5,
+      "counterparts": 37
+     },
+     {
+      "name": "Anthi Orfanou",
+      "email": "anthie@google.com",
+      "glowing": 10,
+      "happy": 4,
+      "counterparts": 26
+     },
+     {
+      "name": "Jan Wilken Dörrie",
+      "email": "jdoerrie@chromium.org",
+      "glowing": 10,
+      "happy": 2,
+      "counterparts": 25
+     },
+     {
+      "name": "Jordan Bayles",
+      "email": "jophba@chromium.org",
+      "glowing": 9,
+      "happy": 9,
+      "counterparts": 74
+     },
+     {
+      "name": "Dana Fried",
+      "email": "dfried@chromium.org",
+      "glowing": 9,
+      "happy": 8,
+      "counterparts": 63
+     },
+     {
+      "name": "Josiah Kiehl",
+      "email": "kiehl@google.com",
+      "glowing": 9,
+      "happy": 8,
+      "counterparts": 59
+     },
+     {
+      "name": "Cammie Smith Barnes",
+      "email": "cammie@chromium.org",
+      "glowing": 9,
+      "happy": 7,
+      "counterparts": 79
+     },
+     {
+      "name": "Henrique Nakashima",
+      "email": "hnakashima@chromium.org",
+      "glowing": 9,
+      "happy": 7,
+      "counterparts": 61
+     },
+     {
+      "name": "Keren Zhu",
+      "email": "kerenzhu@chromium.org",
+      "glowing": 9,
+      "happy": 7,
+      "counterparts": 74
+     },
+     {
+      "name": "Hidehiko Abe",
+      "email": "hidehiko@chromium.org",
+      "glowing": 9,
+      "happy": 5,
+      "counterparts": 45
+     },
+     {
+      "name": "Kaan Alsan",
+      "email": "alsan@chromium.org",
+      "glowing": 9,
+      "happy": 4,
+      "counterparts": 43
+     },
+     {
+      "name": "Aditya Batra",
+      "email": "adibatra@google.com",
+      "glowing": 9,
+      "happy": 3,
+      "counterparts": 11
+     },
+     {
+      "name": "Vlad Krot",
+      "email": "vkrot@google.com",
+      "glowing": 9,
+      "happy": 3,
+      "counterparts": 48
+     },
+     {
+      "name": "Pierre-Laurent Coirier",
+      "email": "plcoirier@google.com",
+      "glowing": 9,
+      "happy": 2,
+      "counterparts": 8
+     },
+     {
+      "name": "Pâris Meuleman",
+      "email": "pmeuleman@chromium.org",
+      "glowing": 9,
+      "happy": 2,
+      "counterparts": 29
+     },
+     {
+      "name": "Achuith Bhandarkar",
+      "email": "achuith@chromium.org",
+      "glowing": 8,
+      "happy": 8,
+      "counterparts": 100
+     },
+     {
+      "name": "Moe Ahmadi",
+      "email": "mahmadi@chromium.org",
+      "glowing": 8,
+      "happy": 7,
+      "counterparts": 52
+     },
+     {
+      "name": "Javier Fernandez",
+      "email": "jfernandez@igalia.com",
+      "glowing": 8,
+      "happy": 6,
+      "counterparts": 34
+     },
+     {
+      "name": "Kurt Catti-Schmidt",
+      "email": "kschmi@microsoft.com",
+      "glowing": 8,
+      "happy": 6,
+      "counterparts": 37
+     },
+     {
+      "name": "Adam Yao",
+      "email": "adamyao@google.com",
+      "glowing": 8,
+      "happy": 5,
+      "counterparts": 44
+     },
+     {
+      "name": "Andrea Orru",
+      "email": "andreaorru@chromium.org",
+      "glowing": 8,
+      "happy": 5,
+      "counterparts": 41
+     },
+     {
+      "name": "Kirubel",
+      "email": "kaklilu@chromium.org",
+      "glowing": 8,
+      "happy": 5,
+      "counterparts": 41
+     },
+     {
+      "name": "Lucas Radaelli",
+      "email": "lucasradaelli@google.com",
+      "glowing": 8,
+      "happy": 5,
+      "counterparts": 37
+     },
+     {
+      "name": "Sophie Chang",
+      "email": "sophiechang@chromium.org",
+      "glowing": 8,
+      "happy": 5,
+      "counterparts": 58
+     },
+     {
+      "name": "Samar Chehade",
+      "email": "samarchehade@google.com",
+      "glowing": 8,
+      "happy": 4,
+      "counterparts": 25
+     },
+     {
+      "name": "Samuel Attard",
+      "email": "samuel.r.attard@gmail.com",
+      "glowing": 8,
+      "happy": 4,
+      "counterparts": 34
+     },
+     {
+      "name": "Aviv Kiss",
+      "email": "avivkiss@google.com",
+      "glowing": 8,
+      "happy": 3,
+      "counterparts": 46
+     },
+     {
+      "name": "Viktoriya Bryhider",
+      "email": "vbryhider@microsoft.com",
+      "glowing": 8,
+      "happy": 3,
+      "counterparts": 25
+     },
+     {
+      "name": "Yao Xiao",
+      "email": "yaoxia@chromium.org",
+      "glowing": 8,
+      "happy": 3,
+      "counterparts": 28
+     },
+     {
+      "name": "Łukasz Barczyński",
+      "email": "lbarczynski@google.com",
+      "glowing": 8,
+      "happy": 3,
+      "counterparts": 28
+     },
+     {
+      "name": "Brandon Wylie",
+      "email": "wylieb@google.com",
+      "glowing": 8,
+      "happy": 2,
+      "counterparts": 59
+     },
+     {
+      "name": "Justin Lulejian",
+      "email": "jlulejian@chromium.org",
+      "glowing": 8,
+      "happy": 2,
+      "counterparts": 33
+     },
+     {
+      "name": "Kunjan Patel",
+      "email": "ksukh@chromium.org",
+      "glowing": 8,
+      "happy": 2,
+      "counterparts": 36
+     },
+     {
+      "name": "Patrick Noland",
+      "email": "pnoland@chromium.org",
+      "glowing": 8,
+      "happy": 2,
+      "counterparts": 20
+     },
+     {
+      "name": "Steve Becker",
+      "email": "stevebe@microsoft.com",
+      "glowing": 8,
+      "happy": 1,
+      "counterparts": 13
+     },
+     {
+      "name": "David Bienvenu",
+      "email": "davidbienvenu@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 153
+     },
+     {
+      "name": "Gauthier Ambard",
+      "email": "gambard@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 57
+     },
+     {
+      "name": "Patrick Monette",
+      "email": "pmonette@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 87
+     },
+     {
+      "name": "Colin Blundell",
+      "email": "blundell@chromium.org",
+      "glowing": 7,
+      "happy": 5,
+      "counterparts": 43
+     },
+     {
+      "name": "Ginny Huang",
+      "email": "ginnyhuang@chromium.org",
+      "glowing": 7,
+      "happy": 5,
+      "counterparts": 41
+     },
+     {
+      "name": "Menghan Yang",
+      "email": "myuu@google.com",
+      "glowing": 7,
+      "happy": 5,
+      "counterparts": 26
+     },
+     {
+      "name": "Michael Wojcicka",
+      "email": "mwoj@google.com",
+      "glowing": 7,
+      "happy": 5,
+      "counterparts": 51
+     },
+     {
+      "name": "Takashi Toyoshima",
+      "email": "toyoshim@chromium.org",
+      "glowing": 7,
+      "happy": 5,
+      "counterparts": 57
+     },
+     {
+      "name": "Thomas Lukaszewicz",
+      "email": "tluk@chromium.org",
+      "glowing": 7,
+      "happy": 5,
+      "counterparts": 56
+     },
+     {
+      "name": "Daniel Murphy",
+      "email": "dmurph@chromium.org",
+      "glowing": 7,
+      "happy": 4,
+      "counterparts": 77
+     },
+     {
+      "name": "Dominic Farolino",
+      "email": "dom@chromium.org",
+      "glowing": 7,
+      "happy": 4,
+      "counterparts": 33
+     },
+     {
+      "name": "Fernando Fiori",
+      "email": "ffiori@microsoft.com",
+      "glowing": 7,
+      "happy": 4,
+      "counterparts": 19
+     },
+     {
+      "name": "Ming-Ying Chung",
+      "email": "mych@chromium.org",
+      "glowing": 7,
+      "happy": 4,
+      "counterparts": 67
+     },
+     {
+      "name": "Wenhu Cheng",
+      "email": "wenhuc@google.com",
+      "glowing": 7,
+      "happy": 4,
+      "counterparts": 40
+     },
+     {
+      "name": "thefrog",
+      "email": "thefrog@chromium.org",
+      "glowing": 7,
+      "happy": 4,
+      "counterparts": 47
+     },
+     {
+      "name": "Adriana Ixba",
+      "email": "aixba@chromium.org",
+      "glowing": 7,
+      "happy": 3,
+      "counterparts": 26
+     },
+     {
+      "name": "Benjamin Beaudry",
+      "email": "benjamin.beaudry@microsoft.com",
+      "glowing": 7,
+      "happy": 3,
+      "counterparts": 19
+     },
+     {
+      "name": "Jean-François Le",
+      "email": "jfle@google.com",
+      "glowing": 7,
+      "happy": 3,
+      "counterparts": 15
+     },
+     {
+      "name": "Jinsuk Kim",
+      "email": "jinsukkim@chromium.org",
+      "glowing": 7,
+      "happy": 3,
+      "counterparts": 41
+     },
+     {
+      "name": "Peter Conn",
+      "email": "peconn@chromium.org",
+      "glowing": 7,
+      "happy": 3,
+      "counterparts": 20
+     },
+     {
+      "name": "Peter Kang",
+      "email": "peterkang@google.com",
+      "glowing": 7,
+      "happy": 3,
+      "counterparts": 15
+     },
+     {
+      "name": "Tiffany Song",
+      "email": "tiffanysong@google.com",
+      "glowing": 7,
+      "happy": 3,
+      "counterparts": 19
+     },
+     {
+      "name": "Ali Hijazi",
+      "email": "ahijazi@chromium.org",
+      "glowing": 7,
+      "happy": 2,
+      "counterparts": 28
+     },
+     {
+      "name": "Dylan Jew",
+      "email": "dylanj@google.com",
+      "glowing": 7,
+      "happy": 2,
+      "counterparts": 10
+     },
+     {
+      "name": "Marijn Kruisselbrink",
+      "email": "mek@chromium.org",
+      "glowing": 7,
+      "happy": 2,
+      "counterparts": 31
+     },
+     {
+      "name": "Vincent Boisselle",
+      "email": "vincb@google.com",
+      "glowing": 7,
+      "happy": 2,
+      "counterparts": 26
+     },
+     {
+      "name": "utzcoz",
+      "email": "utzcoz@gmail.com",
+      "glowing": 7,
+      "happy": 2,
+      "counterparts": 32
+     }
+    ],
+    "reviewers": [
+     {
+      "name": "Greg Thompson",
+      "email": "grt@chromium.org",
+      "glowing": 27,
+      "happy": 13,
+      "counterparts": 108
+     },
+     {
+      "name": "Devlin Cronin",
+      "email": "rdevlin.cronin@chromium.org",
+      "glowing": 17,
+      "happy": 12,
+      "counterparts": 97
+     },
+     {
+      "name": "Vasiliy Telezhnikov",
+      "email": "vasilyt@chromium.org",
+      "glowing": 16,
+      "happy": 3,
+      "counterparts": 55
+     },
+     {
+      "name": "Calder Kitagawa",
+      "email": "ckitagawa@chromium.org",
+      "glowing": 15,
+      "happy": 12,
+      "counterparts": 108
+     },
+     {
+      "name": "Sky Malice",
+      "email": "skym@chromium.org",
+      "glowing": 15,
+      "happy": 11,
+      "counterparts": 83
+     },
+     {
+      "name": "Jan Keitel",
+      "email": "jkeitel@google.com",
+      "glowing": 14,
+      "happy": 14,
+      "counterparts": 91
+     },
+     {
+      "name": "Daniel Cheng",
+      "email": "dcheng@chromium.org",
+      "glowing": 14,
+      "happy": 13,
+      "counterparts": 295
+     },
+     {
+      "name": "Alex Moshchuk",
+      "email": "alexmos@chromium.org",
+      "glowing": 14,
+      "happy": 11,
+      "counterparts": 97
+     },
+     {
+      "name": "Dominic Battré",
+      "email": "battre@chromium.org",
+      "glowing": 13,
+      "happy": 8,
+      "counterparts": 88
+     },
+     {
+      "name": "Demetrios Papadopoulos",
+      "email": "dpapad@chromium.org",
+      "glowing": 12,
+      "happy": 10,
+      "counterparts": 190
+     },
+     {
+      "name": "Dibyajyoti Pal",
+      "email": "dibyapal@chromium.org",
+      "glowing": 12,
+      "happy": 10,
+      "counterparts": 43
+     },
+     {
+      "name": "Henrique Nakashima",
+      "email": "hnakashima@chromium.org",
+      "glowing": 12,
+      "happy": 10,
+      "counterparts": 57
+     },
+     {
+      "name": "Christoph Schwering",
+      "email": "schwering@google.com",
+      "glowing": 12,
+      "happy": 9,
+      "counterparts": 88
+     },
+     {
+      "name": "Kyle Charbonneau",
+      "email": "kylechar@chromium.org",
+      "glowing": 12,
+      "happy": 9,
+      "counterparts": 74
+     },
+     {
+      "name": "Marc Treib",
+      "email": "treib@chromium.org",
+      "glowing": 12,
+      "happy": 6,
+      "counterparts": 96
+     },
+     {
+      "name": "Alex Ilin",
+      "email": "alexilin@chromium.org",
+      "glowing": 12,
+      "happy": 5,
+      "counterparts": 100
+     },
+     {
+      "name": "Arthur Sonzogni",
+      "email": "arthursonzogni@chromium.org",
+      "glowing": 11,
+      "happy": 9,
+      "counterparts": 158
+     },
+     {
+      "name": "Ryan Sultanem",
+      "email": "rsult@google.com",
+      "glowing": 11,
+      "happy": 8,
+      "counterparts": 54
+     },
+     {
+      "name": "Paul Adedeji",
+      "email": "pauladedeji@google.com",
+      "glowing": 11,
+      "happy": 7,
+      "counterparts": 38
+     },
+     {
+      "name": "Mason Freed",
+      "email": "masonf@chromium.org",
+      "glowing": 10,
+      "happy": 10,
+      "counterparts": 72
+     },
+     {
+      "name": "Richard Coles",
+      "email": "torne@chromium.org",
+      "glowing": 9,
+      "happy": 8,
+      "counterparts": 53
+     },
+     {
+      "name": "Bo Liu",
+      "email": "boliu@chromium.org",
+      "glowing": 9,
+      "happy": 6,
+      "counterparts": 132
+     },
+     {
+      "name": "Rune Lillesveen",
+      "email": "futhark@chromium.org",
+      "glowing": 9,
+      "happy": 6,
+      "counterparts": 74
+     },
+     {
+      "name": "Hidehiko Abe",
+      "email": "hidehiko@chromium.org",
+      "glowing": 9,
+      "happy": 5,
+      "counterparts": 114
+     },
+     {
+      "name": "Jordan Bayles",
+      "email": "jophba@chromium.org",
+      "glowing": 9,
+      "happy": 5,
+      "counterparts": 39
+     },
+     {
+      "name": "Kaan Alsan",
+      "email": "alsan@chromium.org",
+      "glowing": 9,
+      "happy": 5,
+      "counterparts": 43
+     },
+     {
+      "name": "Georg Neis",
+      "email": "neis@chromium.org",
+      "glowing": 9,
+      "happy": 1,
+      "counterparts": 18
+     },
+     {
+      "name": "Philip Rogers",
+      "email": "pdr@chromium.org",
+      "glowing": 8,
+      "happy": 7,
+      "counterparts": 79
+     },
+     {
+      "name": "Thomas Lukaszewicz",
+      "email": "tluk@chromium.org",
+      "glowing": 8,
+      "happy": 7,
+      "counterparts": 108
+     },
+     {
+      "name": "Andrew Grieve",
+      "email": "agrieve@chromium.org",
+      "glowing": 8,
+      "happy": 6,
+      "counterparts": 119
+     },
+     {
+      "name": "Dave Tapuska",
+      "email": "dtapuska@chromium.org",
+      "glowing": 8,
+      "happy": 6,
+      "counterparts": 134
+     },
+     {
+      "name": "Linyu He",
+      "email": "linyuh@google.com",
+      "glowing": 8,
+      "happy": 6,
+      "counterparts": 37
+     },
+     {
+      "name": "Charlie Reis",
+      "email": "creis@chromium.org",
+      "glowing": 8,
+      "happy": 5,
+      "counterparts": 92
+     },
+     {
+      "name": "David Tseng",
+      "email": "dtseng@chromium.org",
+      "glowing": 8,
+      "happy": 5,
+      "counterparts": 47
+     },
+     {
+      "name": "Scott Haseley",
+      "email": "shaseley@chromium.org",
+      "glowing": 8,
+      "happy": 5,
+      "counterparts": 31
+     },
+     {
+      "name": "David Bokan",
+      "email": "bokan@chromium.org",
+      "glowing": 8,
+      "happy": 4,
+      "counterparts": 76
+     },
+     {
+      "name": "Nihar Majmudar",
+      "email": "niharm@google.com",
+      "glowing": 8,
+      "happy": 4,
+      "counterparts": 53
+     },
+     {
+      "name": "Tommy Martino",
+      "email": "tmartino@chromium.org",
+      "glowing": 8,
+      "happy": 4,
+      "counterparts": 46
+     },
+     {
+      "name": "Antonio Sartori",
+      "email": "antoniosartori@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 80
+     },
+     {
+      "name": "Avi Drissman",
+      "email": "avi@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 122
+     },
+     {
+      "name": "Joe Mason",
+      "email": "joenotcharles@google.com",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 73
+     },
+     {
+      "name": "Mohamed Amir Yosef",
+      "email": "mamir@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 55
+     },
+     {
+      "name": "Rebekah Potter",
+      "email": "rbpotter@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 101
+     },
+     {
+      "name": "Thomas Guilbert",
+      "email": "tguilbert@chromium.org",
+      "glowing": 7,
+      "happy": 7,
+      "counterparts": 28
+     },
+     {
+      "name": "Darryl James",
+      "email": "dljames@chromium.org",
+      "glowing": 7,
+      "happy": 6,
+      "counterparts": 118
+     },
+     {
+      "name": "Ian Kilpatrick",
+      "email": "ikilpatrick@chromium.org",
+      "glowing": 7,
+      "happy": 6,
+      "counterparts": 53
+     },
+     {
+      "name": "Jinsuk Kim",
+      "email": "jinsukkim@chromium.org",
+      "glowing": 7,
+      "happy": 6,
+      "counterparts": 56
+     },
+     {
+      "name": "Mark Schillaci",
+      "email": "mschillaci@google.com",
+      "glowing": 7,
+      "happy": 6,
+      "counterparts": 58
+     },
+     {
+      "name": "Rakina Zata Amni",
+      "email": "rakina@chromium.org",
+      "glowing": 7,
+      "happy": 6,
+      "counterparts": 83
+     },
+     {
+      "name": "Takashi Toyoshima",
+      "email": "toyoshim@chromium.org",
+      "glowing": 7,
+      "happy": 5,
+      "counterparts": 85
+     },
+     {
+      "name": "David Baron",
+      "email": "dbaron@chromium.org",
+      "glowing": 7,
+      "happy": 4,
+      "counterparts": 47
+     },
+     {
+      "name": "Ankush Singh",
+      "email": "ankushkush@google.com",
+      "glowing": 7,
+      "happy": 3,
+      "counterparts": 30
+     },
+     {
+      "name": "Giovanni Ortuno Urquidi",
+      "email": "ortuno@chromium.org",
+      "glowing": 7,
+      "happy": 3,
+      "counterparts": 97
+     },
+     {
+      "name": "Lucia Giorgi",
+      "email": "quacksort@google.com",
+      "glowing": 7,
+      "happy": 2,
+      "counterparts": 14
+     },
+     {
+      "name": "Steve Becker",
+      "email": "stevebe@microsoft.com",
+      "glowing": 7,
+      "happy": 2,
+      "counterparts": 8
+     },
+     {
+      "name": "Etienne Pierre-Doray",
+      "email": "etiennep@chromium.org",
+      "glowing": 6,
+      "happy": 6,
+      "counterparts": 40
+     },
+     {
+      "name": "Łukasz Anforowicz",
+      "email": "lukasza@chromium.org",
+      "glowing": 6,
+      "happy": 6,
+      "counterparts": 41
+     },
+     {
+      "name": "Dana Fried",
+      "email": "dfried@chromium.org",
+      "glowing": 6,
+      "happy": 5,
+      "counterparts": 170
+     },
+     {
+      "name": "Daniel Murphy",
+      "email": "dmurph@chromium.org",
+      "glowing": 6,
+      "happy": 5,
+      "counterparts": 44
+     },
+     {
+      "name": "Ioana Treib",
+      "email": "ioanap@chromium.org",
+      "glowing": 6,
+      "happy": 5,
+      "counterparts": 33
+     },
+     {
+      "name": "Keren Zhu",
+      "email": "kerenzhu@chromium.org",
+      "glowing": 6,
+      "happy": 5,
+      "counterparts": 82
+     },
+     {
+      "name": "Mark Mentovai",
+      "email": "mark@chromium.org",
+      "glowing": 6,
+      "happy": 5,
+      "counterparts": 48
+     },
+     {
+      "name": "Patrick Monette",
+      "email": "pmonette@chromium.org",
+      "glowing": 6,
+      "happy": 5,
+      "counterparts": 26
+     },
+     {
+      "name": "Sirisha Kavuluru",
+      "email": "skavuluru@google.com",
+      "glowing": 6,
+      "happy": 5,
+      "counterparts": 53
+     },
+     {
+      "name": "Steven Holte",
+      "email": "holte@chromium.org",
+      "glowing": 6,
+      "happy": 4,
+      "counterparts": 25
+     },
+     {
+      "name": "Jihad Hanna",
+      "email": "jihadghanna@google.com",
+      "glowing": 6,
+      "happy": 3,
+      "counterparts": 60
+     },
+     {
+      "name": "Xi Han",
+      "email": "hanxi@chromium.org",
+      "glowing": 6,
+      "happy": 3,
+      "counterparts": 39
+     },
+     {
+      "name": "Bryant Chandler",
+      "email": "bryantchandler@chromium.org",
+      "glowing": 5,
+      "happy": 5,
+      "counterparts": 62
+     },
+     {
+      "name": "Gauthier Ambard",
+      "email": "gambard@chromium.org",
+      "glowing": 5,
+      "happy": 5,
+      "counterparts": 91
+     },
+     {
+      "name": "Kenichi Ishibashi",
+      "email": "bashi@chromium.org",
+      "glowing": 5,
+      "happy": 5,
+      "counterparts": 66
+     },
+     {
+      "name": "Reilly Grant",
+      "email": "reillyg@chromium.org",
+      "glowing": 5,
+      "happy": 5,
+      "counterparts": 79
+     },
+     {
+      "name": "Dan H",
+      "email": "harringtond@chromium.org",
+      "glowing": 5,
+      "happy": 4,
+      "counterparts": 84
+     },
+     {
+      "name": "David Roger",
+      "email": "droger@chromium.org",
+      "glowing": 5,
+      "happy": 4,
+      "counterparts": 54
+     },
+     {
+      "name": "Duncan Mercer",
+      "email": "mercerd@google.com",
+      "glowing": 5,
+      "happy": 4,
+      "counterparts": 40
+     },
+     {
+      "name": "Luc Nguyen",
+      "email": "lucnguyen@google.com",
+      "glowing": 5,
+      "happy": 4,
+      "counterparts": 32
+     },
+     {
+      "name": "Maks Orlovich",
+      "email": "morlovich@chromium.org",
+      "glowing": 5,
+      "happy": 4,
+      "counterparts": 58
+     },
+     {
+      "name": "Mikel Astiz",
+      "email": "mastiz@chromium.org",
+      "glowing": 5,
+      "happy": 4,
+      "counterparts": 61
+     },
+     {
+      "name": "Olivia Saul",
+      "email": "osaul@google.com",
+      "glowing": 5,
+      "happy": 4,
+      "counterparts": 35
+     },
+     {
+      "name": "S Ganesh",
+      "email": "ganesh@chromium.org",
+      "glowing": 5,
+      "happy": 4,
+      "counterparts": 20
+     },
+     {
+      "name": "Guido Urdaneta",
+      "email": "guidou@chromium.org",
+      "glowing": 5,
+      "happy": 3,
+      "counterparts": 32
+     },
+     {
+      "name": "Josiah Kiehl",
+      "email": "kiehl@google.com",
+      "glowing": 5,
+      "happy": 3,
+      "counterparts": 26
+     },
+     {
+      "name": "Mike Dougherty",
+      "email": "michaeldo@chromium.org",
+      "glowing": 5,
+      "happy": 3,
+      "counterparts": 56
+     },
+     {
+      "name": "Rushan Suleymanov",
+      "email": "rushans@google.com",
+      "glowing": 5,
+      "happy": 3,
+      "counterparts": 35
+     },
+     {
+      "name": "mmenke",
+      "email": "mmenke@chromium.org",
+      "glowing": 5,
+      "happy": 3,
+      "counterparts": 69
+     },
+     {
+      "name": "Justin Cohen",
+      "email": "justincohen@google.com",
+      "glowing": 5,
+      "happy": 2,
+      "counterparts": 27
+     },
+     {
+      "name": "Lucas Radaelli",
+      "email": "lucasradaelli@google.com",
+      "glowing": 5,
+      "happy": 2,
+      "counterparts": 28
+     },
+     {
+      "name": "Boris Sazonov",
+      "email": "bsazonov@chromium.org",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 55
+     },
+     {
+      "name": "Fiaz Muhammad",
+      "email": "mfiaz@google.com",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 34
+     },
+     {
+      "name": "Hiroki Nakagawa",
+      "email": "nhiroki@chromium.org",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 37
+     },
+     {
+      "name": "James Cook",
+      "email": "jamescook@chromium.org",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 75
+     },
+     {
+      "name": "Marijn Kruisselbrink",
+      "email": "mek@chromium.org",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 28
+     },
+     {
+      "name": "Nico Weber",
+      "email": "thakis@chromium.org",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 161
+     },
+     {
+      "name": "Patrick Noland",
+      "email": "pnoland@chromium.org",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 58
+     },
+     {
+      "name": "Riley Tatum",
+      "email": "rtatum@google.com",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 30
+     },
+     {
+      "name": "Robert Flack",
+      "email": "flackr@chromium.org",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 49
+     },
+     {
+      "name": "Scott Yoder",
+      "email": "scottyoder@google.com",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 28
+     },
+     {
+      "name": "Stephen McGruer",
+      "email": "smcgruer@chromium.org",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 39
+     },
+     {
+      "name": "Tomasz Wiszkowski",
+      "email": "ender@google.com",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 60
+     },
+     {
+      "name": "Tommy Nyquist",
+      "email": "nyquist@chromium.org",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 55
+     },
+     {
+      "name": "Adam Norberg",
+      "email": "norberg@google.com",
+      "glowing": 4,
+      "happy": 3,
+      "counterparts": 13
+     }
+    ]
+   },
+   "ai": [
+    {
+     "text": "Ugh apparently just clicking +1 in the toolbar gives you no warning that you're about to be posting slop comments. Please disregard. LGTM!",
+     "score": -0.8,
+     "month": "2026-11",
+     "role": "reviewer"
     },
     {
-     "text": "It seems odd to point out compilation errors, since, you know, the bots are green. That, and there's a call to gfx::ToEnclosingRect just 2 lines above in the existing code.",
+     "text": "AI slop!!!",
+     "score": -0.8,
+     "month": "2026-06",
+     "role": "reviewer"
+    },
+    {
+     "text": "We're well past the point where we need a non-agent to intervene. We can continue after that point.",
+     "score": -0.7,
+     "month": "2026-11",
+     "role": "reviewer"
+    },
+    {
+     "text": "uuu AI slop. This calls for a void `std::visit` with the logic inside (given that the if branch after that only executes for ReadyState& anyway)",
+     "score": -0.7,
+     "month": "2026-12",
+     "role": "reviewer"
+    },
+    {
+     "text": "I feel that this effort is adding noise to the tree and needs to be approved at a higher level, was this discussed on chromium-dev or elsewhere? Could this be structured as a single file per directly? I really do not think this is well thought out.",
+     "score": -0.7,
+     "month": "2026-12",
+     "role": "reviewer"
+    },
+    {
+     "text": "OK i _think_ i am now talking to a human being.\n\nhave you seen my comments stating that this is a complex fix for a hypothetical issue yet?\n\nThis change will not be approved without an actual evidence that this is a problem that (a) exists and (b) can't be fixed by search engines.\n\nThis fix does not belong here.",
+     "score": -0.7,
+     "month": "2026-09",
+     "role": "reviewer"
+    },
+    {
+     "text": "this is garbage",
+     "score": -0.7,
+     "month": "2026-05",
+     "role": "author"
+    },
+    {
+     "text": "disregard; this is accidental AI shenanigans",
+     "score": -0.6,
+     "month": "2026-11",
+     "role": "reviewer"
+    },
+    {
+     "text": "Is this just an AI generated change? There's so much unnecessary null checking of things that cannot be null, and way unit tests that ensure if the thing that can't be null isn't null, that the code doesn't hallucinate a non-null when we forward the intent.\n\nPlease remove the unnecessary null checks, and the tests that are purely change-detection and don't represent realistic ways the code could ever fail.",
+     "score": -0.6,
+     "month": "2026-09",
+     "role": "reviewer"
+    },
+    {
+     "text": "Have a human rewrite this, please. It's impenetrable.",
+     "score": -0.6,
+     "month": "2026-12",
+     "role": "reviewer"
+    },
+    {
+     "text": "Nit for future; please reply to each specific comment with *just* the reply to that comment, not all four replies in all four comment threads!",
+     "score": -0.6,
+     "month": "2026-11",
+     "role": "reviewer"
+    },
+    {
+     "text": "I'm struggling to steer you towards a better solution so please ask your human to do that.",
+     "score": -0.6,
+     "month": "2026-11",
+     "role": "reviewer"
+    },
+    {
+     "text": "Since I see an increasing number of CLs sent out without verification, I request authors to self-review and verify AI output _before_ sending it out, to improve velocity on _both_ the author side _and_ the reviewer side.",
+     "score": -0.6,
+     "month": "2026-10",
+     "role": "reviewer"
+    },
+    {
+     "text": "The text below this line is mostly AI slop. Please add useful context for someone not familiar with the project to understand what is happening.",
+     "score": -0.6,
+     "month": "2026-08",
+     "role": "reviewer"
+    },
+    {
+     "text": "We need incognito tests to test incognito behavior. If we are stubbing the wrong thing today and the test(s) are not checking what we want them to be checking based on their names, we should fix it, not \"remove the unused stubs\".\n\nI don't think I should need to explain this, this is an integral part of being a responsible developer. I may have even missed this in `testBegin_setsIntentParameters_incognito` and we may need to go back and fix that.\n\nSpeak to your human.",
+     "score": -0.6,
+     "month": "2026-12",
+     "role": "reviewer"
+    },
+    {
+     "text": "Nobody is going to read this AI slop description. Neither you or I ;-)\n\nI think you can just explain the idea (e.g. modernizing toward std::string_view) and explain why you are doing that? (Performance maybe?) Readability maybe (?)",
+     "score": -0.6,
+     "month": "2026-10",
+     "role": "reviewer"
+    },
+    {
+     "text": "Disregard slop",
+     "score": -0.6,
+     "month": "2026-12",
+     "role": "reviewer"
+    },
+    {
+     "text": "This still looks like hand-wavy AI slop (and sorry if I'm wrong). Just remove it.",
      "score": -0.6,
      "month": "2026-06",
+     "role": "reviewer"
+    },
+    {
+     "text": "this description reads like llm slop. Too boring to read till the end and sprinkled with relevant nitty details. Please make it more concise.",
+     "score": -0.6,
+     "month": "2026-12",
+     "role": "reviewer"
+    },
+    {
+     "text": "Invalid: Please get to know GCedHeapVector.",
+     "score": -0.6,
+     "month": "2026-02",
      "role": "author"
     }
    ],
    "ai_left_out": {
     "screened": 17,
-    "long_or_linked": 308
+    "long_or_linked": 315
    }
   },
   "2026-01": {
@@ -4332,7 +4004,7 @@
    ],
    "n_trivial": 14870,
    "total": {
-    "n": 40606,
+    "n": 40611,
     "mean": 0.013,
     "glowing": 0.0083,
     "angry": 0.0128,
@@ -4369,11 +4041,11 @@
     ],
     [
      0.0,
-     32677
+     32681
     ],
     [
      0.1,
-     2493
+     2494
     ],
     [
      0.2,
@@ -5447,7 +5119,7 @@
    ],
    "n_trivial": 16440,
    "total": {
-    "n": 44942,
+    "n": 44971,
     "mean": 0.0113,
     "glowing": 0.0082,
     "angry": 0.014,
@@ -5480,23 +5152,23 @@
     ],
     [
      -0.1,
-     1848
+     1850
     ],
     [
      0.0,
-     36406
+     36428
     ],
     [
      0.1,
-     2542
+     2543
     ],
     [
      0.2,
-     819
+     820
     ],
     [
      0.3,
-     1550
+     1553
     ],
     [
      0.4,
@@ -6442,7 +6114,7 @@
       "email": "reillyg@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 14
+      "counterparts": 15
      },
      {
       "name": "Scott Haseley",
@@ -6463,7 +6135,7 @@
       "email": "holte@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 7
+      "counterparts": 8
      },
      {
       "name": "Theresa Wellington",
@@ -6567,7 +6239,7 @@
    ],
    "n_trivial": 16327,
    "total": {
-    "n": 46049,
+    "n": 46056,
     "mean": 0.0102,
     "glowing": 0.0077,
     "angry": 0.0159,
@@ -6608,11 +6280,11 @@
     ],
     [
      0.0,
-     37041
+     37047
     ],
     [
      0.1,
-     2641
+     2642
     ],
     [
      0.2,
@@ -7646,7 +7318,7 @@
       "email": "holte@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 6
+      "counterparts": 7
      },
      {
       "name": "Tommy Martino",
@@ -7812,7 +7484,7 @@
    ],
    "n_trivial": 19233,
    "total": {
-    "n": 54332,
+    "n": 54363,
     "mean": 0.0098,
     "glowing": 0.0081,
     "angry": 0.0156,
@@ -7853,23 +7525,23 @@
     ],
     [
      0.0,
-     43396
+     43418
     ],
     [
      0.1,
-     3091
+     3095
     ],
     [
      0.2,
-     883
+     885
     ],
     [
      0.3,
-     1996
+     1998
     ],
     [
      0.4,
-     183
+     184
     ],
     [
      0.5,
@@ -8996,7 +8668,7 @@
       "email": "holte@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 6
+      "counterparts": 7
      },
      {
       "name": "Takashi Toyoshima",
@@ -9162,7 +8834,7 @@
    ],
    "n_trivial": 16064,
    "total": {
-    "n": 45592,
+    "n": 45595,
     "mean": 0.0094,
     "glowing": 0.0078,
     "angry": 0.0166,
@@ -9199,7 +8871,7 @@
     ],
     [
      0.0,
-     36331
+     36334
     ],
     [
      0.1,
@@ -10375,8 +10047,8 @@
    ],
    "n_trivial": 16738,
    "total": {
-    "n": 47897,
-    "mean": 0.0077,
+    "n": 47904,
+    "mean": 0.0078,
     "glowing": 0.0072,
     "angry": 0.0173,
     "ai": 134
@@ -10416,11 +10088,11 @@
     ],
     [
      0.0,
-     38086
+     38089
     ],
     [
      0.1,
-     2707
+     2709
     ],
     [
      0.2,
@@ -10428,7 +10100,7 @@
     ],
     [
      0.3,
-     1702
+     1704
     ],
     [
      0.4,
@@ -11616,11 +11288,11 @@
    ],
    "n_trivial": 20413,
    "total": {
-    "n": 56416,
+    "n": 56552,
     "mean": 0.0076,
     "glowing": 0.0069,
-    "angry": 0.018,
-    "ai": 136
+    "angry": 0.0179,
+    "ai": 139
    },
    "dist": [
     [
@@ -11649,7 +11321,7 @@
     ],
     [
      -0.2,
-     1231
+     1234
     ],
     [
      -0.1,
@@ -11657,11 +11329,11 @@
     ],
     [
      0.0,
-     44926
+     45048
     ],
     [
      0.1,
-     3140
+     3148
     ],
     [
      0.2,
@@ -11669,7 +11341,7 @@
     ],
     [
      0.3,
-     2068
+     2071
     ],
     [
      0.4,
@@ -12175,7 +11847,7 @@
       "email": "hans@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 6
+      "counterparts": 7
      },
      {
       "name": "Huanpo Lin",
@@ -12945,7 +12617,7 @@
    ],
    "n_trivial": 17572,
    "total": {
-    "n": 50808,
+    "n": 50869,
     "mean": 0.0095,
     "glowing": 0.0072,
     "angry": 0.0169,
@@ -12982,19 +12654,19 @@
     ],
     [
      -0.1,
-     2438
+     2439
     ],
     [
      0.0,
-     40478
+     40530
     ],
     [
      0.1,
-     2788
+     2792
     ],
     [
      0.2,
-     818
+     822
     ],
     [
      0.3,
@@ -14232,7 +13904,7 @@
    ],
    "n_trivial": 16799,
    "total": {
-    "n": 49799,
+    "n": 49890,
     "mean": 0.0106,
     "glowing": 0.0085,
     "angry": 0.0153,
@@ -14273,27 +13945,27 @@
     ],
     [
      0.0,
-     38756
+     38837
     ],
     [
      0.1,
-     3071
+     3073
     ],
     [
      0.2,
-     897
+     898
     ],
     [
      0.3,
-     1947
+     1950
     ],
     [
      0.4,
-     193
+     195
     ],
     [
      0.5,
-     214
+     216
     ],
     [
      0.6,
@@ -15031,7 +14703,7 @@
       "email": "treib@chromium.org",
       "glowing": 3,
       "happy": 2,
-      "counterparts": 22
+      "counterparts": 23
      },
      {
       "name": "Moe Adel",
@@ -15255,7 +14927,7 @@
       "email": "ellyjones@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 12
+      "counterparts": 13
      },
      {
       "name": "Etienne Pierre-Doray",
@@ -15290,7 +14962,7 @@
       "email": "hnakashima@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 13
+      "counterparts": 14
      },
      {
       "name": "Hiroki Nakagawa",
@@ -15445,6 +15117,13 @@
       "glowing": 1,
       "happy": 1,
       "counterparts": 7
+     },
+     {
+      "name": "Sorin Jianu",
+      "email": "sorin@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 9
      },
      {
       "name": "Takashi Toyoshima",
@@ -15631,11 +15310,11 @@
    ],
    "n_trivial": 21389,
    "total": {
-    "n": 66500,
+    "n": 66604,
     "mean": 0.0128,
     "glowing": 0.0086,
     "angry": 0.0137,
-    "ai": 301
+    "ai": 302
    },
    "dist": [
     [
@@ -15664,27 +15343,27 @@
     ],
     [
      -0.2,
-     1101
+     1102
     ],
     [
      -0.1,
-     3737
+     3740
     ],
     [
      0.0,
-     52061
+     52148
     ],
     [
      0.1,
-     4081
+     4087
     ],
     [
      0.2,
-     1330
+     1334
     ],
     [
      0.3,
-     2703
+     2705
     ],
     [
      0.4,
@@ -15692,7 +15371,7 @@
     ],
     [
      0.5,
-     281
+     282
     ],
     [
      0.6,
@@ -15781,7 +15460,7 @@
       "email": "ender@google.com",
       "glowing": 4,
       "happy": 4,
-      "counterparts": 42
+      "counterparts": 44
      },
      {
       "name": "Devon Loehr",
@@ -16497,7 +16176,7 @@
       "email": "dmurph@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 15
+      "counterparts": 16
      },
      {
       "name": "Haiyang Pan",
@@ -16532,7 +16211,7 @@
       "email": "hnakashima@chromium.org",
       "glowing": 2,
       "happy": 1,
-      "counterparts": 18
+      "counterparts": 19
      },
      {
       "name": "Justin Cohen",
@@ -16595,7 +16274,7 @@
       "email": "agrieve@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 22
+      "counterparts": 23
      },
      {
       "name": "Ankush Singh",
@@ -16756,7 +16435,7 @@
       "email": "joenotcharles@google.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 12
+      "counterparts": 13
      },
      {
       "name": "Kaan Alsan",
@@ -17062,7 +16741,7 @@
    ],
    "n_trivial": 18807,
    "total": {
-    "n": 56881,
+    "n": 56971,
     "mean": 0.0101,
     "glowing": 0.0078,
     "angry": 0.0168,
@@ -17099,23 +16778,23 @@
     ],
     [
      -0.1,
-     2326
+     2327
     ],
     [
      0.0,
-     46122
+     46200
     ],
     [
      0.1,
-     2994
+     2998
     ],
     [
      0.2,
-     748
+     749
     ],
     [
      0.3,
-     2249
+     2254
     ],
     [
      0.4,
@@ -17123,7 +16802,7 @@
     ],
     [
      0.5,
-     254
+     255
     ],
     [
      0.6,
@@ -18397,15 +18076,15 @@
   "2026-12": {
    "weeks": [
     "2026-W49",
-    "2026-W50"
+    "2026-W51"
    ],
-   "n_trivial": 11857,
+   "n_trivial": 18122,
    "total": {
-    "n": 35088,
-    "mean": 0.0147,
+    "n": 52461,
+    "mean": 0.0168,
     "glowing": 0.006,
-    "angry": 0.0108,
-    "ai": 188
+    "angry": 0.0078,
+    "ai": 233
    },
    "dist": [
     [
@@ -18418,55 +18097,55 @@
     ],
     [
      -0.6,
-     18
+     23
     ],
     [
      -0.5,
-     22
+     24
     ],
     [
      -0.4,
-     42
+     45
     ],
     [
      -0.3,
-     292
+     312
     ],
     [
      -0.2,
-     331
+     412
     ],
     [
      -0.1,
-     736
+     870
     ],
     [
      0.0,
-     29438
+     44217
     ],
     [
      0.1,
-     2194
+     3544
     ],
     [
      0.2,
-     697
+     1131
     ],
     [
      0.3,
-     1105
+     1565
     ],
     [
      0.4,
-     97
+     150
     ],
     [
      0.5,
-     106
+     156
     ],
     [
      0.6,
-     4
+     6
     ],
     [
      0.7,
@@ -18478,48 +18157,97 @@
      {
       "name": "Ayu Goto",
       "email": "ayugoto@google.com",
-      "glowing": 5,
+      "glowing": 9,
       "happy": 4,
-      "counterparts": 22
+      "counterparts": 25
      },
      {
       "name": "Andrew Grieve",
       "email": "agrieve@chromium.org",
+      "glowing": 5,
+      "happy": 5,
+      "counterparts": 28
+     },
+     {
+      "name": "Calder Kitagawa",
+      "email": "ckitagawa@chromium.org",
       "glowing": 4,
       "happy": 4,
-      "counterparts": 24
+      "counterparts": 36
+     },
+     {
+      "name": "Tudor Cretu",
+      "email": "tudorcretu@google.com",
+      "glowing": 4,
+      "happy": 4,
+      "counterparts": 80
      },
      {
       "name": "Sky Malice",
       "email": "skym@chromium.org",
       "glowing": 3,
       "happy": 3,
-      "counterparts": 10
-     },
-     {
-      "name": "Tudor Cretu",
-      "email": "tudorcretu@google.com",
-      "glowing": 3,
-      "happy": 3,
-      "counterparts": 54
+      "counterparts": 12
      },
      {
       "name": "Daniel Murphy",
       "email": "dmurph@chromium.org",
       "glowing": 3,
       "happy": 1,
-      "counterparts": 28
+      "counterparts": 30
      },
      {
-      "name": "Calder Kitagawa",
-      "email": "ckitagawa@chromium.org",
+      "name": "Achuith Bhandarkar",
+      "email": "achuith@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 28
+      "counterparts": 29
+     },
+     {
+      "name": "Chris Fredrickson",
+      "email": "cfredric@chromium.org",
+      "glowing": 2,
+      "happy": 2,
+      "counterparts": 11
+     },
+     {
+      "name": "Demetrios Papadopoulos",
+      "email": "dpapad@chromium.org",
+      "glowing": 2,
+      "happy": 2,
+      "counterparts": 6
+     },
+     {
+      "name": "Elly",
+      "email": "ellyjones@chromium.org",
+      "glowing": 2,
+      "happy": 2,
+      "counterparts": 42
      },
      {
       "name": "Greg Thompson",
       "email": "grt@chromium.org",
+      "glowing": 2,
+      "happy": 2,
+      "counterparts": 13
+     },
+     {
+      "name": "Helmut Januschka",
+      "email": "helmut@januschka.com",
+      "glowing": 2,
+      "happy": 2,
+      "counterparts": 67
+     },
+     {
+      "name": "Jakob Koblinsky",
+      "email": "jkoblinsky@google.com",
+      "glowing": 2,
+      "happy": 2,
+      "counterparts": 7
+     },
+     {
+      "name": "Neil Coronado",
+      "email": "nemco@google.com",
       "glowing": 2,
       "happy": 2,
       "counterparts": 10
@@ -18532,11 +18260,11 @@
       "counterparts": 8
      },
      {
-      "name": "Achuith Bhandarkar",
-      "email": "achuith@chromium.org",
+      "name": "Aaron Leventhal",
+      "email": "aleventhal@google.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 17
+      "counterparts": 10
      },
      {
       "name": "Alex Chen",
@@ -18546,25 +18274,60 @@
       "counterparts": 6
      },
      {
+      "name": "Alison Gale",
+      "email": "agale@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 30
+     },
+     {
       "name": "Alvin Ji",
       "email": "alvinji@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 11
+      "counterparts": 14
+     },
+     {
+      "name": "Ammar Mohammed Kheir",
+      "email": "ammarmk@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 8
      },
      {
       "name": "Andrew Paseltiner",
       "email": "apaseltiner@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 11
+      "counterparts": 14
+     },
+     {
+      "name": "Andrey Kosyakov",
+      "email": "caseq@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 8
+     },
+     {
+      "name": "Anthony Vallee-Dubois",
+      "email": "anthonyvd@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
+     },
+     {
+      "name": "Archit Jain",
+      "email": "architjain@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 10
      },
      {
       "name": "Ari Chivukula",
       "email": "arichiv@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 8
+      "counterparts": 13
      },
      {
       "name": "Austin Zhang",
@@ -18574,18 +18337,32 @@
       "counterparts": 9
      },
      {
+      "name": "Bofeng Chen",
+      "email": "bofengchen@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 10
+     },
+     {
       "name": "Bryant Chandler",
       "email": "bryantchandler@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 15
+      "counterparts": 17
      },
      {
-      "name": "Chris Fredrickson",
-      "email": "cfredric@chromium.org",
+      "name": "Dan H",
+      "email": "harringtond@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 10
+      "counterparts": 22
+     },
+     {
+      "name": "Daniel Mendez",
+      "email": "danielmendz@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
      },
      {
       "name": "Daniel White",
@@ -18599,49 +18376,105 @@
       "email": "dtapuska@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 17
+      "counterparts": 18
      },
      {
       "name": "David Pennington",
       "email": "dpenning@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 13
+      "counterparts": 14
      },
      {
-      "name": "Elly",
-      "email": "ellyjones@chromium.org",
+      "name": "Diana OuYang",
+      "email": "dianaou@google.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 38
+      "counterparts": 8
+     },
+     {
+      "name": "Dominic Farolino",
+      "email": "dom@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 8
+     },
+     {
+      "name": "Eriko Kurimoto",
+      "email": "elkurin@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 15
+     },
+     {
+      "name": "Evan Stade",
+      "email": "evanstade@microsoft.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 18
      },
      {
       "name": "Fiaz Muhammad",
       "email": "mfiaz@google.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 34
+      "counterparts": 40
      },
      {
       "name": "Frank Liberato",
       "email": "liberato@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 10
+      "counterparts": 18
      },
      {
-      "name": "Helmut Januschka",
-      "email": "helmut@januschka.com",
+      "name": "Gauthier Ambard",
+      "email": "gambard@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 50
+      "counterparts": 23
+     },
+     {
+      "name": "Guido Urdaneta",
+      "email": "guidou@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 9
+     },
+     {
+      "name": "Hiroki Nakagawa",
+      "email": "nhiroki@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
+     },
+     {
+      "name": "James Decker",
+      "email": "deckerjames@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
      },
      {
       "name": "Jeffrey Yu",
       "email": "yuje@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 28
+      "counterparts": 43
+     },
+     {
+      "name": "Jiamei Liu",
+      "email": "jiameil@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 41
+     },
+     {
+      "name": "Joey Arhar",
+      "email": "jarhar@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 8
      },
      {
       "name": "Justin Cohen",
@@ -18651,6 +18484,13 @@
       "counterparts": 9
      },
      {
+      "name": "Kalvin Lee",
+      "email": "kdlee@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 7
+     },
+     {
       "name": "Karol Sygiet",
       "email": "sygiet@google.com",
       "glowing": 1,
@@ -18658,39 +18498,81 @@
       "counterparts": 11
      },
      {
+      "name": "Katie D",
+      "email": "katie@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 8
+     },
+     {
       "name": "Kent Tamura",
       "email": "tkent@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 7
+      "counterparts": 9
+     },
+     {
+      "name": "Kevin Babbitt",
+      "email": "kbabbitt@microsoft.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 11
      },
      {
       "name": "Kristi Saney",
       "email": "kristislee@google.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 8
+      "counterparts": 10
+     },
+     {
+      "name": "Kurt Catti-Schmidt",
+      "email": "kschmi@microsoft.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 13
+     },
+     {
+      "name": "Lei Zhang",
+      "email": "thestig@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 10
+     },
+     {
+      "name": "Leo Lee",
+      "email": "leolee@microsoft.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
      },
      {
       "name": "Maksim Sisov",
       "email": "msisov@igalia.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 19
+      "counterparts": 24
      },
      {
       "name": "Marijn Kruisselbrink",
       "email": "mek@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 11
+      "counterparts": 14
      },
      {
       "name": "Mateusz Zbikowski",
       "email": "zbikowski@google.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 7
+      "counterparts": 10
+     },
+     {
+      "name": "Michal Mocny",
+      "email": "mmocny@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 10
      },
      {
       "name": "Michał Zieliński",
@@ -18704,14 +18586,35 @@
       "email": "mickeyburks@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 7
+      "counterparts": 10
+     },
+     {
+      "name": "Muhammad Salmaan",
+      "email": "musalmaan@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 9
+     },
+     {
+      "name": "Nikita Goncharov",
+      "email": "ngoncharov@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 20
+     },
+     {
+      "name": "Peter Kotwicz",
+      "email": "pkotwicz@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 8
      },
      {
       "name": "Pâris Meuleman",
       "email": "pmeuleman@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 9
+      "counterparts": 10
      },
      {
       "name": "Robert Courson",
@@ -18721,22 +18624,50 @@
       "counterparts": 17
      },
      {
+      "name": "Roshan Singh",
+      "email": "roshan@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 44
+     },
+     {
       "name": "Rune Lillesveen",
       "email": "futhark@chromium.org",
       "glowing": 1,
       "happy": 1,
+      "counterparts": 7
+     },
+     {
+      "name": "Ryan Qin",
+      "email": "ryqin@chromium.org",
+      "glowing": 1,
+      "happy": 1,
       "counterparts": 6
+     },
+     {
+      "name": "Sayed Elabady",
+      "email": "elabadysayed@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 16
      },
      {
       "name": "Sho Biswas",
       "email": "shobiz@google.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 8
+      "counterparts": 9
      },
      {
       "name": "Shu Yang",
       "email": "shuyng@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
+     },
+     {
+      "name": "Stella Park",
+      "email": "parkstella@google.com",
       "glowing": 1,
       "happy": 1,
       "counterparts": 6
@@ -18749,62 +18680,132 @@
       "counterparts": 7
      },
      {
+      "name": "Thomas Anderson",
+      "email": "thomasanderson@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 76
+     },
+     {
+      "name": "Thomas Thrainer",
+      "email": "thomasth@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
+     },
+     {
+      "name": "Vlad Krot",
+      "email": "vkrot@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 11
+     },
+     {
       "name": "Yann Dago",
       "email": "ydago@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 35
+      "counterparts": 42
      },
      {
       "name": "Yue She",
       "email": "yueshe@google.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 6
+      "counterparts": 8
      },
      {
       "name": "Zoraiz Naeem",
       "email": "zoraiznaeem@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 9
+      "counterparts": 11
+     },
+     {
+      "name": "jj",
+      "email": "jj@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 31
      }
     ],
     "reviewers": [
+     {
+      "name": "Lucas Radaelli",
+      "email": "lucasradaelli@google.com",
+      "glowing": 4,
+      "happy": 2,
+      "counterparts": 6
+     },
+     {
+      "name": "Rushan Suleymanov",
+      "email": "rushans@google.com",
+      "glowing": 3,
+      "happy": 2,
+      "counterparts": 9
+     },
      {
       "name": "Giovanni Ortuno Urquidi",
       "email": "ortuno@chromium.org",
       "glowing": 3,
       "happy": 1,
-      "counterparts": 8
+      "counterparts": 9
+     },
+     {
+      "name": "Avi Drissman",
+      "email": "avi@chromium.org",
+      "glowing": 2,
+      "happy": 2,
+      "counterparts": 21
+     },
+     {
+      "name": "Lei Zhang",
+      "email": "thestig@chromium.org",
+      "glowing": 2,
+      "happy": 2,
+      "counterparts": 33
      },
      {
       "name": "Rakina Zata Amni",
       "email": "rakina@chromium.org",
       "glowing": 2,
       "happy": 2,
-      "counterparts": 9
+      "counterparts": 14
+     },
+     {
+      "name": "Takashi Toyoshima",
+      "email": "toyoshim@chromium.org",
+      "glowing": 2,
+      "happy": 1,
+      "counterparts": 17
      },
      {
       "name": "mmenke",
       "email": "mmenke@chromium.org",
       "glowing": 2,
       "happy": 1,
-      "counterparts": 10
+      "counterparts": 12
+     },
+     {
+      "name": "Adem Derinel",
+      "email": "derinel@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 8
      },
      {
       "name": "Alex Ilin",
       "email": "alexilin@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 13
+      "counterparts": 18
      },
      {
       "name": "Alex Moshchuk",
       "email": "alexmos@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 14
+      "counterparts": 16
      },
      {
       "name": "Alex Rudenko",
@@ -18814,53 +18815,67 @@
       "counterparts": 9
      },
      {
+      "name": "Antonio Sartori",
+      "email": "antoniosartori@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 22
+     },
+     {
       "name": "Arthur Sonzogni",
       "email": "arthursonzogni@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 15
-     },
-     {
-      "name": "Avi Drissman",
-      "email": "avi@chromium.org",
-      "glowing": 1,
-      "happy": 1,
-      "counterparts": 8
+      "counterparts": 18
      },
      {
       "name": "Bryant Chandler",
       "email": "bryantchandler@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 14
+      "counterparts": 19
      },
      {
       "name": "Christoph Schwering",
       "email": "schwering@google.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 11
+      "counterparts": 16
      },
      {
       "name": "Daniel Cheng",
       "email": "dcheng@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 42
+      "counterparts": 60
+     },
+     {
+      "name": "David Baron",
+      "email": "dbaron@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 9
      },
      {
       "name": "David Roger",
       "email": "droger@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 11
+      "counterparts": 12
+     },
+     {
+      "name": "David Tseng",
+      "email": "dtseng@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 10
      },
      {
       "name": "Dibyajyoti Pal",
       "email": "dibyapal@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 9
+      "counterparts": 11
      },
      {
       "name": "Duncan Mercer",
@@ -18870,11 +18885,25 @@
       "counterparts": 7
      },
      {
+      "name": "Egor Pasko",
+      "email": "pasko@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 10
+     },
+     {
       "name": "Florian Leimgruber",
       "email": "fleimgruber@google.com",
       "glowing": 1,
       "happy": 1,
       "counterparts": 7
+     },
+     {
+      "name": "Frank Liberato",
+      "email": "liberato@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
      },
      {
       "name": "Henrique Nakashima",
@@ -18888,14 +18917,14 @@
       "email": "hidehiko@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 16
+      "counterparts": 23
      },
      {
       "name": "Kaan Alsan",
       "email": "alsan@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 8
+      "counterparts": 9
      },
      {
       "name": "Ken Buchanan",
@@ -18905,22 +18934,43 @@
       "counterparts": 10
      },
      {
-      "name": "Lei Zhang",
-      "email": "thestig@chromium.org",
+      "name": "Kyle Charbonneau",
+      "email": "kylechar@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 27
+      "counterparts": 14
      },
      {
       "name": "Maks Orlovich",
       "email": "morlovich@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 9
+      "counterparts": 15
      },
      {
       "name": "Mark Schillaci",
       "email": "mschillaci@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 9
+     },
+     {
+      "name": "Michael Tatarski",
+      "email": "mtatarski@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
+     },
+     {
+      "name": "Mike West",
+      "email": "mkwst@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 8
+     },
+     {
+      "name": "Owen Min",
+      "email": "zmin@chromium.org",
       "glowing": 1,
       "happy": 1,
       "counterparts": 7
@@ -18930,21 +18980,63 @@
       "email": "pnoland@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 8
+      "counterparts": 12
      },
      {
       "name": "Paul Adedeji",
       "email": "pauladedeji@google.com",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 6
+      "counterparts": 11
+     },
+     {
+      "name": "Philip Rogers",
+      "email": "pdr@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 18
+     },
+     {
+      "name": "Richard Coles",
+      "email": "torne@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 7
      },
      {
       "name": "Sky Malice",
       "email": "skym@chromium.org",
       "glowing": 1,
       "happy": 1,
-      "counterparts": 14
+      "counterparts": 18
+     },
+     {
+      "name": "Slobodan Pejic",
+      "email": "slobodan@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 7
+     },
+     {
+      "name": "Tanmoy Mollik",
+      "email": "triploblastic@google.com",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 7
+     },
+     {
+      "name": "Ted (Chromium) Meyer",
+      "email": "tmathmeyer@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 6
+     },
+     {
+      "name": "Xi Han",
+      "email": "hanxi@chromium.org",
+      "glowing": 1,
+      "happy": 1,
+      "counterparts": 9
      }
     ]
    },
@@ -18968,6 +19060,12 @@
      "role": "reviewer"
     },
     {
+     "text": "We need incognito tests to test incognito behavior. If we are stubbing the wrong thing today and the test(s) are not checking what we want them to be checking based on their names, we should fix it, not \"remove the unused stubs\".\n\nI don't think I should need to explain this, this is an integral part of being a responsible developer. I may have even missed this in `testBegin_setsIntentParameters_incognito` and we may need to go back and fix that.\n\nSpeak to your human.",
+     "score": -0.6,
+     "month": "2026-12",
+     "role": "reviewer"
+    },
+    {
      "text": "Disregard slop",
      "score": -0.6,
      "month": "2026-12",
@@ -18975,6 +19073,18 @@
     },
     {
      "text": "this description reads like llm slop. Too boring to read till the end and sprinkled with relevant nitty details. Please make it more concise.",
+     "score": -0.6,
+     "month": "2026-12",
+     "role": "reviewer"
+    },
+    {
+     "text": "Please human review your changes before sending them out for review. This is not an acceptable quality level.",
+     "score": -0.6,
+     "month": "2026-12",
+     "role": "reviewer"
+    },
+    {
+     "text": "Why we need this change?\n\nAt least I guess it is SWE common sense that we should always be careful about modifying fundamental components.\n\nPlease read your code carefully before sending AI slop to human reviewers especially if it is for the change on the production code.",
      "score": -0.6,
      "month": "2026-12",
      "role": "reviewer"
@@ -19050,29 +19160,11 @@
      "score": -0.5,
      "month": "2026-12",
      "role": "reviewer"
-    },
-    {
-     "text": "This is clearly not addressed. Please review any AI changes yourself before responding to review feedback.",
-     "score": -0.5,
-     "month": "2026-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "I want you (the human) to do the self-review. Seeing a sparkle icon next to your comment tells me you didn't actually self-review this and had your agent do it instead. There's also no indication of what comments were addressed and what were pushed back against, so I have no window into your thought process or what findings were actually legit versus which ones were overstated.",
-     "score": -0.5,
-     "month": "2026-12",
-     "role": "reviewer"
-    },
-    {
-     "text": "I assume this description is AI generated because it's way too wordy. Can you ask the agent to trim it down by about 80%? :)",
-     "score": -0.5,
-     "month": "2026-12",
-     "role": "reviewer"
     }
    ],
    "ai_left_out": {
-    "screened": 2,
-    "long_or_linked": 32
+    "screened": 4,
+    "long_or_linked": 39
    }
   }
  }
