@@ -370,13 +370,14 @@ servers on the forwarded ports"). The impact was small: the token is
 revocable and the data is public. What changed (rules in
 `~/projects/argus-config/ports.md`):
 
-- **The user port runs `vite preview`, not the dev server.** `npm run serve`
-  (`web/serve.mjs`) builds, then runs `vite build --watch` and `vite preview`
-  on cosh's user port (`~/projects/argus-config/ports.md`) together. Preview
-  serves only `web/dist/`, which the site publishes anyway, and has none of the
-  dev server's `/@fs/`, on-the-fly compiling or `?raw` handling, where Vite's
-  allow-list bypass bugs have been. The cost is hot reload: reload the page
-  after an edit.
+- **The user port serves only `web/dist/`, not the dev server.** `npm run serve`
+  (`web/serve.mjs`) serves `web/dist/` (plus local `/r2/` files validated by
+  `config/r2.json`) directly with `node:http` on cosh's user port
+  (`~/projects/argus-config/ports.md`), running one-shot `vite build` on input
+  changes so Vite does not stay resident. It serves only what the site
+  publishes anyway, and has none of the dev server's `/@fs/`, on-the-fly
+  compiling or `?raw` handling, where Vite's allow-list bypass bugs have been.
+  The cost is hot reload: reload the page after an edit.
 - **The dev server (`npm run dev`) always takes a random port** in the agent
   range (`~/projects/argus-config/ports.md`). It's for agents' own checks,
   never for the user's browser.

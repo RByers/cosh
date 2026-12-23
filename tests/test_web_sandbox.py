@@ -166,6 +166,21 @@ class WebSandboxTest(unittest.TestCase):
             self.assertTrue(got["ro_blocked"])
             self.assertTrue(os.path.isfile(os.path.join(repo, "web", "dist", "ok.txt")))
 
+    def test_main_execs_bwrap_directly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo(tmp)
+            with (
+                mock.patch.object(web_sandbox, "find_bwrap", return_value=("/usr/bin/bwrap", True)),
+                mock.patch("os.execvpe") as exec_mock,
+            ):
+                web_sandbox.main(["--serve", "--repo", repo, "--", "/usr/bin/node", "serve.mjs"])
+            exec_mock.assert_called_once()
+            prog, argv, env = exec_mock.call_args.args
+            self.assertEqual(prog, "/usr/bin/bwrap")
+            self.assertEqual(argv[0], "/usr/bin/bwrap")
+            self.assertEqual(argv[-2:], ["/usr/bin/node", "serve.mjs"])
+            self.assertEqual(env["HOME"], web_sandbox.JAIL_HOME)
+
 
 if __name__ == "__main__":
     unittest.main()

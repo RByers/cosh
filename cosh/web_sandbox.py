@@ -19,9 +19,9 @@ other repositories under `~/projects`:
     writable bind on `web/dist/`.
 
   - Serve mode (`--serve`, used by `web/cosh-serve.service`):
-      python3 -m cosh.web_sandbox --serve /usr/bin/npm run serve
+      python3 -m cosh.web_sandbox --serve /usr/bin/node serve.mjs
     Same minimal filesystem and scrubbed environment, plus `--share-net` (so
-    `vite preview` can listen on `localhost`) and read-only binds of only the
+    `serve.mjs` can listen on `localhost`) and read-only binds of only the
     published R2 preview directories listed in `config/r2.json` under
     `COSH_DATA_DIR`. Raw databases, model reasons, `settings.json`, `.secrets`
     and `/protected` remain unmounted.
@@ -276,8 +276,11 @@ def main(argv=None):
                              data_dir=data_dir, bwrap=bwrap, no_userns=True)
         print(" ".join(shlex.quote(x) for x in full))
         return 0
-    res = run_web(opts["cmd"], repo_root=repo, serve=opts["serve"], data_dir=data_dir)
-    return res.returncode
+    full = build_command(opts["cmd"], repo_root=repo, serve=opts["serve"], data_dir=data_dir)
+    env = build_env(serve=opts["serve"], data_dir=data_dir)
+    # Replace this Python process with bwrap so long-lived services (cosh-serve)
+    # don't keep a resident Python wrapper in RAM.
+    os.execvpe(full[0], full, env)
 
 
 if __name__ == "__main__":

@@ -434,29 +434,29 @@ npm run preview    # serves web/dist once, without rebuilding
 npm test           # build + unit tests + headless Chrome tests
 ```
 
-`npm run serve` (`serve.mjs`) builds once, then runs `vite build --watch`
-and `vite preview` together. An edit is rebuilt within seconds: reload the
-page to see it (there is no hot reload). Preview starts only after the first
-build succeeds, and Ctrl-C or killing it stops both.
+`npm run serve` (`serve.mjs`) serves `web/dist/` (plus local `/r2/` files from
+`config/r2.json`, matching `vite.config.ts`) directly with `node:http` and
+runs a one-shot `vite build` whenever an input changes, so Vite exits after
+each ~1 s build instead of holding ~650 MB of watch-mode memory while idle. An
+edit is rebuilt within seconds: reload the page to see it (there is no hot
+reload).
 
-The watch build reads the config once and watches only files the build
-imported, so `serve.mjs` restarts it (a full build under the current config)
-when new files could change what is built:
-
-- `vite.config.ts`, `package.json` or `tsconfig.json` changes;
-- an `.html` file appears in or leaves `web/`;
-- anything under `public/` changes, once it has been quiet for 5 seconds.
-
-So a new page (its `.html` plus its `input` entry) and new files in
-`public/` show up without restarting the server. If the build can't start,
-for instance on a config that doesn't parse, preview keeps serving the last
-build and the build is tried again at the next such change. A new npm
+At startup, `serve.mjs` checks a fingerprint of the five public input trees
+(`web/`, `summaries/`, `data/public/`, `config/`, `scripts/sentiment_prompts/`)
+against `web/dist/.build-fingerprint`: if `dist/` is already up to date, it
+starts serving immediately; otherwise it runs the first build before listening
+so it never serves a missing or stale `dist/`. It watches those same trees
+(debouncing bulk changes in `public/`, `summaries/` and `data/public/` by 5 s,
+and code/config/HTML edits by 1 s) and triggers a one-shot `vite build`. If a
+later rebuild fails, it keeps serving the last good `dist/`. A new npm
 dependency still needs `npm install` and a restart.
 
 The user's server on cosh's user port (`7212`, `~/projects/argus-config/ports.md`)
 runs from the main checkout as the systemd user service `cosh-serve.service`
-([`cosh-serve.service`](cosh-serve.service)) inside `python3 -m cosh.web_sandbox --serve`
-(`SECURITY.md`, "Sandboxing third-party web tooling and the weekly update";
+([`cosh-serve.service`](cosh-serve.service)) via `python3 -m cosh.web_sandbox
+--serve /usr/bin/node serve.mjs` (which `exec`s `bwrap` directly, avoiding
+resident Python, `npm`, `vite preview` and `vite build --watch` wrappers;
+`SECURITY.md`, "Sandboxing third-party web tooling and the weekly update";
 `MemoryMax=2G`, `MemorySwapMax=0`), so it outlives sessions and reboots while
 keeping credentials, `/protected` and raw databases unmounted. One-off sandboxed
 builds run without network via `python3 -m cosh.web_sandbox npm run build`.

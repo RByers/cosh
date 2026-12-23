@@ -1,20 +1,23 @@
-# systemd user service: cosh's `npm run serve` (vite build --watch + vite preview)
-# from the main checkout, on its user port (vite.config.ts; registry: argus-config ports.md).
+# systemd user service: cosh's static preview server (`web/serve.mjs`: built-in
+# static + /r2/ HTTP server with one-shot `vite build` on source/data changes)
+# from the main checkout, on its user port (registry: argus-config ports.md).
 # Install once from the main checkout and start it:
 #   systemctl --user enable --now /home/rbagent/projects/cosh/web/cosh-serve.service
-# The watcher rebuilds on changes to the checkout, so it rarely needs a restart;
+# The watcher triggers a one-shot rebuild on changes to the checkout (and frees
+# Vite's memory as soon as each build exits), so it rarely needs a restart;
 # after `npm install` changes node_modules, restart it:
 #   systemctl --user restart cosh-serve.service
 [Unit]
-Description=cosh web UI (npm run serve)
+Description=cosh web UI (serve.mjs)
 
 [Service]
 WorkingDirectory=/home/rbagent/projects/cosh
-ExecStart=/usr/bin/python3 -m cosh.web_sandbox --serve /usr/bin/npm run serve
+ExecStart=/usr/bin/python3 -m cosh.web_sandbox --serve /usr/bin/node serve.mjs
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Restart=on-failure
 RestartSec=5
 # A background build server: below interactive work (MemoryMax + MemorySwapMax=0, no low MemoryHigh).
+# Idle RAM is ~25 MB PSS; MemoryMax=2G covers transient one-shot `vite build` spikes (~1 GB for ~1 s).
 Nice=5
 MemoryMax=2G
 MemorySwapMax=0
