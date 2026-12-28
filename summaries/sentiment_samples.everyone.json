@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-22T19:07:41Z",
+ "generated_at": "2026-12-28T08:59:31Z",
  "prompt": "v3",
  "weeks": [
-  "2025-W52",
-  "2026-W51"
+  "2026-W01",
+  "2026-W52"
  ],
  "authors": "everyone",
  "praise_min": 0.5,
@@ -142,188 +142,6 @@
      "text": "(Posting basically the same thing again most likely does not unclog any pipes... Just a thought.)",
      "score": -0.6,
      "month": "2026-10"
-    }
-   ]
-  },
-  "2025": {
-   "praise": [
-    {
-     "text": "Love this approach! Just see one comment but otherwise lgtm",
-     "score": 0.5,
-     "date": "2025-12-23",
-     "writer": "Adam Arcaro",
-     "recipient": "Joe Peplowski",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281255/comment/8c068243_50260481/"
-    },
-    {
-     "text": "Awesome, looks much better! Thank you for doing all the legwork to make this work.",
-     "score": 0.5,
-     "date": "2025-12-23",
-     "writer": "Dibyajyoti Pal",
-     "recipient": "Alexander Kyereboah",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7114825/comment/888d6abd_cd5c3fda/"
-    },
-    {
-     "text": "LGTM! so the deduping is done by using a flat_set? Thats very clever!",
-     "score": 0.5,
-     "date": "2025-12-22",
-     "writer": "Jason Hu",
-     "recipient": "Juan Mojica",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7302335/comment/31988ccd_03976883/"
-    },
-    {
-     "text": "Nice work finding and reusing existing logic for handling this, and for adding documentation!",
-     "score": 0.5,
-     "date": "2025-12-22",
-     "writer": "Menghan Yang",
-     "recipient": "Anton Goncharenko",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7277429/comment/e66d2cae_03df10eb/"
-    },
-    {
-     "text": "This is awesome! Thanks Daniel for fixing this permanently and thanks Richard for the review!",
-     "score": 0.5,
-     "date": "2025-12-22",
-     "writer": "Peter Wen",
-     "recipient": "Daniel Cheng",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7275431/comment/8e02e9ea_980ceaa4/"
-    },
-    {
-     "text": "Nice! Thanks for making this test automated and also mordernizing it to use `promise_test`s!!\n\nThis looks good. I have a few minor comments that would maintain your test as is with a simpler code. Please let me know if you need more details. I also have a question about the ESC event.",
-     "score": 0.5,
-     "date": "2025-12-22",
-     "writer": "Mustaq Ahmed",
-     "recipient": "Peng Zhou",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7292485/comment/0048a50c_b1489dbf/"
-    },
-    {
-     "text": "LGTM! Thanks for the detailed commit message and write-up on the bug.",
-     "score": 0.5,
-     "date": "2025-12-22",
-     "writer": "Tim",
-     "recipient": "Devlin Cronin",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281900/comment/f1e4d087_95004089/"
-    },
-    {
-     "text": "Great work on this CL! It's very well tested! Just have a bunch of small comments below.",
-     "score": 0.5,
-     "date": "2025-12-23",
-     "writer": "Ananya Seelam",
-     "recipient": "James Leung",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7244071/comment/854eb73e_90d18e7d/"
-    },
-    {
-     "text": "Thanks for the nifty trick, I've applied the pattern to the early returns.",
-     "score": 0.5,
-     "date": "2025-12-23",
-     "writer": "Gianni Chen",
-     "recipient": "Tibor Goldschwendt",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7282921/comment/b2bd6a58_3c9fa32a/"
-    },
-    {
-     "text": "Thanks, this has been very enlightening. It turns out that APIs like `base::as_byte_span` can be used to compress the dimensions of `uint8_t` arrays.",
-     "score": 0.5,
-     "date": "2025-12-24",
-     "writer": "Weidong Liu",
-     "recipient": "Thomas Guilbert",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281025/comment/0ea25271_63c570df/"
-    }
-   ],
-   "grumpy": [
-    {
-     "text": "You know, I don't think it's my responsibility to do this now. This patch isn't helping",
-     "score": -0.6,
-     "month": "2025-12"
-    }
-   ]
-  },
-  "2025-12": {
-   "praise": [
-    {
-     "text": "Love this approach! Just see one comment but otherwise lgtm",
-     "score": 0.5,
-     "date": "2025-12-23",
-     "writer": "Adam Arcaro",
-     "recipient": "Joe Peplowski",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281255/comment/8c068243_50260481/"
-    },
-    {
-     "text": "Awesome, looks much better! Thank you for doing all the legwork to make this work.",
-     "score": 0.5,
-     "date": "2025-12-23",
-     "writer": "Dibyajyoti Pal",
-     "recipient": "Alexander Kyereboah",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7114825/comment/888d6abd_cd5c3fda/"
-    },
-    {
-     "text": "LGTM! so the deduping is done by using a flat_set? Thats very clever!",
-     "score": 0.5,
-     "date": "2025-12-22",
-     "writer": "Jason Hu",
-     "recipient": "Juan Mojica",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7302335/comment/31988ccd_03976883/"
-    },
-    {
-     "text": "Nice work finding and reusing existing logic for handling this, and for adding documentation!",
-     "score": 0.5,
-     "date": "2025-12-22",
-     "writer": "Menghan Yang",
-     "recipient": "Anton Goncharenko",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7277429/comment/e66d2cae_03df10eb/"
-    },
-    {
-     "text": "This is awesome! Thanks Daniel for fixing this permanently and thanks Richard for the review!",
-     "score": 0.5,
-     "date": "2025-12-22",
-     "writer": "Peter Wen",
-     "recipient": "Daniel Cheng",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7275431/comment/8e02e9ea_980ceaa4/"
-    },
-    {
-     "text": "Nice! Thanks for making this test automated and also mordernizing it to use `promise_test`s!!\n\nThis looks good. I have a few minor comments that would maintain your test as is with a simpler code. Please let me know if you need more details. I also have a question about the ESC event.",
-     "score": 0.5,
-     "date": "2025-12-22",
-     "writer": "Mustaq Ahmed",
-     "recipient": "Peng Zhou",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7292485/comment/0048a50c_b1489dbf/"
-    },
-    {
-     "text": "LGTM! Thanks for the detailed commit message and write-up on the bug.",
-     "score": 0.5,
-     "date": "2025-12-22",
-     "writer": "Tim",
-     "recipient": "Devlin Cronin",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281900/comment/f1e4d087_95004089/"
-    },
-    {
-     "text": "Great work on this CL! It's very well tested! Just have a bunch of small comments below.",
-     "score": 0.5,
-     "date": "2025-12-23",
-     "writer": "Ananya Seelam",
-     "recipient": "James Leung",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7244071/comment/854eb73e_90d18e7d/"
-    },
-    {
-     "text": "Thanks for the nifty trick, I've applied the pattern to the early returns.",
-     "score": 0.5,
-     "date": "2025-12-23",
-     "writer": "Gianni Chen",
-     "recipient": "Tibor Goldschwendt",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7282921/comment/b2bd6a58_3c9fa32a/"
-    },
-    {
-     "text": "Thanks, this has been very enlightening. It turns out that APIs like `base::as_byte_span` can be used to compress the dimensions of `uint8_t` arrays.",
-     "score": 0.5,
-     "date": "2025-12-24",
-     "writer": "Weidong Liu",
-     "recipient": "Thomas Guilbert",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7281025/comment/0ea25271_63c570df/"
-    }
-   ],
-   "grumpy": [
-    {
-     "text": "You know, I don't think it's my responsibility to do this now. This patch isn't helping",
-     "score": -0.6,
-     "month": "2025-12"
     }
    ]
   },
@@ -1843,6 +1661,14 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8830240/comment/073857d5_619cfd6b/"
     },
     {
+     "text": "Thanks for the review, @achuith@chromium.org! I am familiar with the UI parts of it, but not so much with the infra around it to make it happen. You did the heavy lifting here! This wouldn't have been possible without you. In retrospect, I think that I could have split the UI part from the rest of it though.",
+     "score": 0.6,
+     "date": "2026-12-23",
+     "writer": "Renato Silva",
+     "recipient": "Achuith Bhandarkar",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8890959/comment/9712ccff_d844bb59/"
+    },
+    {
      "text": "Thank you - you're the best! Really appreciate you tackling this!",
      "score": 0.6,
      "date": "2026-12-08",
@@ -1897,14 +1723,6 @@
      "writer": "Anna Sato",
      "recipient": "Ayu Goto",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8887030/comment/5e8cc415_ffd582fb/"
-    },
-    {
-     "text": "Love this skill overall, and this testing clarity here. An improvement to consider: \"Explain with comment above test what is being tested in how in succinct human readable statement. Use clearly named code flow in test and enhance with inline comments where critical steps take place if code isn't already clear and direct.\"",
-     "score": 0.5,
-     "date": "2026-12-18",
-     "writer": "Vincent Scheib",
-     "recipient": "Kevin Babbitt",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/9006182/comment/88a3645d_59e7597e/"
     }
    ],
    "grumpy": [

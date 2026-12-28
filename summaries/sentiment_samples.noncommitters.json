@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-22T19:07:42Z",
+ "generated_at": "2026-12-28T08:59:32Z",
  "prompt": "v3",
  "weeks": [
-  "2025-W52",
-  "2026-W51"
+  "2026-W01",
+  "2026-W52"
  ],
  "authors": "noncommitters",
  "praise_min": 0.5,
@@ -76,20 +76,20 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7812534/comment/cf382a8e_659007db/"
     },
     {
+     "text": "Thanks for the review! I went with the extra flag initially to keep the fix as narrow as possible (worry about breaking other parts), but I hadn’t considered pre-freeze kicking in mid-handshake. Thanks for pointing that out!\n\nSwitched to HttpStreamPool::IsQuicErrorBrokenable() as suggested.",
+     "score": 0.5,
+     "date": "2026-12-25",
+     "writer": "Jackson Deng Kuang Yang",
+     "recipient": "Kenichi Ishibashi",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8979129/comment/a2ec8542_1d2b3fff/"
+    },
+    {
      "text": "Thanks so much! I really appreciate your thorough feedback and patience through all the redesigns. I learned a lot from this one",
      "score": 0.5,
      "date": "2026-08-07",
      "writer": "Oskar Świerczek",
      "recipient": "Mark Mentovai",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8138062/comment/c9d43f44_65cc4a58/"
-    },
-    {
-     "text": "Thank you so much for your patience and for taking the time to help and provide clear feedback, I really appreciate it.",
-     "score": 0.5,
-     "date": "2026-01-10",
-     "writer": "Hasnaa Mohamed",
-     "recipient": "Mike Wasserman",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7167167/comment/8af8f688_fbf430e8/"
     }
    ],
    "grumpy": [
@@ -144,14 +144,6 @@
      "month": "2026-08"
     }
    ]
-  },
-  "2025": {
-   "praise": [],
-   "grumpy": []
-  },
-  "2025-12": {
-   "praise": [],
-   "grumpy": []
   },
   "2026": {
    "praise": [
@@ -220,20 +212,20 @@
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7812534/comment/cf382a8e_659007db/"
     },
     {
+     "text": "Thanks for the review! I went with the extra flag initially to keep the fix as narrow as possible (worry about breaking other parts), but I hadn’t considered pre-freeze kicking in mid-handshake. Thanks for pointing that out!\n\nSwitched to HttpStreamPool::IsQuicErrorBrokenable() as suggested.",
+     "score": 0.5,
+     "date": "2026-12-25",
+     "writer": "Jackson Deng Kuang Yang",
+     "recipient": "Kenichi Ishibashi",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8979129/comment/a2ec8542_1d2b3fff/"
+    },
+    {
      "text": "Thanks so much! I really appreciate your thorough feedback and patience through all the redesigns. I learned a lot from this one",
      "score": 0.5,
      "date": "2026-08-07",
      "writer": "Oskar Świerczek",
      "recipient": "Mark Mentovai",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8138062/comment/c9d43f44_65cc4a58/"
-    },
-    {
-     "text": "Thank you so much for your patience and for taking the time to help and provide clear feedback, I really appreciate it.",
-     "score": 0.5,
-     "date": "2026-01-10",
-     "writer": "Hasnaa Mohamed",
-     "recipient": "Mike Wasserman",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7167167/comment/8af8f688_fbf430e8/"
     }
    ],
    "grumpy": [
@@ -716,14 +708,6 @@
      "writer": "karintou",
      "recipient": "Kent Tamura",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7940388/comment/c1f82a4a_b2f77059/"
-    },
-    {
-     "text": "Good catch! I was not aware of the `AV_STEREO3D_FLAG_INVERT`! We do not support right-first layouts yet. Added an early return for these cases.",
-     "score": 0.5,
-     "date": "2026-06-17",
-     "writer": "Oleh Desiatyrikov",
-     "recipient": "Thomas Guilbert",
-     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/7932604/comment/0254f69b_0c782867/"
     }
    ],
    "grumpy": [
@@ -1034,6 +1018,14 @@
   "2026-12": {
    "praise": [
     {
+     "text": "Thanks for the review! I went with the extra flag initially to keep the fix as narrow as possible (worry about breaking other parts), but I hadn’t considered pre-freeze kicking in mid-handshake. Thanks for pointing that out!\n\nSwitched to HttpStreamPool::IsQuicErrorBrokenable() as suggested.",
+     "score": 0.5,
+     "date": "2026-12-25",
+     "writer": "Jackson Deng Kuang Yang",
+     "recipient": "Kenichi Ishibashi",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8979129/comment/a2ec8542_1d2b3fff/"
+    },
+    {
      "text": "I think its a great idea, flipping them means we don't have gc objects traveling across threads and allows to drop the cross thread handles need. Lifetime would be similar to how JSSandboxIsolate manages the port today. The binder threads would be talking to partition alloc managed JSSandboxMessagePort so weak ptr can be used to manage the cross thread callbacks.",
      "score": 0.5,
      "date": "2026-12-17",
@@ -1048,6 +1040,14 @@
      "writer": "Robert Courson",
      "recipient": "Bryan Oltman",
      "url": "https://chromium-review.googlesource.com/c/chromium/src/+/8918205/comment/46cab98c_70e6b65f/"
+    },
+    {
+     "text": "Removed is_accessibility_with_no_ui=\\\"true\\\" and noted in desc that the label is spoken by screen readers and not visually rendered. Attached the two full-card GMC screenshots (Play and Pause) to https://crbug.com/599485493 — thank you for uploading them and sharing the SHA-1 hashes!",
+     "score": 0.5,
+     "date": "2026-12-23",
+     "writer": "Chengdong Zhang",
+     "recipient": "Yiren Wang",
+     "url": "https://chromium-review.googlesource.com/c/chromium/src/+/9031638/comment/a2f27483_bb2b78ef/"
     },
     {
      "text": "Yeah, that would be awesome! Would be great to be able to get signal without having to bug you guys constantly. Thanks!",
