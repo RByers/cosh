@@ -690,18 +690,19 @@ test('switching the metric updates the table, review chart, directory chart and 
   const headers = await page.$$eval('#org-table th[scope="col"]', (ths) => ths.map((t) => t.textContent));
   assert.deepEqual(headers, ['Org', 'Share', 'Usage share', 'Ratio', 'Reviewers', 'Reviewed CLs',
     'Comments', 'Addressed comments', 'Review chars', 'AI comments', 'Post-merge comments', 'Commits']);
-  const cell = () => page.$eval('tr[data-org="microsoft.com"] td', (td) => td.textContent);
+  const shares = () => page.$$eval('#org-table tbody tr',
+    (trs) => trs.map((tr) => [tr.getAttribute('data-org'), tr.querySelector('td')!.textContent]));
   const areaHead = () => page.$eval('#area-chart .ar-head .ar-vol', (e) => e.textContent);
   // Addressed comments is the default whenever some week is classified.
   assert.equal(await page.$eval(`#metric input[value="${hasAddressedWeeks() ? 'addressed' : 'comments'}"]`,
     (i) => (i as HTMLInputElement).checked), true);
   await pickMetric(page, 'comments');
-  const before = await cell();
+  const before = await shares();
   assert.equal(await areaHead(), 'Review comments');
   for (const [id, axis, head] of [['cls', /^reviewed CLs per week/, 'Reviewed CLs'],
     ['chars', /^review characters per week/, 'Review characters']] as const) {
     await pickMetric(page, id);
-    assert.notEqual(await cell(), before);
+    assert.notDeepEqual(await shares(), before);
     assert.match(page.url(), new RegExp(`metric=${id}`));
     const label = await page.evaluate(() => window.__cosh!.reviewChart!.options.scales.y.title.text);
     assert.match(label, axis);
@@ -2470,7 +2471,7 @@ test('the Review Tone page: every comment, board controls, happy tables, AI list
   }), /\bangry\b/i);
 
   // The praise boards: net praise pills, highest first and all positive; "All" shows
-  // everyone with a positive total; another year changes the caption.
+  // everyone with a positive total; a narrower period changes the caption.
   const rows = (id: string) => page.$$eval(`${id} tbody tr`, (trs) => trs.length);
   const given15 = await rows('#praise-given');
   assert.ok(given15 > 0 && given15 <= 15);
@@ -2483,7 +2484,7 @@ test('the Review Tone page: every comment, board controls, happy tables, AI list
   const givenAll = await rows('#praise-given');
   assert.ok(givenAll > 100, `${givenAll} people with positive net praise`);
   const allSub = await page.$eval('#praise-sub', (e) => e.textContent!);
-  await page.click('#period input[value="year"]');
+  await page.click('#period input[value="month"]');
   assert.notEqual(await page.$eval('#praise-sub', (e) => e.textContent!), allSub);
   assert.ok((await rows('#praise-given')) > 0);
   await page.click('#period input[value="all"]');
@@ -2553,7 +2554,8 @@ test('the Review Tone page: the Dates switch picks all, a year or a month for ev
   assert.match(all.trend, /Before that, a 5% random sample: [\d,]+ substantive comments over \d+ months/);
   assert.match(all.trend, /The dashed line marks where the sample ends/);
 
-  // A year: the newest by default; every section's dates change.
+  // A year: the newest by default; the trend drops the sampled years, and every
+  // 52-week section's dates change whenever the window spans more than one year.
   await page.click('#period input[value="year"]');
   assert.equal(await shown('#period-year-box'), true);
   const years = await page.$$eval('#period-year option', (os) => os.map((o) => (o as HTMLOptionElement).value));
@@ -2561,19 +2563,29 @@ test('the Review Tone page: the Dates switch picks all, a year or a month for ev
   assert.equal(await page.$eval('#period-year', (s) => (s as HTMLSelectElement).value), years[0]);
   assert.match(page.url(), new RegExp(`[?&]period=${years[0]}\\b`));
   const year = await subs();
-  for (let i = 0; i < year.length; i++) assert.notEqual(year[i], all.subs[i], year[i]);
-  assert.ok((await n()) < all.n);
+  if (years.length > 1) {
+    for (let i = 0; i < year.length; i++) assert.notEqual(year[i], all.subs[i], year[i]);
+    assert.ok((await n()) < all.n);
+  } else {
+    // When the 52-week window is W01..W52 of a single ISO year, "all" and that
+    // year cover the exact same weeks for the 52-week sections.
+    assert.deepEqual(year, all.subs);
+    assert.equal(await n(), all.n);
+  }
   assert.notEqual(await page.$eval('#trend-sub', (e) => e.textContent!), all.trend);
   // The newest year has no sampled months, so no sample and no line.
   assert.doesNotMatch(await page.$eval('#trend-sub', (e) => e.textContent!), /sample|dashed/);
 
-  // A month: the newest by default, a row per week, and the trend marks it.
+  // A month: the newest by default, every section's dates change, and the trend marks it.
   await page.click('#period input[value="month"]');
   assert.equal(await shown('#period-year-box'), false);
   assert.equal(await shown('#period-month-box'), true);
   const months = await page.$$eval('#period-month option', (os) => os.map((o) => (o as HTMLOptionElement).value));
   assert.equal(await page.$eval('#period-month', (s) => (s as HTMLSelectElement).value), months[0]);
   assert.match(await page.$eval('#period-month option', (o) => o.textContent!), /^[A-Z][a-z]{2,3} \d{4}$/);
+  const monthSubs = await subs();
+  for (let i = 0; i < monthSubs.length; i++) assert.notEqual(monthSubs[i], all.subs[i], monthSubs[i]);
+  assert.ok((await n()) < all.n);
   // The trend has complete months only, so a month just begun has no dot to mark.
   const label = (m: string) => page.$eval(`#period-month option[value="${m}"]`, (o) => o.textContent!);
   const mark = () => page.$eval('#trend-sub', (e) => /The larger dot is ([^.]+)\./.exec(e.textContent!)?.[1] ?? null);
